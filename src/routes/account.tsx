@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
 import { useCustomerSession } from "@/hooks/use-customer-session";
 import {
@@ -28,6 +29,7 @@ import {
   standingOf,
   type CustomerRecord,
 } from "@/lib/customers";
+import { shareOnWhatsApp, statementShareMessage } from "@/lib/share";
 import { dayName } from "@/lib/pkt";
 import { SITE, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -287,6 +289,27 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           ) : null}
         </div>
       </div>
+
+      {/*
+        Sending the statement on, which customers ask for at the counter and
+        then lose. The link carries no recipient, so WhatsApp asks the customer
+        who to send it to - usually themselves, or whoever in the family keeps
+        the accounts. Only offered once there is something to send.
+      */}
+      {!isPending && entries.length > 0 ? (
+        <div className="mt-4">
+          <Button variant="outline" asChild>
+            <a
+              href={shareOnWhatsApp(statementShareMessage({ name: customer.name, entries }))}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <WhatsAppIcon className="h-4 w-4" />
+              Statement bhejein
+            </a>
+          </Button>
+        </div>
+      ) : null}
 
       <h2 className="mt-10 mb-3 text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
         Hisaab

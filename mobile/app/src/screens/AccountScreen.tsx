@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, Wallet } from "lucide-react";
+import { KeyRound, LogOut, Share2, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useCustomerSession } from "@/hooks/use-customer-session";
@@ -19,10 +19,12 @@ import {
   type LedgerEntry,
 } from "@/lib/customers";
 import { dayName } from "@/lib/pkt";
+import { statementShareMessage } from "@/lib/share";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
+import { shareText } from "../lib/share";
 
 /**
  * The customer's own page of the shop's book, on their phone.
@@ -272,6 +274,8 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
         </div>
       </div>
 
+      <SendStatement name={customer.name} entries={entries} />
+
       <h2 className="mt-7 mb-2.5 text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
         Hisaab
       </h2>
@@ -316,6 +320,54 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
       )}
 
       <ChangePin />
+    </div>
+  );
+}
+
+/**
+ * Sending the statement on.
+ *
+ * Through the system share sheet rather than straight to WhatsApp, because the
+ * sheet is where the phone already knows which apps the customer has and lets
+ * them pick the chat. On a phone that is WhatsApp nine times out of ten; on the
+ * dev server in a browser it falls back to wa.me. See lib/share.ts for why this
+ * is not the Web Share API.
+ *
+ * Nothing is offered on an empty ledger: a statement with no entries is not
+ * something anyone needs to forward.
+ */
+function SendStatement({ name, entries }: { name: string; entries: LedgerEntry[] }) {
+  const [busy, setBusy] = useState(false);
+  const [fault, setFault] = useState<string | null>(null);
+
+  if (entries.length === 0) return null;
+
+  async function send() {
+    setBusy(true);
+    setFault(null);
+    try {
+      await shareText({
+        title: "Hisaab",
+        text: statementShareMessage({ name, entries }),
+      });
+    } catch (e) {
+      setFault(e instanceof Error ? e.message : "Bheja nahi ja saka.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      <AppButton variant="quiet" disabled={busy} onClick={() => void send()}>
+        <Share2 className="h-4 w-4" aria-hidden="true" />
+        {busy ? "Bhej rahe hain\u2026" : "Statement bhejein"}
+      </AppButton>
+      {fault ? (
+        <p role="alert" className="mt-2 text-xs font-medium text-destructive">
+          {fault}
+        </p>
+      ) : null}
     </div>
   );
 }

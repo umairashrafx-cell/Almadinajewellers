@@ -1,0 +1,204 @@
+import { describe, expect, it } from "vitest";
+
+import { STATEMENT_ENTRIES, statementShareMessage } from "@/lib/share";
+import type { LedgerEntry } from "@/lib/customers";
+
+/**
+ * The statement a customer forwards from their own screen.
+ *
+ * What these tests are actually protecting: the message and the screen are two
+ * renderings of one ledger, and the failure that matters is them disagreeing.
+ * So the figures are asserted against the arithmetic, the directions against
+ * the kinds, and the truncation against a count — not the layout, which is
+ * allowed to change.
+ */
+
+/** The lines WhatsApp sets in a monospace face, fences excluded. */
+function monospaceLines(message: string): string[] {
+  return message
+    .split("```")
+    .filter((_, i) => i % 2 === 1)
+    .flatMap((block) => block.split("\n"))
+    .filter((line) => line.trim() !== "");
+}
+
+// Invented. No real customer's name, number or figures belong in this repo.
+const AT = new Date("2026-12-02T12:40:00Z"); // 5:40 PM in Pakistan.
+
+function entry(over: Partial<LedgerEntry> & Pick<LedgerEntry, "kind" | "amount_pkr">): LedgerEntry {
+  return {
+    id: over.id ?? Math.random().toString(36).slice(2),
+    happened_on: over.happened_on ?? "2026-11-20",
+    description: over.description ?? null,
+    signed_amount_pkr:
+      over.signed_amount_pkr ??
+      (over.kind === "purchase" || over.kind === "charge"
+        ? Number(over.amount_pkr)
+        : -Number(over.amount_pkr)),
+    kind: over.kind,
+    amount_pkr: over.amount_pkr,
+  };
+}
+
+const LEDGER: LedgerEntry[] = [
+  entry({ kind: "payment", amount_pkr: 50000, happened_on: "2026-11-28", description: "Cash" }),
+  entry({ kind: "charge", amount_pkr: 4500, happened_on: "2026-11-24", description: "Polish" }),
+  entry({
+    kind: "purchase",
+    amount_pkr: 125000,
+    happened_on: "2026-11-20",
+    description: "Bangles",
+  }),
+];
+
+describe("statementShareMessage", () => {
+  const text = statementShareMessage({ name: "Ayesha Test", entries: LEDGER, at: AT });
+
+  it("leads with the shop, the customer and when it was made", () => {
+    const lines = text.split("\n");
+    expect(lines[0]).toBe("*Al-Madina Jewellers*");
+    expect(lines[1]).toBe("Hisaab — Ayesha Test");
+    // The date and time are Pakistan's, not the reader's device's.
+    expect(lines[2]).toBe("Wed 2 Dec · 5:40 PM");
+  });
+
+  it("states the balance the arithmetic gives, not a figure of its own", () => {
+    // 125,000 + 4,500 − 50,000.
+    expect(text).toContain("Baqaya: *Rs. 79,500*");
+    expect(text).toContain("Aap ke zimme");
+  });
+
+  it("carries the two totals", () => {
+    expect(text).toContain("Kharidari");
+    expect(text).toContain("Rs. 129,500");
+    expect(text).toContain("Wasooli");
+    expect(text).toContain("Rs.  50,000");
+  });
+
+  it("signs each entry by its kind's direction", () => {
+    expect(text).toContain("+ 125,000");
+    expect(text).toContain("+   4,500");
+    expect(text).toContain("-  50,000");
+  });
+
+  it("names every entry and dates it", () => {
+    expect(text).toContain("Bangles");
+    expect(text).toContain("Polish");
+    expect(text).toContain("Cash");
+    expect(text).toContain("20 Nov");
+  });
+
+  it("falls back to the kind for an entry the shop filed without a description", () => {
+    const bare = statementShareMessage({
+      name: "Bilal Test",
+      entries: [entry({ kind: "discount", amount_pkr: 1500 })],
+      at: AT,
+    });
+    expect(bare).toContain("Riayat");
+  });
+
+  it("uses WhatsApp's own markup, never doubled asterisks", () => {
+    expect(text).not.toContain("**");
+    // Monospace blocks come in pairs, or WhatsApp prints the backticks.
+    expect(text.split("```").length - 1).toBe(4);
+  });
+
+  it("says the shop is holding the money when the balance is a credit", () => {
+    const credit = statementShareMessage({
+      name: "Bilal Test",
+      entries: [entry({ kind: "payment", amount_pkr: 20000 })],
+      at: AT,
+    });
+    expect(credit).toContain("Jama: *Rs. 20,000*");
+    expect(credit).toContain("Dukaan ke paas");
+    expect(credit).not.toContain("Baqaya");
+  });
+
+  it("calls a settled account settled rather than printing a zero and leaving it", () => {
+    const clear = statementShareMessage({
+      name: "Bilal Test",
+      entries: [
+        entry({ kind: "purchase", amount_pkr: 9000 }),
+        entry({ kind: "payment", amount_pkr: 9000 }),
+      ],
+      at: AT,
+    });
+    expect(clear).toContain("Rs. 0");
+    expect(clear).toContain("Hisaab barabar");
+  });
+
+  it("tells the customer to come in when the ledger cannot be read", () => {
+    const broken = statementShareMessage({
+      name: "Bilal Test",
+      entries: [entry({ kind: "purchase", amount_pkr: 1000, signed_amount_pkr: "" })],
+      at: AT,
+    });
+    // Not a silent dash: an unreadable balance is the one case worth a sentence.
+    expect(broken).toContain("dukaan se raabta karein");
+  });
+
+  it("holds an empty ledger to one line and no columns", () => {
+    const empty = statementShareMessage({ name: "Bilal Test", entries: [], at: AT });
+    expect(empty).toContain("Abhi koi entry nahi.");
+    expect(empty).not.toContain("```");
+    expect(empty).not.toContain("Tafseel");
+  });
+
+  it("shortens a long book and says how much it left out", () => {
+    const many = Array.from({ length: STATEMENT_ENTRIES + 4 }, (_, i) =>
+      entry({ kind: "purchase", amount_pkr: 1000 + i, description: `Piece ${i}` }),
+    );
+    const long = statementShareMessage({ name: "Bilal Test", entries: many, at: AT });
+
+    expect(long).toContain("Piece 0");
+    expect(long).toContain(`Piece ${STATEMENT_ENTRIES - 1}`);
+    // The oldest four are not in the message, and the message admits it.
+    expect(long).not.toContain(`Piece ${STATEMENT_ENTRIES}`);
+    expect(long).toContain("aur 4 purani entries");
+
+    // The balance is still the whole book's, not the fifteen shown.
+    const total = many.reduce((sum, e) => sum + Number(e.amount_pkr), 0);
+    expect(long).toContain(`*Rs. ${total.toLocaleString("en-US")}*`);
+  });
+
+  it("says entry, not entries, when one is left out", () => {
+    const many = Array.from({ length: STATEMENT_ENTRIES + 1 }, (_, i) =>
+      entry({ kind: "purchase", amount_pkr: 1000, description: `Piece ${i}` }),
+    );
+    expect(statementShareMessage({ name: "Bilal Test", entries: many, at: AT })).toContain(
+      "aur 1 purani entry.",
+    );
+  });
+
+  it("does not put the customer's mobile number in a forwardable message", () => {
+    const withNumber = statementShareMessage({
+      name: "Ayesha Test",
+      entries: LEDGER,
+      at: AT,
+    });
+    expect(withNumber).not.toContain("923001112233");
+    expect(withNumber).not.toContain("0300");
+  });
+
+  it("trims a description long enough to wrap the monospace block", () => {
+    const wordy = statementShareMessage({
+      name: "Bilal Test",
+      entries: [
+        entry({
+          kind: "purchase",
+          amount_pkr: 1000,
+          description: "Bridal set with matching tika and jhumkay",
+        }),
+      ],
+      at: AT,
+    });
+    expect(wordy).toContain("Bridal set wi…");
+    /*
+     * The monospace lines are the ones that must fit: WhatsApp does not wrap a
+     * code block, it scrolls it sideways, so a line too long for the screen
+     * takes the whole column of figures off the edge with it. The prose around
+     * the block wraps like any other message and is not measured here.
+     */
+    for (const line of monospaceLines(wordy)) expect(line.length).toBeLessThanOrEqual(34);
+  });
+});
