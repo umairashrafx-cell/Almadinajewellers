@@ -1,0 +1,359 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { supabase } from "@/integrations/supabase/client";
+import { PHONE, whatsappNumber } from "@/lib/phone";
+
+/**
+ * A customer's own page of the shop's book.
+ *
+ * Shared by the website's /account route and the app's Account screen, which is
+ * the reason it is here in src/lib rather than beside either one: the app
+ * builds against this same source through the `@` alias, so there is one idea
+ * of what a balance is and one place a sign-in is checked. Nothing here is
+ * admin code — the shop's side of the ledger is in src/lib/admin.ts.
+ *
+ * HOW SIGNING IN WORKS, and why it looks indirect. The customer types a mobile
+ * number and a six-digit PIN. The PIN is a Supabase Auth password, so Auth
+ * hashes it, rate-limits the guessing and refuses in the same words whether the
+ * number is unknown or the PIN is wrong — which is what stops the sign-in form
+ * being a way to find out who banks here. Auth wants an email address, and
+ * these customers have none and will never be sent anything, so the number is
+ * turned into one at a subdomain that holds no mailbox. The customer never sees
+ * it, never types it, and it is not an identifier: customers.auth_user_id is.
+ *
+ * The owner chose this over a one-time code to the phone, which is stronger but
+ * needs a second WhatsApp number and business verification (docs/whatsapp-sender.md),
+ * and over signing in with a name and a mobile number, which in Mandi Bahauddin
+ * are both public knowledge and would let anyone read a neighbour's debt.
+ */
+
+/**
+ * customers and customer_transactions are newer than the generated Database
+ * type, which the platform regenerates and which must not be hand-edited.
+ * Reaching the two new tables through an untyped handle keeps everything else
+ * fully typed — the same arrangement src/lib/admin.ts uses for admin_users.
+ */
+const untyped = supabase as unknown as SupabaseClient;
+
+// ---------------------------------------------------------------------------
+// What an entry is
+// ---------------------------------------------------------------------------
+
+/** The four shapes the counter has. Mirrors the CHECK on customer_transactions. */
+export const LEDGER_KINDS = ["purchase", "charge", "payment", "discount"] as const;
+
+export type LedgerKind = (typeof LEDGER_KINDS)[number];
+
+/**
+ * What each kind does to the balance, said in English and in the words the
+ * shop uses.
+ *
+ * `direction` is here for one job only: telling the person at the counter which
+ * way an entry will move the balance before they save it. It is NOT what any
+ * total is worked out from — that is signed_amount_pkr, which the database
+ * generates. If these two ever disagree the database is right, and the test
+ * file pins them against a fixture of real stored signs so they cannot.
+ */
+export const LEDGER_KIND_INFO: Record<
+  LedgerKind,
+  { label: string; urdu: string; direction: 1 | -1 }
+> = {
+  purchase: { label: "Purchase", urdu: "Kharidari", direction: 1 },
+  charge: { label: "Charge", urdu: "Banwai / marammat", direction: 1 },
+  payment: { label: "Payment", urdu: "Wasooli", direction: -1 },
+  discount: { label: "Discount", urdu: "Riayat", direction: -1 },
+};
+
+export function isLedgerKind(value: unknown): value is LedgerKind {
+  return typeof value === "string" && (LEDGER_KINDS as readonly string[]).includes(value);
+}
+
+/** Which way a kind moves what the customer owes. +1 owes more, -1 owes less. */
+export function directionOf(kind: LedgerKind): 1 | -1 {
+  return LEDGER_KIND_INFO[kind].direction;
+}
+
+/**
+ * One line of the book, as the database hands it over.
+ *
+ * The numeric columns are typed `number | string` because that is honestly what
+ * can arrive: PostgREST serialises numeric as a JSON number, but a client or a
+ * proxy that preserves numeric precision as text is a legitimate configuration
+ * and would quietly turn every amount into NaN if this claimed otherwise.
+ */
+export type LedgerEntry = {
+  id: string;
+  kind: LedgerKind;
+  amount_pkr: number | string;
+  signed_amount_pkr: number | string;
+  happened_on: string;
+  description: string | null;
+};
+
+export type CustomerRecord = {
+  id: string;
+  name: string;
+  phone: string;
+  created_at: string;
+};
+
+// ---------------------------------------------------------------------------
+// The arithmetic
+// ---------------------------------------------------------------------------
+
+/**
+ * A rupee amount as whole paisa, or null if it is not an amount at all.
+ *
+ * Rupees are added as integers because adding them as rupees does not work:
+ * 0.1 + 0.2 is not 0.3 in binary floating point, and a ledger is nothing but
+ * repeated addition. At this shop's magnitudes — a bridal set is six figures,
+ * the schema caps an entry at ten crore — paisa stay exact integers in a
+ * double with twenty orders of magnitude to spare.
+ */
+export function toPaisa(amount: number | string): number | null {
+  let rupees: number;
+
+  if (typeof amount === "string") {
+    /*
+     * The blank is checked before the conversion, because Number("") is 0 and
+     * Number("  ") is 0. Left to Number alone, a missing amount would become a
+     * zero-rupee entry inside a balance that still looked perfectly correct —
+     * which is the one failure this whole module is arranged to avoid.
+     */
+    const text = amount.trim();
+    if (text === "") return null;
+    rupees = Number(text);
+  } else {
+    rupees = amount;
+  }
+
+  if (typeof rupees !== "number" || !Number.isFinite(rupees)) return null;
+  return Math.round(rupees * 100);
+}
+
+/**
+ * What the customer owes, from the entries and nothing else.
+ *
+ * Positive means they owe the shop; negative means the shop is holding their
+ * money. There is no stored balance to compare this against, by design.
+ *
+ * NaN if any entry's amount cannot be read, rather than that entry being
+ * skipped. A total quietly missing a purchase is the worst answer available
+ * here — it is wrong and it looks right — so an unreadable ledger reports
+ * itself as unreadable and the screens print a dash instead of a figure.
+ */
+export function balanceOf(entries: ReadonlyArray<Pick<LedgerEntry, "signed_amount_pkr">>): number {
+  let paisa = 0;
+
+  for (const entry of entries) {
+    const value = toPaisa(entry.signed_amount_pkr);
+    if (value === null) return Number.NaN;
+    paisa += value;
+  }
+
+  return paisa / 100;
+}
+
+/**
+ * The totals under the balance: what has been bought, and what has been paid.
+ *
+ * Two figures rather than four, because "kitna liya, kitna diya" is the
+ * question customers actually ask. Charges count as taken and discounts as
+ * given, which is what their directions already say.
+ */
+export function ledgerTotals(entries: ReadonlyArray<Pick<LedgerEntry, "kind" | "amount_pkr">>): {
+  owedAdded: number;
+  owedCleared: number;
+} {
+  let added = 0;
+  let cleared = 0;
+  let broken = false;
+
+  for (const entry of entries) {
+    const value = toPaisa(entry.amount_pkr);
+    if (value === null) {
+      broken = true;
+      continue;
+    }
+    if (directionOf(entry.kind) === 1) added += value;
+    else cleared += value;
+  }
+
+  if (broken) return { owedAdded: Number.NaN, owedCleared: Number.NaN };
+  return { owedAdded: added / 100, owedCleared: cleared / 100 };
+}
+
+/**
+ * A rupee figure for a ledger: grouped, signed only when it is a credit, and
+ * carrying paisa only when there are any.
+ *
+ * Not formatPKR from site.ts, which is for prices. A price is never negative
+ * and never has paisa; a balance can be both, and "Rs. -1500" read off a phone
+ * behind the counter is a figure somebody will misread as owed.
+ */
+export function formatLedgerPKR(amount: number): string {
+  if (!Number.isFinite(amount)) return "—";
+
+  const whole = Math.abs(amount);
+  const hasPaisa = Math.round(whole * 100) % 100 !== 0;
+
+  return `Rs. ${whole.toLocaleString("en-US", {
+    minimumFractionDigits: hasPaisa ? 2 : 0,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+/**
+ * What a balance means, in words, so a screen never has to guess from a sign.
+ *
+ * Zero is its own case and not "owes nothing": a cleared account is the thing
+ * a customer most wants to be told plainly.
+ */
+export type BalanceStanding = "owes" | "credit" | "clear" | "unknown";
+
+export function standingOf(balance: number): BalanceStanding {
+  if (!Number.isFinite(balance)) return "unknown";
+  // Within a rupee is clear. A balance of 0.004 is rounding, not a debt.
+  if (Math.abs(balance) < 0.5) return "clear";
+  return balance > 0 ? "owes" : "credit";
+}
+
+// ---------------------------------------------------------------------------
+// Signing in
+// ---------------------------------------------------------------------------
+
+/**
+ * Six digits.
+ *
+ * Six and not four because Supabase Auth's own minimum password length is six,
+ * and because a four-digit PIN is ten thousand guesses. Six is a million, which
+ * against Auth's rate limiting on the token endpoint is not a route in.
+ */
+export const PIN_LENGTH = 6;
+
+export function isValidPin(pin: string): boolean {
+  return new RegExp(`^\\d{${PIN_LENGTH}}$`).test(pin);
+}
+
+/**
+ * A typed mobile number as the ledger stores it, or null if it is not one.
+ *
+ * PHONE and whatsappNumber are the shop's existing pair, and the invariant
+ * src/lib/phone.test.ts pins — every number PHONE accepts, whatsappNumber
+ * places in Pakistan — is exactly what makes this usable as a key. The
+ * validator has to run first: whatsappNumber is not a validator and handed
+ * something foreign would return nonsense.
+ */
+export function normaliseCustomerPhone(input: string): string | null {
+  const typed = input.trim();
+  if (!PHONE.test(typed)) return null;
+
+  const normalised = whatsappNumber(typed);
+  return /^92\d{9,12}$/.test(normalised) ? normalised : null;
+}
+
+/**
+ * The address Supabase Auth files this customer under.
+ *
+ * A subdomain of the shop's own domain, which has no mailbox and no MX record,
+ * so nothing is ever delivered anywhere. A real domain rather than .invalid
+ * because Auth's address validation is the one thing standing between a
+ * customer and their ledger, and a reserved TLD is the kind of thing a provider
+ * tightens up on a Tuesday.
+ *
+ * Changing this string orphans every account created before it changed.
+ */
+export const CUSTOMER_EMAIL_DOMAIN = "customers.almadinajeweller.com";
+
+export function customerEmail(normalisedPhone: string): string {
+  return `${normalisedPhone}@${CUSTOMER_EMAIL_DOMAIN}`;
+}
+
+/** What went wrong signing in, in words a customer can act on. */
+export class SignInError extends Error {}
+
+/**
+ * Signing in with a mobile number and a PIN.
+ *
+ * Every failure says the same thing on purpose. "No such number" would turn
+ * this form into a way of asking the shop whether a given person has an
+ * account, which is the one question the login screen must not answer.
+ */
+export async function signInCustomer(phone: string, pin: string): Promise<void> {
+  const normalised = normaliseCustomerPhone(phone);
+  if (!normalised) throw new SignInError("Mobile number theek nahi lag raha.");
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email: customerEmail(normalised),
+    password: pin,
+  });
+
+  if (!error) return;
+
+  if (/rate limit|too many/i.test(error.message)) {
+    throw new SignInError("Bohat zyada koshishein. Thori dair baad dobara try karein.");
+  }
+
+  throw new SignInError("Number ya PIN theek nahi. Dukaan se tasdeeq karwa lein.");
+}
+
+export async function signOutCustomer(): Promise<void> {
+  await supabase.auth.signOut();
+}
+
+/**
+ * Changing the PIN.
+ *
+ * Goes straight to Auth, needs no help from the shop, and is why the counter
+ * handing over a PIN out loud is acceptable: the customer can make it theirs
+ * the first time they open the app.
+ */
+export async function changePin(pin: string): Promise<void> {
+  if (!isValidPin(pin)) throw new SignInError(`PIN ${PIN_LENGTH} hindson ka hona chahiye.`);
+
+  const { error } = await supabase.auth.updateUser({ password: pin });
+  if (error) throw new SignInError(error.message);
+}
+
+// ---------------------------------------------------------------------------
+// Reading the book
+// ---------------------------------------------------------------------------
+
+/**
+ * Who is signed in, as the ledger knows them — or null.
+ *
+ * Null covers three cases and does not distinguish them, because no screen
+ * needs to: nobody signed in, an administrator signed in (who has no ledger),
+ * and a session whose customer row has been archived. Row-level security is
+ * what returns nothing in the last two; this is not a permission check.
+ */
+export async function fetchMyCustomer(): Promise<CustomerRecord | null> {
+  const { data, error } = await untyped
+    .from("customers")
+    .select("id, name, phone, created_at")
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return (data as CustomerRecord | null) ?? null;
+}
+
+/**
+ * The customer's entries, newest day first.
+ *
+ * No customer_id filter, and that is not an oversight: the policy on this table
+ * is `customer_id = current_customer_id()`, so the database has already decided
+ * which rows exist for whoever is asking. Adding a filter here would suggest the
+ * query is what keeps one customer out of another's book, and a reader who
+ * believes that might one day feel free to change it.
+ */
+export async function fetchMyLedger(): Promise<LedgerEntry[]> {
+  const { data, error } = await untyped
+    .from("customer_transactions")
+    .select("id, kind, amount_pkr, signed_amount_pkr, happened_on, description")
+    .order("happened_on", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (error) throw new Error(error.message);
+  return (data ?? []) as LedgerEntry[];
+}
