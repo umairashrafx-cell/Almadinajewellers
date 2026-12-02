@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BridalRouteImport } from './routes/bridal'
 import { Route as BuyBackExchangeRouteImport } from './routes/buy-back-exchange'
@@ -34,6 +35,7 @@ import { Route as AdminAppointmentsRouteImport } from './routes/admin/appointmen
 import { Route as AdminCalculatorRouteImport } from './routes/admin/calculator'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
 import { Route as AdminCustomOrdersRouteImport } from './routes/admin/custom-orders'
+import { Route as AdminCustomersRouteImport } from './routes/admin/customers'
 import { Route as AdminOrdersRouteImport } from './routes/admin/orders'
 import { Route as AdminProductsRouteImport } from './routes/admin/products'
 import { Route as AdminRatesRouteImport } from './routes/admin/rates'
@@ -48,6 +50,11 @@ import { Route as ProductsSlugRouteImport } from './routes/products/$slug'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -171,6 +178,11 @@ const AdminCustomOrdersRoute = AdminCustomOrdersRouteImport.update({
   path: '/custom-orders',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminCustomersRoute = AdminCustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminOrdersRoute = AdminOrdersRouteImport.update({
   id: '/orders',
   path: '/orders',
@@ -224,6 +236,7 @@ const ProductsSlugRoute = ProductsSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
   '/bridal': typeof BridalRoute
   '/buy-back-exchange': typeof BuyBackExchangeRoute
@@ -247,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/admin/calculator': typeof AdminCalculatorRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/custom-orders': typeof AdminCustomOrdersRoute
+  '/admin/customers': typeof AdminCustomersRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/products': typeof AdminProductsRoute
   '/admin/rates': typeof AdminRatesRoute
@@ -261,6 +275,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/bridal': typeof BridalRoute
   '/buy-back-exchange': typeof BuyBackExchangeRoute
   '/cart': typeof CartRoute
@@ -283,6 +298,7 @@ export interface FileRoutesByTo {
   '/admin/calculator': typeof AdminCalculatorRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/custom-orders': typeof AdminCustomOrdersRoute
+  '/admin/customers': typeof AdminCustomersRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/products': typeof AdminProductsRoute
   '/admin/rates': typeof AdminRatesRoute
@@ -298,6 +314,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
   '/bridal': typeof BridalRoute
   '/buy-back-exchange': typeof BuyBackExchangeRoute
@@ -321,6 +338,7 @@ export interface FileRoutesById {
   '/admin/calculator': typeof AdminCalculatorRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/custom-orders': typeof AdminCustomOrdersRoute
+  '/admin/customers': typeof AdminCustomersRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/products': typeof AdminProductsRoute
   '/admin/rates': typeof AdminRatesRoute
@@ -337,6 +355,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
     | '/admin'
     | '/bridal'
     | '/buy-back-exchange'
@@ -360,6 +379,7 @@ export interface FileRouteTypes {
     | '/admin/calculator'
     | '/admin/categories'
     | '/admin/custom-orders'
+    | '/admin/customers'
     | '/admin/orders'
     | '/admin/products'
     | '/admin/rates'
@@ -374,6 +394,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account'
     | '/bridal'
     | '/buy-back-exchange'
     | '/cart'
@@ -396,6 +417,7 @@ export interface FileRouteTypes {
     | '/admin/calculator'
     | '/admin/categories'
     | '/admin/custom-orders'
+    | '/admin/customers'
     | '/admin/orders'
     | '/admin/products'
     | '/admin/rates'
@@ -410,6 +432,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/account'
     | '/admin'
     | '/bridal'
     | '/buy-back-exchange'
@@ -433,6 +456,7 @@ export interface FileRouteTypes {
     | '/admin/calculator'
     | '/admin/categories'
     | '/admin/custom-orders'
+    | '/admin/customers'
     | '/admin/orders'
     | '/admin/products'
     | '/admin/rates'
@@ -448,6 +472,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRouteWithChildren
   BridalRoute: typeof BridalRoute
   BuyBackExchangeRoute: typeof BuyBackExchangeRoute
@@ -481,6 +506,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -651,6 +683,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCustomOrdersRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/customers': {
+      id: '/admin/customers'
+      path: '/customers'
+      fullPath: '/admin/customers'
+      preLoaderRoute: typeof AdminCustomersRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/orders': {
       id: '/admin/orders'
       path: '/orders'
@@ -729,6 +768,7 @@ interface AdminRouteChildren {
   AdminCalculatorRoute: typeof AdminCalculatorRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminCustomOrdersRoute: typeof AdminCustomOrdersRoute
+  AdminCustomersRoute: typeof AdminCustomersRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
   AdminProductsRoute: typeof AdminProductsRoute
   AdminRatesRoute: typeof AdminRatesRoute
@@ -742,6 +782,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCalculatorRoute: AdminCalculatorRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminCustomOrdersRoute: AdminCustomOrdersRoute,
+  AdminCustomersRoute: AdminCustomersRoute,
   AdminOrdersRoute: AdminOrdersRoute,
   AdminProductsRoute: AdminProductsRoute,
   AdminRatesRoute: AdminRatesRoute,
@@ -754,6 +795,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
   AdminRoute: AdminRouteWithChildren,
   BridalRoute: BridalRoute,
   BuyBackExchangeRoute: BuyBackExchangeRoute,

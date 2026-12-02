@@ -8,6 +8,7 @@ import {
   Phone,
   Settings,
   Store,
+  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -62,6 +63,13 @@ type Entry =
   | { kind: "page"; path: string; label: string; icon: LucideIcon };
 
 const ENTRIES: readonly Entry[] = [
+  /*
+   * First, and above the appointment, because it is the one entry here that is
+   * about this customer rather than about the shop: somebody who has an account
+   * opens the app to check what they owe, and that is a reason to open it more
+   * often than any other row in this list.
+   */
+  { kind: "view", id: "account", label: "Mera hisaab", icon: Wallet },
   { kind: "view", id: "appointment", label: "Book an appointment", icon: CalendarCheck },
   { kind: "view", id: "calculator", label: "Gold calculator", icon: Calculator },
   { kind: "view", id: "zakat", label: "Zakat calculator", icon: HandCoins },

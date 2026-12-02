@@ -1,0 +1,275 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { supabase } from "@/integrations/supabase/client";
+import {
+  PIN_LENGTH,
+  isValidPin,
+  normaliseCustomerPhone,
+  type LedgerEntry,
+  type LedgerKind,
+} from "@/lib/customers";
+
+/**
+ * The shop's side of the customer ledger — the Customers tab of /admin.
+ *
+ * Kept apart from src/lib/customers.ts because that file is also built into the
+ * Android app, and nothing in here belongs on a customer's phone. The split is
+ * the same one src/lib/appointments.ts makes: one file per feature, admin reads
+ * and writes included, rather than everything in admin.ts.
+ *
+ * Every read and write here goes through the ordinary publishable key with the
+ * signed-in administrator's session attached. There is no service-role key in
+ * this bundle. The writes succeed only because the policies in the
+ * customer_ledger migration admit rows passing public.is_admin(), so the
+ * database is what enforces who may write the book — not this file, and not the
+ * fact that these screens live behind the admin gate.
+ *
+ * The two exceptions are creating a sign-in and resetting a PIN, which need the
+ * Auth admin API and therefore the service-role key. Those go to the
+ * customer-accounts Edge Function, which holds the key and checks is_admin()
+ * itself before using it.
+ */
+
+/**
+ * customers, customer_transactions and customer_balances are newer than the
+ * generated Database type, which the platform regenerates and must not be
+ * hand-edited.
+ */
+const untyped = supabase as unknown as SupabaseClient;
+
+export type CustomerBalance = {
+  customer_id: string;
+  name: string;
+  phone: string;
+  has_sign_in: boolean;
+  archived_at: string | null;
+  created_at: string;
+  balance_pkr: number | string;
+  entries: number;
+  last_entry_on: string | null;
+};
+
+export type AdminLedgerEntry = LedgerEntry & { created_at: string };
+
+// ---------------------------------------------------------------------------
+// Reading
+// ---------------------------------------------------------------------------
+
+/**
+ * Everybody, with their balance, from the view.
+ *
+ * The view rather than the two tables because the shop's list needs one total
+ * per customer and fetching every entry of every ledger to add them up in the
+ * browser is the version of this that stops working at two hundred customers.
+ */
+export async function fetchCustomerBalances(): Promise<CustomerBalance[]> {
+  const { data, error } = await untyped
+    .from("customer_balances")
+    .select(
+      "customer_id, name, phone, has_sign_in, archived_at, created_at, balance_pkr, entries, last_entry_on",
+    )
+    .order("name", { ascending: true });
+
+  if (error) throw readable(error, "Could not load the customers");
+  return (data ?? []) as CustomerBalance[];
+}
+
+/** One customer's entries, newest first. */
+export async function fetchCustomerLedger(customerId: string): Promise<AdminLedgerEntry[]> {
+  const { data, error } = await untyped
+    .from("customer_transactions")
+    .select("id, kind, amount_pkr, signed_amount_pkr, happened_on, description, created_at")
+    .eq("customer_id", customerId)
+    .order("happened_on", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (error) throw readable(error, "Could not load this ledger");
+  return (data ?? []) as AdminLedgerEntry[];
+}
+
+// ---------------------------------------------------------------------------
+// Writing the book
+// ---------------------------------------------------------------------------
+
+export type NewEntry = {
+  customerId: string;
+  kind: LedgerKind;
+  amountPkr: number;
+  happenedOn: string;
+  description: string;
+};
+
+export async function recordEntry(entry: NewEntry): Promise<void> {
+  if (!Number.isFinite(entry.amountPkr) || entry.amountPkr <= 0) {
+    throw new Error("Please give an amount above zero.");
+  }
+
+  const { data: session } = await supabase.auth.getSession();
+
+  const { error } = await untyped.from("customer_transactions").insert({
+    customer_id: entry.customerId,
+    kind: entry.kind,
+    /* Two decimal places, because the column has two and 1500.005 would be
+     * rounded by the database rather than by the person who typed it. */
+    amount_pkr: Math.round(entry.amountPkr * 100) / 100,
+    happened_on: entry.happenedOn,
+    description: entry.description.trim() === "" ? null : entry.description.trim(),
+    created_by: session.session?.user.id ?? null,
+  });
+
+  if (error) throw readable(error, "Could not save that entry");
+}
+
+/**
+ * Removing an entry filed by mistake.
+ *
+ * Deliberately a real delete rather than a flag. The shop will mistype an
+ * amount at a busy counter, and a balance that silently includes a struck-out
+ * entry is worse than one that does not — the customer is standing there
+ * reading it. created_by is what says who filed each entry.
+ */
+export async function deleteEntry(id: string): Promise<void> {
+  const { error } = await untyped.from("customer_transactions").delete().eq("id", id);
+  if (error) throw readable(error, "Could not remove that entry");
+}
+
+export async function setCustomerArchived(customerId: string, archived: boolean): Promise<void> {
+  const { error } = await untyped
+    .from("customers")
+    .update({ archived_at: archived ? new Date().toISOString() : null })
+    .eq("id", customerId);
+
+  if (error) throw readable(error, "Could not change that account");
+}
+
+export async function setCustomerNote(customerId: string, note: string): Promise<void> {
+  const { error } = await untyped
+    .from("customers")
+    .update({ note: note.trim() === "" ? null : note.trim() })
+    .eq("id", customerId);
+
+  if (error) throw readable(error, "Could not save that note");
+}
+
+// ---------------------------------------------------------------------------
+// Sign-ins, through the function that holds the key
+// ---------------------------------------------------------------------------
+
+/**
+ * A PIN to read out at the counter.
+ *
+ * From crypto.getRandomValues rather than Math.random, and rejection-sampled
+ * rather than taken modulo a million, so every PIN is equally likely. That
+ * matters more here than it looks: this is the only secret in the feature, and
+ * a generator that favours some values narrows the guessing.
+ *
+ * Suggested, not imposed — the person at the counter can type their own, and
+ * the customer can change it afterwards.
+ */
+export function suggestPin(): string {
+  const limit = 10 ** PIN_LENGTH;
+  /* The largest multiple of `limit` a uint32 can hold; anything above it is
+   * drawn again rather than folded back in. */
+  const ceiling = Math.floor(0x1_0000_0000 / limit) * limit;
+
+  const buffer = new Uint32Array(1);
+  let value: number;
+  do {
+    crypto.getRandomValues(buffer);
+    value = buffer[0] as number;
+  } while (value >= ceiling);
+
+  return String(value % limit).padStart(PIN_LENGTH, "0");
+}
+
+export type CreatedCustomer = { id: string; name: string; phone: string; created_at: string };
+
+/**
+ * A new customer, with a sign-in they can use before they leave the shop.
+ *
+ * The number is normalised here rather than in the function so that what the
+ * screen shows back is what was stored, and so a number the shop's own
+ * validator refuses never reaches the network.
+ */
+export async function createCustomer(input: {
+  name: string;
+  phone: string;
+  pin: string;
+}): Promise<CreatedCustomer> {
+  const name = input.name.trim();
+  if (name.length < 2) throw new Error("Please give the customer's name.");
+
+  const phone = normaliseCustomerPhone(input.phone);
+  if (!phone) throw new Error("That mobile number does not look right.");
+
+  if (!isValidPin(input.pin)) throw new Error(`The PIN must be ${PIN_LENGTH} digits.`);
+
+  const { data, error } = await supabase.functions.invoke("customer-accounts", {
+    body: { action: "create", name, phone, pin: input.pin },
+  });
+
+  if (error) throw await functionError(error, "Could not add that customer");
+
+  const customer = (data as { customer?: CreatedCustomer } | null)?.customer;
+  if (!customer) throw new Error("The customer was not created.");
+  return customer;
+}
+
+/** A forgotten PIN, replaced at the counter. */
+export async function resetCustomerPin(customerId: string, pin: string): Promise<void> {
+  if (!isValidPin(pin)) throw new Error(`The PIN must be ${PIN_LENGTH} digits.`);
+
+  const { error } = await supabase.functions.invoke("customer-accounts", {
+    body: { action: "set-pin", customer_id: customerId, pin },
+  });
+
+  if (error) throw await functionError(error, "Could not set the PIN");
+}
+
+// ---------------------------------------------------------------------------
+// Errors
+// ---------------------------------------------------------------------------
+
+/**
+ * The function's own message rather than "Edge Function returned a non-2xx
+ * status code", which is what supabase-js reports and which tells the shop
+ * nothing. The real reason — the number is already taken, the PIN is the wrong
+ * length — is in the response body.
+ */
+async function functionError(error: unknown, context: string): Promise<Error> {
+  const response = (error as { context?: Response } | null)?.context;
+
+  if (response && typeof response.json === "function") {
+    try {
+      const body = (await response.json()) as { error?: string };
+      if (body?.error) return new Error(body.error);
+    } catch {
+      /* Not JSON. Fall through to the generic message. */
+    }
+  }
+
+  return new Error(`${context}: ${error instanceof Error ? error.message : "unknown error"}`);
+}
+
+/** The same translation admin.ts makes, for the errors this screen can cause. */
+function readable(error: { code?: string; message: string }, context: string): Error {
+  if (error.code === "42501" || /row-level security/i.test(error.message)) {
+    return new Error(
+      "This account is not allowed to make that change. Sign out and back in, and check it is listed as an administrator.",
+    );
+  }
+
+  if (error.code === "23505") {
+    return new Error("That mobile number already has an account.");
+  }
+
+  if (/customer_transactions_limits/i.test(error.message)) {
+    return new Error("Check the amount and the date — the database refused those.");
+  }
+
+  if (/customers_guard_link/i.test(error.message)) {
+    return new Error("A customer's sign-in cannot be moved from here.");
+  }
+
+  return new Error(`${context}: ${error.message}`);
+}
