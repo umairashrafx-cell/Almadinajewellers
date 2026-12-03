@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
+import { SITE } from "@/lib/site";
 import {
   PIN_LENGTH,
   isValidPin,
@@ -272,4 +273,84 @@ function readable(error: { code?: string; message: string }, context: string): E
   }
 
   return new Error(`${context}: ${error.message}`);
+}
+
+// ---------------------------------------------------------------------------
+// Handing the sign-in over
+// ---------------------------------------------------------------------------
+
+/**
+ * The welcome message, and the link that opens it addressed to the customer.
+ *
+ * Here rather than in lib/share.ts with the rate and piece messages, even
+ * though it is a WhatsApp message, because share.ts is built into the Android
+ * app and this text is the shop's side of the counter: it hands over a PIN.
+ * The rule at the top of this file is the reason, and it is worth keeping.
+ *
+ * WHY THIS IS A LINK AND NOT A SEND. The shop cannot send WhatsApp messages by
+ * itself, and docs/whatsapp-sender.md is the costing that says why: the Cloud
+ * API takes exclusive ownership of whatever number it registers, and the shop's
+ * number is in daily manual use, so an automatic sender means a second number,
+ * business verification and a platform fee. That document's own conclusion is
+ * that the shop should go on sending by hand from a prepared link. This is that
+ * link, with the message already written -- one tap at the counter, sent from
+ * the shop's own WhatsApp, costing nothing.
+ */
+
+/** Opens WhatsApp addressed to one customer, message ready, nothing sent. */
+export function customerWhatsAppLink(normalisedPhone: string, message: string): string {
+  return `https://wa.me/${normalisedPhone}?text=${encodeURIComponent(message)}`;
+}
+
+/**
+ * What a customer is told when their account is opened.
+ *
+ * The PIN is in it. That is a real trade-off and worth being clear about: it
+ * puts a credential in a chat log on two phones. It is in it anyway because the
+ * shop already reads the PIN out at the counter, because a welcome message
+ * without it tells the customer nothing they can act on, and because the last
+ * line asks them to change it -- which they can do themselves, from the app,
+ * without the shop.
+ */
+export function welcomeMessage(input: { name: string; phone: string; pin: string }): string {
+  return [
+    `*${SITE.name}*`,
+    "",
+    `Assalam o Alaikum ${input.name},`,
+    "",
+    "Aap ka hisaab account khul gaya hai. Ab aap apni kharidari, wasooli aur baqaya khud dekh sakte hain.",
+    "",
+    "```",
+    `Number : +${input.phone}`,
+    `PIN    : ${input.pin}`,
+    "```",
+    "",
+    `App: ${SITE.playStore}`,
+    `Website: ${SITE.origin}/account`,
+    "",
+    "PIN kisi ko na batayein. App main \u201cPIN badlein\u201d se apna PIN khud badal sakte hain.",
+    "",
+    "Koi sawal ho to isi number par message karein.",
+  ].join("\n");
+}
+
+/**
+ * The same, for a PIN the shop has had to replace.
+ *
+ * Short on purpose: somebody who has lost their PIN already knows what the
+ * account is and does not need the welcome again.
+ */
+export function newPinMessage(input: { name: string; phone: string; pin: string }): string {
+  return [
+    `*${SITE.name}*`,
+    "",
+    `${input.name}, aap ka naya PIN:`,
+    "",
+    "```",
+    `Number : +${input.phone}`,
+    `PIN    : ${input.pin}`,
+    "```",
+    "",
+    "Purana PIN ab kaam nahi karega. Naya PIN kisi ko na batayein \u2014 app main khud bhi badal sakte hain.",
+  ].join("\n");
 }
