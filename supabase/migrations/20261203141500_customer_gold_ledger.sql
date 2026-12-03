@@ -31,6 +31,9 @@
 -- nullable, no existing row changes, and the one CHECK that is replaced is
 -- replaced by a weaker one. Existing entries keep a NULL weight and count
 -- zero gold, which is what they are.
+--
+-- Applied to production on 2026-12-03, before the pull request merged, because
+-- Vercel deploys master at once and the screens read these columns.
 
 -- ---------------------------------------------------------------------------
 -- The columns
@@ -133,6 +136,13 @@ ALTER TABLE public.customer_transactions
  * gold_g is positive when the shop is holding gold for the customer, which is
  * the same direction as balance_pkr being negative: both mean the shop owes
  * them something.
+ *
+ * It goes LAST in the select list, and not beside balance_pkr where it belongs
+ * by meaning. CREATE OR REPLACE VIEW may only append columns: putting a new
+ * one in the middle is read as renaming the column that was there, and this
+ * migration first failed with "cannot change name of view column entries to
+ * gold_g". Dropping the view to get a tidier order would take its grants with
+ * it, and the clients all select by name, so the order costs nothing.
  */
 CREATE OR REPLACE VIEW public.customer_balances
 WITH (security_invoker = true) AS
@@ -144,9 +154,9 @@ SELECT
   c.archived_at,
   c.created_at,
   COALESCE(SUM(t.signed_amount_pkr), 0)::numeric(14, 2) AS balance_pkr,
-  COALESCE(SUM(t.signed_weight_g), 0)::numeric(13, 3) AS gold_g,
   COUNT(t.id) AS entries,
-  MAX(t.happened_on) AS last_entry_on
+  MAX(t.happened_on) AS last_entry_on,
+  COALESCE(SUM(t.signed_weight_g), 0)::numeric(13, 3) AS gold_g
 FROM public.customers c
 LEFT JOIN public.customer_transactions t ON t.customer_id = c.id
 GROUP BY c.id, c.name, c.phone, c.auth_user_id, c.archived_at, c.created_at;
