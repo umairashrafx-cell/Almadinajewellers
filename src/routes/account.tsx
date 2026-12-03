@@ -333,9 +333,9 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
             return (
               <li
                 key={entry.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-gold/15 px-4 py-3.5 last:border-b-0 sm:px-6"
+                className="flex items-center gap-3 border-b border-gold/15 px-4 py-3.5 last:border-b-0 sm:gap-4 sm:px-6"
               >
-                <span className="nums w-24 shrink-0 text-xs text-warmgrey">
+                <span className="nums w-20 shrink-0 text-[11px] text-warmgrey sm:w-24 sm:text-xs">
                   {dayName(entry.happened_on)}
                 </span>
                 {/*
@@ -344,8 +344,8 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                   without a line of its own would otherwise print "Riayat" above
                   "RIAYAT", which reads like a fault in the page.
                 */}
-                <span className="min-w-32 flex-1">
-                  <span className="block text-sm font-medium text-ink">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-ink">
                     {entry.description ?? LEDGER_KIND_INFO[entry.kind].urdu}
                   </span>
                   {entry.description ? (
@@ -355,7 +355,10 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                   ) : null}
                 </span>
                 <span
-                  className={cn("nums text-sm font-semibold", up ? "text-primary" : "text-settled")}
+                  className={cn(
+                    "nums shrink-0 text-sm font-semibold",
+                    up ? "text-primary" : "text-settled",
+                  )}
                 >
                   {up ? "+" : "−"} {formatLedgerPKR(Number(entry.amount_pkr))}
                 </span>
