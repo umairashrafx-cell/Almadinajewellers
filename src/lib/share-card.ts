@@ -7,16 +7,19 @@ import silverIcon from "@/assets/rate-icons/silver.png";
 import type { ProductDetail } from "@/lib/catalogue";
 import {
   LEDGER_KIND_INFO,
+  METAL_WORDS,
   balanceOf,
+  balanceOfMetal,
   entrySign,
   formatLedgerPKR,
   formatTola,
-  goldBalanceOf,
-  goldStandingOf,
   isGoldKind,
+  isMetalKind,
   ledgerTotals,
+  metalStandingOf,
   standingOf,
   type LedgerEntry,
+  type Metal,
 } from "@/lib/customers";
 import { pdfFromJpeg } from "@/lib/pdf";
 import { dayName, pktDay, pktTime } from "@/lib/pkt";
@@ -1730,6 +1733,24 @@ const STATEMENT_EMPTY_H = 76; // "Abhi koi entry nahi", in place of a table.
  */
 const STATEMENT_FOOT = 344;
 
+/**
+ * The metals this book has a balance in, with their figures.
+ *
+ * One list, used by the height arithmetic and by the drawing, because a card
+ * measured for one row and drawn with two overflows its own canvas.
+ */
+function heldMetals(
+  entries: ReadonlyArray<LedgerEntry>,
+): ReadonlyArray<{ metal: Metal; grams: number; held: boolean }> {
+  return (["gold", "silver"] as const)
+    .map((metal) => {
+      const grams = balanceOfMetal(entries, metal);
+      return { metal, grams, standing: metalStandingOf(grams, metal) };
+    })
+    .filter(({ standing }) => standing !== "none")
+    .map(({ metal, grams, standing }) => ({ metal, grams, held: standing === "held" }));
+}
+
 /** How many entries this statement will draw. */
 function statementRows(entries: ReadonlyArray<LedgerEntry>): number {
   return Math.min(entries.length, STATEMENT_ENTRIES);
@@ -1743,10 +1764,13 @@ function statementRows(entries: ReadonlyArray<LedgerEntry>): number {
  */
 export function statementCardHeight(entries: ReadonlyArray<LedgerEntry>): number {
   const rows = statementRows(entries);
-  const gold = goldStandingOf(goldBalanceOf(entries)) === "none" ? 0 : STATEMENT_GOLD_H;
+  /* A row each for sona and chandi, and neither when the shop holds neither.
+   * The card grows to fit rather than scrolling, so this has to be counted
+   * before a single pixel is drawn. */
+  const metals = heldMetals(entries).length * STATEMENT_GOLD_H;
   const table = rows === 0 ? STATEMENT_EMPTY_H : STATEMENT_HEAD_H + rows * STATEMENT_ROW_H;
 
-  return STATEMENT_TOP + STATEMENT_PANEL_H + 28 + gold + table + STATEMENT_FOOT;
+  return STATEMENT_TOP + STATEMENT_PANEL_H + 28 + metals + table + STATEMENT_FOOT;
 }
 
 /** Cuts a line of text to fit, with an ellipsis, in whatever font is set. */
@@ -1776,7 +1800,7 @@ function statementRow(
   ctx.fillStyle = "rgba(201,162,75,0.2)";
   ctx.fillRect(L, y + h - 1, R - L, 1);
 
-  const gold = isGoldKind(entry.kind);
+  const metal = isMetalKind(entry.kind);
   const weight = entry.weight_g === null ? null : Number(entry.weight_g);
   const hasWeight = weight !== null && Number.isFinite(weight) && weight > 0;
 
@@ -1785,18 +1809,18 @@ function statementRow(
    * after it, not the other way round. A long description is still readable
    * when it is trimmed; a trimmed figure is a different number.
    *
-   * Gold is set in bronze and money in green. The two units sit in one column
-   * and a reader scanning down it needs to see which is which before reading
-   * either - bronze is the only other colour on this card with the contrast to
-   * carry a figure on cream.
+   * Gold is set in bronze, silver in the soft green, money in the deep green.
+   * The units sit in one column and a reader scanning down it needs to see
+   * which is which before reading either - and bronze is the only other colour
+   * on this card with the contrast to carry a figure on cream.
    */
-  const figure = gold
+  const figure = metal
     ? `${entrySign(entry)} ${formatTola(hasWeight ? weight : 0)}`
     : `${entrySign(entry)} ${formatLedgerPKR(Number(entry.amount_pkr))}`;
 
   ctx.font = `600 27px ${SANS}`;
   ctx.textAlign = "right";
-  ctx.fillStyle = gold ? LIGHT.bronze : LIGHT.green;
+  ctx.fillStyle = metal ? (isGoldKind(entry.kind) ? LIGHT.bronze : LIGHT.greenSoft) : LIGHT.green;
   ctx.fillText(figure, R - 20, y + 34);
   const figureW = ctx.measureText(figure).width;
 
@@ -1809,7 +1833,7 @@ function statementRow(
   const detail = [
     entry.gold_category,
     entry.purity,
-    gold ? null : hasWeight ? formatTola(weight) : null,
+    metal ? null : hasWeight ? formatTola(weight) : null,
   ]
     .filter((part): part is string => Boolean(part))
     .join(" \u00b7 ");
@@ -1839,7 +1863,7 @@ function statementRow(
  * conversion of the figure above it; then the entries, newest first.
  *
  * Every figure comes from the same functions the screens and the WhatsApp
- * statement use - balanceOf, ledgerTotals, goldBalanceOf, entrySign - so a
+ * statement use - balanceOf, ledgerTotals, balanceOfMetal, entrySign - so a
  * picture cannot say one thing while the account page says another.
  *
  * The customer's name is on it and their mobile number is not, for the reason
@@ -1888,8 +1912,7 @@ async function drawStatement(input: StatementCardInput): Promise<HTMLCanvasEleme
   const balance = balanceOf(entries);
   const standing = standingOf(balance);
   const totals = ledgerTotals(entries);
-  const goldG = goldBalanceOf(entries);
-  const goldStanding = goldStandingOf(goldG);
+  const metals = heldMetals(entries);
 
   let y = STATEMENT_TOP;
 
@@ -1946,7 +1969,7 @@ async function drawStatement(input: StatementCardInput): Promise<HTMLCanvasEleme
     ctx.fillStyle = "rgba(242,231,212,0.85)";
     ctx.font = `400 23px ${SANS}`;
     ctx.fillText(
-      `Kharidari ${formatLedgerPKR(totals.owedAdded)}  \u00b7  Wasooli ${formatLedgerPKR(totals.owedCleared)}`,
+      `Liya ${formatLedgerPKR(totals.owedAdded)}  ·  Diya ${formatLedgerPKR(totals.owedCleared)}`,
       mid,
       y + 174,
     );
@@ -1956,16 +1979,20 @@ async function drawStatement(input: StatementCardInput): Promise<HTMLCanvasEleme
   y += STATEMENT_PANEL_H + 28;
 
   /*
-   * The gold, in tolas, only when the shop is holding some. A customer who has
-   * never left gold at the counter should not read a row about it.
+   * The metals, in tolas, and only the ones the shop is holding. A customer who
+   * has never left gold at the counter should not read a row about it, and the
+   * two never share a row: adding sona to chandi is the one thing this card
+   * must never look like it is doing.
    */
-  if (goldStanding !== "none") {
+  for (const { metal, grams, held } of metals) {
     estimateRow(
       ctx,
       y,
-      icons["22K"],
-      ["Sona", goldStanding === "held" ? "Dukaan ke paas" : "Zyada nikla"],
-      [formatTola(goldG), `${Math.abs(goldG).toFixed(3)} grams`],
+      /* The rate board's own marks, so sona and chandi are told apart by the
+       * same pictures the customer sees on the front page. */
+      icons[metal === "gold" ? "22K" : "999"],
+      [METAL_WORDS[metal].urdu, held ? "Dukaan ke paas" : "Zyada nikla"],
+      [formatTola(grams), `${Math.abs(grams).toFixed(3)} grams`],
     );
     y += STATEMENT_GOLD_H;
   }

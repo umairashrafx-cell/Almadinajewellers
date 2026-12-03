@@ -40,14 +40,30 @@ const untyped = supabase as unknown as SupabaseClient;
 // What an entry is
 // ---------------------------------------------------------------------------
 
-/** The six shapes the counter has. Mirrors the CHECK on customer_transactions. */
+/**
+ * The eleven shapes the counter has. Mirrors the CHECK on customer_transactions.
+ *
+ * In the order the form offers them, which is money first and then the two
+ * metals, because nine entries out of ten at this counter are rupees.
+ *
+ * READ `purchase` CAREFULLY. It means the SHOP bought, from the customer, and
+ * so it is a credit. It used to mean the opposite -- a piece the customer took
+ * away -- and the silver-and-sale migration moved it, refusing to run if a
+ * single row still carried the old meaning. `sale` is the kind that now holds
+ * the side `purchase` used to.
+ */
 export const LEDGER_KINDS = [
+  "sale",
   "purchase",
   "charge",
+  "deduction",
   "payment",
+  "payout",
   "discount",
   "gold_in",
   "gold_out",
+  "silver_in",
+  "silver_out",
 ] as const;
 
 export type LedgerKind = (typeof LEDGER_KINDS)[number];
@@ -64,29 +80,72 @@ export type LedgerKind = (typeof LEDGER_KINDS)[number];
  */
 export const LEDGER_KIND_INFO: Record<
   LedgerKind,
-  { label: string; urdu: string; direction: 1 | -1; moves: "money" | "gold" }
+  { label: string; urdu: string; direction: 1 | -1; moves: MetalOrMoney }
 > = {
-  purchase: { label: "Purchase", urdu: "Kharidari", direction: 1, moves: "money" },
+  sale: { label: "Sale", urdu: "Farokht", direction: 1, moves: "money" },
+  /* The shop buying old gold off the customer, so a credit. See LEDGER_KINDS. */
+  purchase: { label: "Purchase", urdu: "Dukaan ne khareeda", direction: -1, moves: "money" },
   charge: { label: "Charge", urdu: "Banwai / marammat", direction: 1, moves: "money" },
+  /* Kaat: what the shop holds back from the value of gold bought in, for
+   * wastage or impurity. Its own kind and not a charge, because a charge is a
+   * fee the customer agreed to and this is an adjustment to a valuation. */
+  deduction: { label: "Deduction", urdu: "Kaat", direction: 1, moves: "money" },
   payment: { label: "Payment", urdu: "Wasooli", direction: -1, moves: "money" },
+  /* Cash the shop handed over, which is the other half of a purchase. Without
+   * it a customer paid out in cash keeps their credit forever. */
+  payout: { label: "Payout", urdu: "Adaigi", direction: 1, moves: "money" },
   discount: { label: "Discount", urdu: "Riayat", direction: -1, moves: "money" },
   /*
-   * The two gold kinds carry no money at all: the shop is holding metal, not
+   * The metal kinds carry no money at all: the shop is holding metal, not
    * owing rupees for it. `direction` still reads the same way -- -1 is the
    * shop owing the customer -- so a screen can colour a weight by it without
    * knowing which kind it is looking at.
    */
   gold_in: { label: "Gold in", urdu: "Sona jama", direction: -1, moves: "gold" },
   gold_out: { label: "Gold out", urdu: "Sona wapas", direction: 1, moves: "gold" },
+  silver_in: { label: "Silver in", urdu: "Chandi jama", direction: -1, moves: "silver" },
+  silver_out: { label: "Silver out", urdu: "Chandi wapas", direction: 1, moves: "silver" },
 };
 
-/** The purities the counter offers. The board's three, plus the two the shop
- *  sees in old jewellery brought in. Free text in the column, a list here. */
+/** What a kind moves. The two metals are separate totals, never one. */
+export type Metal = "gold" | "silver";
+export type MetalOrMoney = "money" | Metal;
+
+/** The metal a kind moves, or null if it only moves money. */
+export function metalOf(kind: LedgerKind): Metal | null {
+  const moves = LEDGER_KIND_INFO[kind].moves;
+  return moves === "money" ? null : moves;
+}
+
+/** How a metal is spoken about, for a screen that has one line to say it in. */
+export const METAL_WORDS: Record<Metal, { label: string; urdu: string }> = {
+  gold: { label: "Gold", urdu: "Sona" },
+  silver: { label: "Silver", urdu: "Chandi" },
+};
+
+/** The purities the counter offers for gold. The board’s three, plus the two
+ *  the shop sees in old jewellery brought in. Free text in the column, a list
+ *  here. */
 export const GOLD_PURITIES = ["24K", "23.65K", "22K", "21K", "18K"] as const;
 
-/** Shapes a piece comes in, in the shop's own words. A list the form offers,
- *  not a rule the database enforces -- see the migration on why. */
-export const GOLD_CATEGORIES = [
+/** And for silver, which is talked about in fineness rather than karat: 999 is
+ *  the bar, 925 is sterling, and anything older is just chandi. */
+export const SILVER_PURITIES = ["999", "925", "Chandi"] as const;
+
+/** The purities to offer for a kind: silver kinds get the silver list, and
+ *  everything else the gold one, because gold is what a money entry at this
+ *  counter is almost always about. */
+export function puritiesFor(kind: LedgerKind): readonly string[] {
+  return metalOf(kind) === "silver" ? SILVER_PURITIES : GOLD_PURITIES;
+}
+
+/** Shapes a piece comes in, in the shop’s own words. A list the form offers,
+ *  not a rule the database enforces -- see the migration on why.
+ *
+ *  Repair is in here rather than being a kind of its own: the owner asked for
+ *  it in this list, and he is right, because a repair is a shape of job the
+ *  shop does to a piece, while the money side of it is already a `charge`. */
+export const PIECE_CATEGORIES = [
   "Bangles",
   "Ring",
   "Chain",
@@ -96,12 +155,23 @@ export const GOLD_CATEGORIES = [
   "Bracelet",
   "Pathoor",
   "Zewar",
+  "Repair",
   "Other",
 ] as const;
 
-/** True for the two kinds that move the gold balance and no money. */
+/** True for the four kinds that move a metal balance and no money. */
+export function isMetalKind(kind: LedgerKind): boolean {
+  return LEDGER_KIND_INFO[kind].moves !== "money";
+}
+
+/** True for the two kinds that move the gold balance specifically. */
 export function isGoldKind(kind: LedgerKind): boolean {
   return LEDGER_KIND_INFO[kind].moves === "gold";
+}
+
+/** And the two that move the silver balance. */
+export function isSilverKind(kind: LedgerKind): boolean {
+  return LEDGER_KIND_INFO[kind].moves === "silver";
 }
 
 export function isLedgerKind(value: unknown): value is LedgerKind {
@@ -134,9 +204,13 @@ export type LedgerEntry = {
   purity: string | null;
   weight_g: number | string | null;
   /* Signed by the database, and zero on anything but gold_in and gold_out --
-   * a weight on a purchase describes the piece, it does not move the gold
-   * balance. The migration explains why that matters. */
+   * a weight on a sale describes the piece, it does not move the gold
+   * balance, and a silver weight does not touch this at all. The migration
+   * explains why that matters. */
   signed_weight_g: number | string | null;
+  /* The same figure for silver. Exactly one of these two can be non-zero on
+   * any row, because exactly one metal is what a kind is about. */
+  signed_silver_g: number | string | null;
 };
 
 export type CustomerRecord = {
@@ -277,31 +351,58 @@ export function toMilligrams(weight: number | string | null): number | null {
 }
 
 /**
- * The gold the shop is holding, in grams, from the entries and nothing else.
+ * The metal the shop is holding, in grams, from the entries and nothing else.
  *
- * Positive means the shop holds gold that belongs to the customer; negative
+ * Positive means the shop holds metal that belongs to the customer; negative
  * means they have taken more back than they left, which should not happen and
  * is worth seeing if it does rather than clamping to zero.
  *
  * A null weight is zero, not a failure -- every entry filed before these
- * columns existed has one, and so does every money entry. That is different
+ * columns existed has one, and so does every money entry, and so does every
+ * gold entry when the column being summed is the silver one. That is different
  * from balanceOf, which refuses an unreadable amount: there, a missing figure
- * means a lost purchase; here, it means the entry was never about gold.
+ * means a lost sale; here, it means the entry was never about this metal.
  * An unreadable weight on an entry that claims to have one is still NaN.
  */
-export function goldBalanceOf(
-  entries: ReadonlyArray<Pick<LedgerEntry, "signed_weight_g">>,
+function metalBalanceOf(
+  entries: ReadonlyArray<
+    Partial<Record<"signed_weight_g" | "signed_silver_g", number | string | null>>
+  >,
+  column: "signed_weight_g" | "signed_silver_g",
 ): number {
   let mg = 0;
 
   for (const entry of entries) {
-    if (entry.signed_weight_g === null || entry.signed_weight_g === undefined) continue;
-    const value = toMilligrams(entry.signed_weight_g);
+    const raw = entry[column];
+    if (raw === null || raw === undefined) continue;
+    const value = toMilligrams(raw);
     if (value === null) return Number.NaN;
     mg += value;
   }
 
   return mg / 1000;
+}
+
+/** The gold the shop is holding for this customer, in grams. */
+export function goldBalanceOf(
+  entries: ReadonlyArray<Pick<LedgerEntry, "signed_weight_g">>,
+): number {
+  return metalBalanceOf(entries, "signed_weight_g");
+}
+
+/** And the silver, which is a separate total and never mixed into the gold. */
+export function silverBalanceOf(
+  entries: ReadonlyArray<Pick<LedgerEntry, "signed_silver_g">>,
+): number {
+  return metalBalanceOf(entries, "signed_silver_g");
+}
+
+/** Whichever of the two a caller asks for, when it is working metal-agnostically. */
+export function balanceOfMetal(
+  entries: ReadonlyArray<Pick<LedgerEntry, "signed_weight_g" | "signed_silver_g">>,
+  metal: Metal,
+): number {
+  return metalBalanceOf(entries, metal === "gold" ? "signed_weight_g" : "signed_silver_g");
 }
 
 /** Grams to tola, on the constant the shop's own sheet uses. See
@@ -316,6 +417,9 @@ export function gramsToTola(grams: number): number {
  * Tola leads because that is the unit spoken across the counter, and grams
  * follow because that is what the scale showed and what any argument will be
  * settled by. Three decimals on the tola is about a tenth of a gram.
+ *
+ * The same for both metals: silver is weighed on the same scale and sold by
+ * the same tola, it is only cheaper.
  */
 export function formatGoldWeight(grams: number): string {
   if (!Number.isFinite(grams)) return "\u2014";
@@ -342,7 +446,7 @@ export function formatTola(grams: number): string {
  * The sign an entry carries on a customer's own statement.
  *
  * Money and metal are read from the same side - the customer's - which is why
- * a gold row's sign is the opposite of its money direction: `gold_in` lowers
+ * a metal row's sign is the opposite of its money direction: `gold_in` lowers
  * what the shop is owed in rupees and raises the metal it is holding for them,
  * so on a statement it is a plus. This lives here, once, because the WhatsApp
  * message and the statement picture must never sign the same entry
@@ -350,15 +454,32 @@ export function formatTola(grams: number): string {
  */
 export function entrySign(entry: Pick<LedgerEntry, "kind">): "+" | "-" {
   const owed = directionOf(entry.kind) === 1;
-  return (isGoldKind(entry.kind) ? !owed : owed) ? "+" : "-";
+  return (isMetalKind(entry.kind) ? !owed : owed) ? "+" : "-";
 }
 
 export type GoldStanding = "held" | "over" | "none" | "unknown";
 
-export function goldStandingOf(grams: number): GoldStanding {
+/**
+ * What a metal balance means. "held" is the shop holding the customer’s metal.
+ *
+ * The threshold is per metal and not a single number, because "near enough
+ * nothing" is a question about value. A tenth of a gram of gold is a few
+ * thousand rupees, so that is where gold’s line sits; a tenth of a gram of
+ * silver is small change, and a scale that reads to a milligram will leave
+ * dust like that behind on any ledger, so silver’s line is a whole gram.
+ */
+export function metalStandingOf(grams: number, metal: Metal): GoldStanding {
   if (!Number.isFinite(grams)) return "unknown";
-  if (Math.abs(grams) < 0.1) return "none";
+  if (Math.abs(grams) < (metal === "gold" ? 0.1 : 1)) return "none";
   return grams > 0 ? "held" : "over";
+}
+
+export function goldStandingOf(grams: number): GoldStanding {
+  return metalStandingOf(grams, "gold");
+}
+
+export function silverStandingOf(grams: number): GoldStanding {
+  return metalStandingOf(grams, "silver");
 }
 
 /**
@@ -509,7 +630,7 @@ export async function fetchMyLedger(): Promise<LedgerEntry[]> {
   const { data, error } = await untyped
     .from("customer_transactions")
     .select(
-      "id, kind, amount_pkr, signed_amount_pkr, happened_on, description, gold_category, purity, weight_g, signed_weight_g",
+      "id, kind, amount_pkr, signed_amount_pkr, happened_on, description, gold_category, purity, weight_g, signed_weight_g, signed_silver_g",
     )
     .order("happened_on", { ascending: false })
     .order("created_at", { ascending: false });

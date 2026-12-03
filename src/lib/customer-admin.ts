@@ -3,8 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { SITE } from "@/lib/site";
 import {
+  LEDGER_KIND_INFO,
   PIN_LENGTH,
-  isGoldKind,
+  directionOf,
+  isMetalKind,
   isValidPin,
   normaliseCustomerPhone,
   type LedgerEntry,
@@ -48,6 +50,7 @@ export type CustomerBalance = {
   created_at: string;
   balance_pkr: number | string;
   gold_g: number | string;
+  silver_g: number | string;
   entries: number;
   last_entry_on: string | null;
 };
@@ -69,7 +72,7 @@ export async function fetchCustomerBalances(): Promise<CustomerBalance[]> {
   const { data, error } = await untyped
     .from("customer_balances")
     .select(
-      "customer_id, name, phone, has_sign_in, archived_at, created_at, balance_pkr, gold_g, entries, last_entry_on",
+      "customer_id, name, phone, has_sign_in, archived_at, created_at, balance_pkr, gold_g, silver_g, entries, last_entry_on",
     )
     .order("name", { ascending: true });
 
@@ -82,7 +85,7 @@ export async function fetchCustomerLedger(customerId: string): Promise<AdminLedg
   const { data, error } = await untyped
     .from("customer_transactions")
     .select(
-      "id, kind, amount_pkr, signed_amount_pkr, happened_on, description, created_at, gold_category, purity, weight_g, signed_weight_g",
+      "id, kind, amount_pkr, signed_amount_pkr, happened_on, description, created_at, gold_category, purity, weight_g, signed_weight_g, signed_silver_g",
     )
     .eq("customer_id", customerId)
     .order("happened_on", { ascending: false })
@@ -102,48 +105,222 @@ export type NewEntry = {
   amountPkr: number;
   happenedOn: string;
   description: string;
-  /* What the gold was. Blank and null are the common case: most entries at
+  /* What the metal was. Blank and null are the common case: most entries at
    * this counter are cash. */
   goldCategory: string;
   purity: string;
   weightG: number | null;
+  /* The extra boxes the sale and purchase forms offer. Each one filled files
+   * its OWN row, and `entryRows` below is where that happens. */
+  extras?: EntryExtras;
 };
 
+/**
+ * The three boxes beside a sale or a purchase, in rupees. Null or zero means
+ * the box was left alone, which is the usual case.
+ *
+ * They are boxes on a form and not columns on a row on purpose. A sale of
+ * Rs 100,000 with Rs 5,000 off and Rs 20,000 paid in cash is three facts, and
+ * a book that stores them as three numbers in one row has to be TOLD how to
+ * add them up -- by every screen, every statement and every future query,
+ * each of which can get it wrong differently. Filed as three rows with three
+ * kinds, the database's own signed column adds them up and the arithmetic is
+ * the same everywhere, including in SQL nobody has written yet.
+ */
+export type EntryExtras = {
+  /** Riayat on a sale, kaat on a purchase. Different kinds -- see entryRows. */
+  discountPkr?: number | null;
+  /** Cash that crossed the counter at the same time, either way. */
+  cashPkr?: number | null;
+  /** Polish, on a sale. */
+  polishPkr?: number | null;
+};
+
+/** A row as the table wants it. Exported for the test, which checks the signs
+ *  of a whole sale without needing a database. */
+export type EntryRow = {
+  customer_id: string;
+  kind: LedgerKind;
+  amount_pkr: number;
+  happened_on: string;
+  description: string | null;
+  gold_category: string | null;
+  purity: string | null;
+  weight_g: number | null;
+};
+
+/** Two decimal places, because the column has two and 1500.005 would be
+ *  rounded by the database rather than by the person who typed it. */
+function rupees(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
+
+function positive(amount: number | null | undefined): number | null {
+  if (amount === null || amount === undefined) return null;
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return rupees(amount);
+}
+
+function trimmed(text: string): string | null {
+  const value = text.trim();
+  return value === "" ? null : value;
+}
+
+/**
+ * Every row one filled-in form becomes.
+ *
+ * The parent row first, then one row per extra box that carries money. WHICH
+ * KIND an extra becomes depends on the parent, because the same box points
+ * opposite ways on the two sides of the counter:
+ *
+ *   on a sale      discount -> `discount` (they owe less)
+ *                  cash     -> `payment`  (they owe less)
+ *                  polish   -> `charge`   (they owe more)
+ *   on a purchase  discount -> `deduction` (kaat: the shop pays less)
+ *                  cash     -> `payout`   (the shop handed cash over)
+ *
+ * That asymmetry is the whole reason this is a function with a test rather
+ * than four fields on the insert. A `discount` filed against a purchase would
+ * add to the customer’s credit instead of trimming it -- the balance would be
+ * wrong in the customer’s favour and nothing on screen would look odd.
+ *
+ * The extras carry no category, purity or weight. The piece is described once,
+ * on the row that is about the piece; repeating it would print the same weight
+ * three times down a statement and invite somebody to sum the column.
+ */
+export function entryRows(entry: NewEntry): EntryRow[] {
+  const metal = isMetalKind(entry.kind);
+  const weight = entry.weightG;
+  const hasWeight = weight !== null && Number.isFinite(weight) && weight > 0;
+
+  const parent: EntryRow = {
+    customer_id: entry.customerId,
+    kind: entry.kind,
+    /* A metal kind carries no money at all: the shop is holding metal, not
+     * owing rupees for it. */
+    amount_pkr: metal ? 0 : rupees(entry.amountPkr),
+    happened_on: entry.happenedOn,
+    description: trimmed(entry.description),
+    gold_category: trimmed(entry.goldCategory),
+    purity: trimmed(entry.purity),
+    /* Three decimals, matching numeric(10,3): the scale reads to a milligram
+     * and anything finer is the browser’s floating point, not the weighing. */
+    weight_g: hasWeight ? Math.round(weight * 1000) / 1000 : null,
+  };
+
+  const rows = [parent];
+  if (entry.kind !== "sale" && entry.kind !== "purchase") return rows;
+
+  const sale = entry.kind === "sale";
+  const extras = entry.extras ?? {};
+
+  const add = (amount: number | null, kind: LedgerKind, note: string) => {
+    if (amount === null) return;
+    rows.push({
+      customer_id: entry.customerId,
+      kind,
+      amount_pkr: amount,
+      happened_on: entry.happenedOn,
+      description: note,
+      gold_category: null,
+      purity: null,
+      weight_g: null,
+    });
+  };
+
+  /* Polish before the concession, so a statement reads the way the counter
+   * works it out: what it came to, then what came off. */
+  if (sale) add(positive(extras.polishPkr), "charge", "Polish");
+  add(positive(extras.discountPkr), sale ? "discount" : "deduction", sale ? "Riayat" : "Kaat");
+  add(positive(extras.cashPkr), sale ? "payment" : "payout", sale ? "Cash" : "Cash diya");
+
+  return rows;
+}
+
 export async function recordEntry(entry: NewEntry): Promise<void> {
-  const gold = isGoldKind(entry.kind);
+  const metal = isMetalKind(entry.kind);
   const weight = entry.weightG;
   const hasWeight = weight !== null && Number.isFinite(weight) && weight > 0;
 
   /*
-   * A gold kind carries metal and no money, every other kind carries money.
-   * Checked here as well as in the database because the database's message
-   * for a failed CHECK is not something to show somebody at a counter.
+   * A metal kind carries metal, every other kind carries money. Checked here
+   * as well as in the database because the database’s message for a failed
+   * CHECK is not something to show somebody at a counter.
    */
-  if (gold) {
+  if (metal) {
     if (!hasWeight) throw new Error("Please give a weight above zero.");
   } else if (!Number.isFinite(entry.amountPkr) || entry.amountPkr <= 0) {
     throw new Error("Please give an amount above zero.");
   }
 
   const { data: session } = await supabase.auth.getSession();
+  const created_by = session.session?.user.id ?? null;
 
-  const { error } = await untyped.from("customer_transactions").insert({
-    customer_id: entry.customerId,
-    kind: entry.kind,
-    /* Two decimal places, because the column has two and 1500.005 would be
-     * rounded by the database rather than by the person who typed it. */
-    amount_pkr: gold ? 0 : Math.round(entry.amountPkr * 100) / 100,
-    happened_on: entry.happenedOn,
-    description: entry.description.trim() === "" ? null : entry.description.trim(),
-    gold_category: entry.goldCategory.trim() === "" ? null : entry.goldCategory.trim(),
-    purity: entry.purity.trim() === "" ? null : entry.purity.trim(),
-    /* Three decimals, matching numeric(10,3): the scale reads to a milligram
-     * and anything finer is the browser's floating point, not the weighing. */
-    weight_g: hasWeight ? Math.round(weight * 1000) / 1000 : null,
-    created_by: session.session?.user.id ?? null,
-  });
+  /*
+   * One insert for every row, so a sale and its cash never half-land. A
+   * PostgREST insert of an array is a single statement, and a single statement
+   * is a transaction: if the CHECK rejects the polish row, the sale does not
+   * appear either, and the person at the counter files it again rather than
+   * finding out next month that half of it is there.
+   */
+  const rows = entryRows(entry).map((row) => ({ ...row, created_by }));
+
+  const { error } = await untyped.from("customer_transactions").insert(rows);
 
   if (error) throw readable(error, "Could not save that entry");
+}
+
+/** What the extra boxes on this kind are called, or null where there are none.
+ *  Here rather than in the form so the words and the kinds they file under are
+ *  decided in one place. */
+export function extraBoxesFor(kind: LedgerKind): {
+  discount: { label: string; files: LedgerKind };
+  cash: { label: string; files: LedgerKind };
+  polish?: { label: string; files: LedgerKind };
+} | null {
+  if (kind === "sale") {
+    return {
+      discount: { label: "Discount (Rs)", files: "discount" },
+      cash: { label: "Cash paid (Rs)", files: "payment" },
+      polish: { label: "Polish (Rs)", files: "charge" },
+    };
+  }
+
+  if (kind === "purchase") {
+    return {
+      discount: { label: "Kaat / deduction (Rs)", files: "deduction" },
+      cash: { label: "Cash given (Rs)", files: "payout" },
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Which way this whole form will move the balance, in rupees, before it is
+ * saved.
+ *
+ * Worked out from `entryRows` and `directionOf` rather than from the boxes,
+ * so the figure under the form is produced by the same code that files the
+ * rows. A readout computed a second way is a readout that will one day
+ * disagree with the book, and the person reading it is about to tell a
+ * customer a number out loud.
+ */
+export function netEffectOf(entry: NewEntry): number {
+  let paisa = 0;
+
+  for (const row of entryRows(entry)) {
+    if (!Number.isFinite(row.amount_pkr)) return Number.NaN;
+    paisa += directionOf(row.kind) * Math.round(row.amount_pkr * 100);
+  }
+
+  return paisa / 100;
+}
+
+/** "Files a Discount row", for the hint under an extra box. */
+export function filesAs(kind: LedgerKind): string {
+  const info = LEDGER_KIND_INFO[kind];
+  return `${info.label} \u00b7 ${info.urdu}`;
 }
 
 /**

@@ -5,10 +5,11 @@ import {
   entrySign,
   formatLedgerPKR,
   formatTola,
-  goldBalanceOf,
-  goldStandingOf,
+  balanceOfMetal,
+  METAL_WORDS,
+  metalStandingOf,
   gramsToTola,
-  isGoldKind,
+  isMetalKind,
   ledgerTotals,
   standingOf,
   type LedgerEntry,
@@ -207,8 +208,10 @@ export function statementShareMessage({
   const balance = balanceOf(entries);
   const standing = standingOf(balance);
   const totals = ledgerTotals(entries);
-  const goldG = goldBalanceOf(entries);
-  const goldStanding = goldStandingOf(goldG);
+  const metals = (["gold", "silver"] as const).map((metal) => {
+    const grams = balanceOfMetal(entries, metal);
+    return { metal, grams, standing: metalStandingOf(grams, metal) };
+  });
 
   const lines: string[] = [
     `*${SITE.name}*`,
@@ -231,19 +234,21 @@ export function statementShareMessage({
   ];
 
   /*
-   * Gold is a second thing owed, in tolas, not a conversion of the rupee
+   * Metal is a second thing owed, in tolas, not a conversion of the rupee
    * balance above - so it gets a line of its own, and only when there is some.
-   * A customer who has never left gold at the shop should not read about it.
+   * A customer who has never left gold at the shop should not read about it,
+   * and one who leaves only chandi should not be sent a line about sona.
    */
-  if (goldStanding !== "none") {
+  for (const { metal, grams, standing } of metals) {
+    if (standing === "none") continue;
     lines.push(
       "",
-      `Sona: *${formatTola(goldG)}*`,
-      goldStanding === "held"
+      `${METAL_WORDS[metal].urdu}: *${formatTola(grams)}*`,
+      standing === "held"
         ? "Dukaan ke paas"
-        : goldStanding === "over"
+        : standing === "over"
           ? "Zyada nikla"
-          : "Sona nahi parha ja saka \u2014 dukaan se raabta karein",
+          : `${METAL_WORDS[metal].urdu} nahi parha ja saka — dukaan se raabta karein`,
     );
   }
 
@@ -265,8 +270,8 @@ export function statementShareMessage({
   lines.push(
     "",
     "```",
-    `${pad("Kharidari", 11)}Rs. ${totalFigures[0]}`,
-    `${pad("Wasooli", 11)}Rs. ${totalFigures[1]}`,
+    `${pad("Liya", 11)}Rs. ${totalFigures[0]}`,
+    `${pad("Diya", 11)}Rs. ${totalFigures[1]}`,
     "```",
   );
 
@@ -283,15 +288,19 @@ export function statementShareMessage({
   const days = shown.map((entry) => dayName(entry.happened_on).split(" ").slice(1).join(" "));
   const dayWidth = Math.max(...days.map((day) => day.length)) + 2;
   /*
-   * One column, two units. A gold entry carries no money - the database holds
+   * One column, two units. A metal entry carries no money - the database holds
    * zero rupees on it - so a "0" there would be worse than useless; its figure
    * is the weight, marked with a "t" and named in the footnote under the
    * block. Both units are right-aligned together so the column has one edge.
+   *
+   * Which metal a weight is stays readable from the row’s own description,
+   * which says "Sona jama" or "Chandi jama": putting it in the figure as well
+   * would cost three characters of a block that cannot afford one.
    */
-  const anyGold = shown.some((entry) => isGoldKind(entry.kind));
+  const anyMetal = shown.some((entry) => isMetalKind(entry.kind));
   const digits = alignRight(
     shown.map((entry) =>
-      isGoldKind(entry.kind)
+      isMetalKind(entry.kind)
         ? `${gramsToTola(Math.abs(Number(entry.weight_g ?? 0))).toFixed(3)}t`
         : figure(Number(entry.amount_pkr)),
     ),
@@ -307,14 +316,14 @@ export function statementShareMessage({
       /*
        * The sign is the direction the database generates, not a guess from the
        * amount: a payment is a minus because `payment` subtracts, which is the
-       * same rule the balance above was worked out by - and on a gold row it
+       * same rule the balance above was worked out by - and on a metal row it
        * is read from the metal's side instead. entrySign knows both.
        */
       const sign = entrySign(entry);
       return `${pad(days[i] ?? "", dayWidth)}${pad(short, 16)}${sign} ${digits[i]}`;
     }),
     "```",
-    anyGold ? "PKR \u00b7 t = tola" : "PKR",
+    anyMetal ? "PKR \u00b7 t = tola" : "PKR",
   );
 
   const rest = entries.length - shown.length;

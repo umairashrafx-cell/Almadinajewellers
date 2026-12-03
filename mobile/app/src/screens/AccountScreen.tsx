@@ -12,10 +12,11 @@ import {
   formatGoldWeight,
   formatLedgerPKR,
   formatTola,
-  goldBalanceOf,
-  goldStandingOf,
-  isGoldKind,
+  balanceOfMetal,
+  isMetalKind,
   isValidPin,
+  METAL_WORDS,
+  metalStandingOf,
   ledgerTotals,
   signInCustomer,
   signOutCustomer,
@@ -95,7 +96,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <div className="mx-auto max-w-sm">
       <h1 className="font-display text-2xl font-light tracking-wide text-primary">Mera hisaab</h1>
-      <p className="mt-1.5 text-sm text-warmgrey">Kharidari, wasooli aur balance.</p>
+      <p className="mt-1.5 text-sm text-warmgrey">Liya, diya aur balance.</p>
 
       <form onSubmit={submit} noValidate className="mt-7 space-y-4">
         <div>
@@ -172,8 +173,8 @@ function NoLedger({ message }: { message: string | null }) {
 // The book
 // ---------------------------------------------------------------------------
 
-/** The gold on an entry, short enough for a phone's second line. */
-function goldOf(entry: LedgerEntry): string | null {
+/** The piece on an entry, short enough for a phone's second line. */
+function pieceOf(entry: LedgerEntry): string | null {
   const weight = entry.weight_g === null ? null : Number(entry.weight_g);
   const parts = [
     entry.gold_category,
@@ -225,8 +226,11 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
   const balance = balanceOf(entries);
   const standing = standingOf(balance);
   const totals = ledgerTotals(entries);
-  const goldG = goldBalanceOf(entries);
-  const goldStanding = goldStandingOf(goldG);
+  /* Sona and chandi, each its own total. Never added together. */
+  const metals = (["gold", "silver"] as const).map((metal) => {
+    const grams = balanceOfMetal(entries, metal);
+    return { metal, grams, standing: metalStandingOf(grams, metal) };
+  });
 
   return (
     <div>
@@ -278,7 +282,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
             <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-gold/20 pt-4">
               <div>
                 <dt className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-                  Kharidari
+                  Kul liya
                 </dt>
                 <dd className="nums mt-0.5 font-display text-xl font-light text-primary">
                   {formatLedgerPKR(totals.owedAdded)}
@@ -286,7 +290,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
               </div>
               <div>
                 <dt className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-                  Wasooli
+                  Kul diya
                 </dt>
                 <dd className="nums mt-0.5 font-display text-xl font-light text-settled">
                   {formatLedgerPKR(totals.owedCleared)}
@@ -299,17 +303,34 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
 
       <SendStatement name={customer.name} entries={entries} />
 
-      {/* The gold the shop holds -- a second thing owed, not a conversion of
-          the balance above. Only when there is some. */}
-      {goldStanding === "none" ? null : (
-        <div className="mt-4 rounded-2xl border border-gold/30 bg-champagne/30 px-4 py-3">
-          <p className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-            {goldStanding === "held" ? "Sona dukaan ke paas" : "Sona zyada nikla"}
-          </p>
-          <p className="nums mt-1 font-display text-xl font-light text-gold-deep">
-            {formatGoldWeight(goldG)}
-          </p>
-        </div>
+      {/* The metal the shop holds -- a second thing owed, not a conversion of
+          the balance above. Only when there is some, and stacked rather than
+          side by side: this is a phone, and two figures in one row at 375px
+          are two figures nobody reads. */}
+      {metals.map(({ metal, grams, standing }) =>
+        standing === "none" ? null : (
+          <div
+            key={metal}
+            className={cn(
+              "mt-4 rounded-2xl border px-4 py-3",
+              metal === "gold"
+                ? "border-gold/30 bg-champagne/30"
+                : "border-warmgrey/25 bg-muted/40",
+            )}
+          >
+            <p className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
+              {METAL_WORDS[metal].urdu} {standing === "held" ? "dukaan ke paas" : "zyada nikla"}
+            </p>
+            <p
+              className={cn(
+                "nums mt-1 font-display text-xl font-light",
+                metal === "gold" ? "text-gold-deep" : "text-ink",
+              )}
+            >
+              {formatGoldWeight(grams)}
+            </p>
+          </div>
+        ),
       )}
 
       <h2 className="mt-7 mb-2.5 text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
@@ -340,7 +361,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                     {[
                       dayName(entry.happened_on),
                       entry.description ? LEDGER_KIND_INFO[entry.kind].urdu : null,
-                      goldOf(entry),
+                      pieceOf(entry),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -352,9 +373,9 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                     up ? "text-primary" : "text-settled",
                   )}
                 >
-                  {/* Metal, not money, on a gold kind: "Rs. 0" would say
+                  {/* Metal, not money, on a metal kind: "Rs. 0" would say
                       nothing true about it. */}
-                  {isGoldKind(entry.kind)
+                  {isMetalKind(entry.kind)
                     ? `${up ? "−" : "+"} ${formatTola(Number(entry.weight_g ?? 0))}`
                     : `${up ? "+" : "−"} ${formatLedgerPKR(Number(entry.amount_pkr))}`}
                 </span>
