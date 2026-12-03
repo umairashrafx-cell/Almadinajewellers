@@ -170,6 +170,15 @@ describe("statementShareMessage", () => {
     );
   });
 
+  it("signs off with the number the shop answers, which is the WhatsApp one", () => {
+    // Not SITE.phones, the landline pair. Somebody reading this on WhatsApp
+    // will reply on WhatsApp, and a number nobody watches there is a dead end.
+    expect(text).toContain("+92 54 6502244");
+    expect(statementShareMessage({ name: "Bilal Test", entries: [], at: AT })).toContain(
+      "+92 54 6502244",
+    );
+  });
+
   it("does not put the customer's mobile number in a forwardable message", () => {
     const withNumber = statementShareMessage({
       name: "Ayesha Test",

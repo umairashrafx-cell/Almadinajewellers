@@ -185,7 +185,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         >
           WhatsApp
         </a>{" "}
-        ya <span className="nums">{SITE.phones[0]}</span>.
+        ya <span className="nums">{SITE.whatsappDisplay}</span>.
       </p>
     </div>
   );

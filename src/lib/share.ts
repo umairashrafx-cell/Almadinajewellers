@@ -202,7 +202,7 @@ export function statementShareMessage({
   ];
 
   if (entries.length === 0) {
-    lines.push("", "Abhi koi entry nahi.", "", SITE.phones[0] ?? "");
+    lines.push("", "Abhi koi entry nahi.", "", SITE.whatsappDisplay);
     return lines.join("\n");
   }
 
@@ -260,7 +260,7 @@ export function statementShareMessage({
   const rest = entries.length - shown.length;
   if (rest > 0) lines.push(`_\u2026 aur ${rest} purani ${rest === 1 ? "entry" : "entries"}._`);
 
-  lines.push("", `Poora hisaab app aur website par. ${SITE.phones[0] ?? ""}`.trim());
+  lines.push("", `Poora hisaab app aur website par. ${SITE.whatsappDisplay}`);
 
   return lines.join("\n");
 }

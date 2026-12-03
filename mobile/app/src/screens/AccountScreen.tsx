@@ -136,10 +136,14 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       </form>
 
       {/* Where an account comes from. No sign-up and no PIN reset here on
-          purpose: the shop confirms who somebody is in person. */}
+          purpose: the shop confirms who somebody is in person.
+
+          The WhatsApp number, not the landline pair: it is the one the shop
+          actually answers, and somebody locked out of their PIN will message
+          rather than ring. */}
       <p className="mt-7 text-sm leading-relaxed text-warmgrey">
         Account dukaan se khulta hai. PIN bhool gaye to dukaan par raabta karein —{" "}
-        <span className="nums">{SITE.phones[0]}</span>.
+        <span className="nums">{SITE.whatsappDisplay}</span>.
       </p>
     </div>
   );
