@@ -33,7 +33,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         /*
          * Play takes an update only if versionCode is higher than the live one.
-         * Release 12 (2.5) was built on 24 November 2026, so this is 13.
+         * Release 13 (2.6) was built on 26 November 2026, so this is 14.
          *
          * Read the live number off the Console before every release — what is
          * written here is a note of what was true once, not a source of truth.
@@ -41,7 +41,11 @@ android {
          * already gone out, and a bundle built against it would have been
          * rejected at upload.
          *
-         * versionName is what a customer sees. 2.6 opens Home on a verse of
+         * versionName is what a customer sees. 2.7 lets a customer sign in
+         * with the mobile number the shop has for them and the six-digit PIN
+         * issued at the counter, and read their own account: what they owe or
+         * have in credit, entry by entry, and send the statement to
+         * themselves. 2.6 opens Home on a verse of
          * the Quran each day, in Arabic with Jalandhri's Urdu, and puts
          * today's rate right under it; shows Al-Baqarah 2:110 on the Zakat
          * calculator; lets the gold calculator's rate chart go out as a
@@ -63,8 +67,8 @@ android {
          * prices and a TradingView gold chart and added tola
          * weights; 2.1.1 added the one-time Play review prompt.
          */
-        versionCode 13
-        versionName "2.6"
+        versionCode 14
+        versionName "2.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
