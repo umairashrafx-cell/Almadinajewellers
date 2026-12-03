@@ -27,7 +27,7 @@ export function ProductCard({ product }: { product: Product }) {
   const alternate = product.images[1] && product.images[1] !== product.images[0];
 
   return (
-    <article className="group relative bg-card transition-shadow duration-500 hover:shadow-[var(--shadow-lift)]">
+    <article className="piece-card group flex h-full flex-col">
       <div className="relative aspect-square overflow-hidden bg-muted">
         <Link
           to="/products/$slug"
@@ -132,12 +132,21 @@ export function ProductCard({ product }: { product: Product }) {
         </a>
       </div>
 
-      <div className="px-1 pb-5 pt-4">
-        <h3 className="font-display text-lg font-normal tracking-wide text-primary">
+      {/*
+        The caption, as a column that fills whatever height the row settles on.
+
+        The name is held to two lines whether or not it needs them, and the
+        price is pushed to the bottom. A row of cards used to sit on as many
+        baselines as it had one-line and two-line names, so four pieces of
+        jewellery at the same price looked like four different kinds of thing.
+        Now the grid reads across: names here, weights here, prices here.
+      */}
+      <div className="flex flex-1 flex-col px-4 pb-5 pt-4">
+        <h3 className="clamp-3 min-h-[4.125rem] font-display text-base font-normal leading-snug tracking-wide text-primary sm:clamp-2 sm:min-h-[3.1rem] sm:text-lg">
           <Link
             to="/products/$slug"
             params={{ slug: product.slug }}
-            className="transition-colors hover:text-gold"
+            className="transition-colors hover:text-gold-deep"
           >
             {product.name}
           </Link>
@@ -145,12 +154,14 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="nums mt-1 text-xs text-warmgrey">
           {formatGrams(listedWeightG(product))} · {product.stones}
         </p>
+        <div className="mt-4 flex-1" />
+        <div className="hairline" />
         {sold ? (
           <p className="mt-3 text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
             Sold
           </p>
         ) : (
-          <p className="nums mt-3 flex items-baseline gap-2 text-sm font-semibold text-ink">
+          <p className="nums mt-3 flex items-baseline gap-2 text-[15px] font-semibold text-ink">
             {formatPKR(product.salePricePkr ?? product.pricePkr)}
             {onSale && (
               <span className="text-xs font-normal text-warmgrey line-through">

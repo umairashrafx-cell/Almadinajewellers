@@ -489,6 +489,216 @@
 }
 
 /*
+ * ---------- The piece card ----------
+ *
+ * A product card used to be a white rectangle butted straight against the
+ * ivory page: at the top of the grid you could not tell where one card ended
+ * and the next began, and the only thing separating two pieces of jewellery
+ * was the gap between their photographs. A jeweller's tray has an edge.
+ *
+ * So the card is given one — a gold hairline at low alpha, the same line the
+ * site already draws between sections — over a surface that lifts a shade off
+ * the page rather than matching it. The hover state raises it and warms the
+ * edge, which is the only thing that moves; the photograph's own scale is
+ * handled on the image, as before.
+ *
+ * Deliberately not a rounded card. The site's corner radius is two pixels
+ * everywhere and this is not the place to argue with it.
+ */
+@utility piece-card {
+  position: relative;
+  background:
+    linear-gradient(to bottom, oklch(1 0 0) 0%, oklch(0.985 0.004 85) 100%);
+  border: 1px solid oklch(0.72 0.1 85 / 0.22);
+  transition:
+    border-color 400ms ease,
+    box-shadow 500ms ease,
+    transform 400ms ease;
+
+  &:hover {
+    border-color: oklch(0.72 0.1 85 / 0.55);
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-3px);
+  }
+
+  &:focus-within {
+    border-color: oklch(0.72 0.1 85 / 0.55);
+  }
+}
+
+/*
+ * The same tray edge on the dark green ground, where a white card would be a
+ * hole in the page. Used by the bridal rail.
+ */
+@utility piece-card-dark {
+  position: relative;
+  background: oklch(0.16 0.035 160 / 0.55);
+  border: 1px solid oklch(0.72 0.1 85 / 0.22);
+  transition:
+    border-color 400ms ease,
+    box-shadow 500ms ease,
+    transform 400ms ease;
+
+  &:hover {
+    border-color: oklch(0.72 0.1 85 / 0.6);
+    box-shadow: 0 24px 50px -28px rgb(0 0 0 / 0.75);
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece-card:hover,
+  .piece-card-dark:hover {
+    transform: none;
+  }
+}
+
+/*
+ * ---------- The house ornament ----------
+ *
+ * A hairline out to each side of a small gold lozenge, under a section's
+ * eyebrow. The brand mark is a diamond and the site had no small form of it:
+ * every section opened with tracked capitals and then a serif line, which is
+ * correct but anonymous — it could be any luxury template. This is the one
+ * piece of decoration the pages share, so a visitor moving between them is
+ * looking at the same house.
+ *
+ * Drawn in CSS rather than as an image: it is two pseudo-elements and a
+ * rotated square, it inherits its colour, and it costs no request.
+ */
+@utility ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  color: var(--gold);
+
+  &::before,
+  &::after {
+    content: "";
+    display: block;
+    height: 1px;
+    width: 2rem;
+    background: linear-gradient(to right, transparent, currentColor);
+  }
+
+  &::after {
+    background: linear-gradient(to left, transparent, currentColor);
+  }
+}
+
+/* The same ornament against the left edge, for a left-aligned heading. */
+@utility ornament-left {
+  justify-content: flex-start;
+
+  &::before {
+    display: none;
+  }
+
+  &::after {
+    width: 3.5rem;
+    background: linear-gradient(to left, transparent, currentColor);
+  }
+}
+
+/*
+ * ---------- The live dot ----------
+ *
+ * Beside today's rate. The figures on that band are the one thing on the site
+ * a visitor is checking against somebody else's board, and a number with no
+ * sign of life reads as a number somebody typed in once. A slow ring opening
+ * out of a solid centre says it is today's.
+ *
+ * Two elements rather than one so the centre stays solid while the ring goes:
+ * a dot that faded in and out would read as a fault light.
+ */
+@utility live-dot {
+  position: relative;
+  display: inline-block;
+  height: 0.5rem;
+  width: 0.5rem;
+  flex: none;
+  border-radius: 9999px;
+  background-color: currentColor;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background-color: currentColor;
+    animation: live-dot 2.6s ease-out infinite;
+  }
+}
+
+@keyframes live-dot {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot::after {
+    animation: none;
+  }
+}
+
+/*
+ * ---------- The select ----------
+ *
+ * The collection sort was a native control: on Windows a grey system box with
+ * a blue chevron, sitting beside gold-bordered buttons it was meant to match.
+ * The appearance is reset and the chevron redrawn as an inline SVG in the
+ * site's own gold, with room kept for it so a long option never runs under it.
+ *
+ * The options themselves are still the operating system's list, which is as it
+ * should be — that is the part a visitor's phone knows how to draw better
+ * than we do.
+ */
+@utility select-field {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23A6822C' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 0.875rem;
+  padding-right: 2.25rem;
+  cursor: pointer;
+}
+
+/*
+ * A line of text clamped to a fixed number of lines, so that a row of cards
+ * whose names run to one line and two does not end up with its prices on two
+ * different baselines. The box is reserved whether or not the name fills it.
+ */
+@utility clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/*
+ * Three lines, for the narrow end of the piece grid. At 375px a card is about
+ * 160px across and a name like "Zareen Emerald Filigree Gold Ring" does not
+ * fit two lines at any size worth reading, so the phone gets a third line and
+ * every other screen keeps two.
+ */
+@utility clamp-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/*
  * A 44x44 touch target around something that has to stay small.
  *
  * Android asks for 48dp and WCAG for 44, and a line of 11px uppercase text is

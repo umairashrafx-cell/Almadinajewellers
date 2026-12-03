@@ -51,8 +51,18 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.3em] text-gold">Today's Rates</p>
-            <h2 className="mt-3 font-display text-3xl font-light tracking-wide text-ivory sm:text-4xl">
+            {/*
+              The dot is decoration and is hidden from assistive technology:
+              the heading and the stamp beside it already say that these are
+              today's figures. It is here because a column of numbers with no
+              sign of life reads as a number somebody typed in once, and these
+              are the figures a visitor is checking against another board.
+            */}
+            <p className="flex items-center gap-2.5 text-[11px] uppercase tracking-[0.3em] text-gold">
+              <span className="live-dot" aria-hidden="true" />
+              Today's Rates
+            </p>
+            <h2 className="mt-3 font-display text-[clamp(1.875rem,1.3rem+2.1vw,3.25rem)] font-light leading-[1.08] tracking-wide text-ivory">
               Live Gold Rate
             </h2>
           </div>
@@ -61,7 +71,10 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
           </p>
         </Reveal>
 
-        <Reveal delay={80} className="mt-10 overflow-x-auto">
+        <Reveal
+          delay={80}
+          className="mt-10 overflow-x-auto border border-gold/25 bg-primary-deep/35 px-5 py-2 shadow-[0_30px_60px_-40px_rgb(0_0_0/0.8)] sm:px-8 sm:py-4"
+        >
           <table className="w-full min-w-[420px] text-left">
             <thead>
               <tr className="border-b border-gold/40 text-[11px] uppercase tracking-[0.2em] text-champagne/70">
@@ -80,20 +93,26 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
               {isPending
                 ? RATE_BOARD.map((row) => (
                     <tr key={row.karat} className="border-b border-gold/15">
-                      <th scope="row" className="py-4 font-display text-xl font-normal text-ivory">
+                      <th scope="row" className="py-5 font-display text-2xl font-normal text-ivory">
                         {row.name}
                       </th>
-                      <td className="py-4">
+                      <td className="py-5">
                         <Skeleton className="ml-auto h-4 w-20 bg-champagne/20" />
                       </td>
-                      <td className="py-4">
+                      <td className="py-5">
                         <Skeleton className="ml-auto h-4 w-24 bg-champagne/20" />
                       </td>
                     </tr>
                   ))
                 : board.map((row) => (
-                    <tr key={row.karat} className="border-b border-gold/15">
-                      <th scope="row" className="py-4 font-display text-xl font-normal text-ivory">
+                    <tr
+                      key={row.karat}
+                      className="border-b border-gold/15 transition-colors duration-300 last:border-0 hover:bg-gold/5"
+                    >
+                      <th
+                        scope="row"
+                        className="py-5 font-display text-2xl font-normal text-ivory sm:text-[26px]"
+                      >
                         {row.name}
                         {/* Same lockup as the full board: the trade name reads
                             first, the purity settles it. */}
@@ -101,10 +120,15 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
                           {row.mark}
                         </span>
                       </th>
-                      <td className="nums py-4 text-right text-sm text-champagne">
+                      <td className="nums py-5 text-right text-base text-champagne">
                         {row.rate ? row.rate.perGram.toLocaleString("en-US") : "—"}
                       </td>
-                      <td className="nums py-4 text-right text-sm text-champagne">
+                      {/*
+                        The tola figure carries the weight: it is the one
+                        quoted across the counter, and it was set in the same
+                        size and colour as everything beside it.
+                      */}
+                      <td className="nums py-5 text-right text-lg font-semibold text-ivory sm:text-xl">
                         {row.rate ? row.rate.perTola.toLocaleString("en-US") : "—"}
                       </td>
                     </tr>

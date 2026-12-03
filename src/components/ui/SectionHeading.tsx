@@ -60,9 +60,24 @@ export function SectionHeading({
           {eyebrow}
         </p>
       )}
+      {/*
+        The house ornament. Decoration, so it is hidden from assistive
+        technology — the eyebrow and the heading beneath it already say
+        everything this is standing in for.
+      */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          "ornament mt-3.5",
+          align === "left" && "ornament-left",
+          tone === "light" ? "text-gold" : "text-gold-mid",
+        )}
+      >
+        <span className="block h-[5px] w-[5px] rotate-45 bg-current" />
+      </div>
       <h2
         className={cn(
-          "mt-4 font-display text-3xl font-light tracking-wide sm:text-4xl md:text-5xl",
+          "mt-3.5 font-display text-[clamp(1.875rem,1.3rem+2.1vw,3.25rem)] font-light leading-[1.08] tracking-wide",
           tone === "light" ? "text-ivory" : "text-primary",
         )}
       >

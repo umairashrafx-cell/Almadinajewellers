@@ -53,9 +53,13 @@ export function Reviews({
     <section id="reviews" className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
-          <h2 className="font-display text-3xl font-light tracking-wide text-primary">
+          <h2 className="font-display text-3xl font-light tracking-wide text-primary sm:text-4xl">
             Customer reviews
           </h2>
+          {/* The house ornament, as under every other heading on the site. */}
+          <div aria-hidden="true" className="ornament ornament-left mt-3.5 text-gold-mid">
+            <span className="block h-[5px] w-[5px] rotate-45 bg-current" />
+          </div>
 
           {isPending ? (
             <div className="mt-8 space-y-4">
@@ -67,10 +71,22 @@ export function Reviews({
               Reviews could not be loaded just now. Everything else on this page is unaffected.
             </p>
           ) : reviews.length === 0 ? (
-            <p className="mt-6 max-w-lg text-sm leading-relaxed text-warmgrey">
-              No reviews for this piece yet. If you have bought it, yours would be the first — and
-              it will appear here once we have read it.
-            </p>
+            /*
+              A piece nobody has reviewed yet left this column as one short
+              line of grey text beside a full-height form, so the section read
+              as half-built. The words are unchanged; they are given a panel to
+              sit in, with the same gold hairline the rest of the page is drawn
+              with, so an empty state looks like a decision.
+            */
+            <div className="mt-8 flex max-w-lg items-start gap-4 border border-gold/35 bg-champagne/15 p-6">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-gold/50 bg-ivory text-gold-mid">
+                <Star className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              </span>
+              <p className="text-sm leading-relaxed text-warmgrey">
+                No reviews for this piece yet. If you have bought it, yours would be the first — and
+                it will appear here once we have read it.
+              </p>
+            </div>
           ) : (
             <>
               <Summary reviews={reviews} />

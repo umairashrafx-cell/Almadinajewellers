@@ -171,7 +171,15 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
             alt=""
             width={1120}
             height={300}
-            className="h-[42px] w-auto min-[375px]:h-[46px] min-[768px]:h-[52px] min-[1280px]:h-[46px] min-[1536px]:h-[52px] min-[1840px]:h-[58px]"
+            /*
+              The step up to 46px used to arrive at 375px, which is the width
+              of the commonest phone the shop's visitors carry. At 46px the
+              wordmark is 172px wide, and with the four icon targets beside it
+              the row came to 398px in a 375px window: every page on the site
+              scrolled sideways by seven pixels. The step now waits for 400px,
+              where there is room for it.
+            */
+            className="h-[42px] w-auto min-[400px]:h-[46px] min-[768px]:h-[52px] min-[1280px]:h-[46px] min-[1536px]:h-[52px] min-[1840px]:h-[58px]"
           />
         </Link>
 

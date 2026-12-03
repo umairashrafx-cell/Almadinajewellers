@@ -59,7 +59,7 @@ export function SignatureBridal({ initial }: { initial?: HomeRails | undefined }
                 <Link
                   to="/products/$slug"
                   params={{ slug: set.slug }}
-                  className="group block"
+                  className="piece-card-dark group flex h-full flex-col"
                   aria-label={set.name}
                 >
                   <div className="relative aspect-[4/5] overflow-hidden bg-primary-deep">
@@ -78,15 +78,25 @@ export function SignatureBridal({ initial }: { initial?: HomeRails | undefined }
                       {set.karat}
                     </span>
                   </div>
-                  <h3 className="mt-5 font-display text-2xl font-light tracking-wide text-ivory">
-                    {set.name}
-                  </h3>
-                  <p className="nums mt-2 text-xs text-champagne/70">
-                    {formatGrams(listedWeightG(set))} · {set.stones}
-                  </p>
-                  <p className="nums mt-3 text-sm font-semibold text-gold">
-                    {formatPKR(set.salePricePkr ?? set.pricePkr)}
-                  </p>
+                  {/*
+                    As on the piece card: the name is held to two lines and
+                    the price pushed to the foot, so the rail's figures sit on
+                    one line across rather than wherever each name happens to
+                    end.
+                  */}
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="clamp-2 min-h-[4rem] font-display text-2xl font-light leading-snug tracking-wide text-ivory">
+                      {set.name}
+                    </h3>
+                    <p className="nums mt-2 text-xs text-champagne/70">
+                      {formatGrams(listedWeightG(set))} · {set.stones}
+                    </p>
+                    <div className="mt-4 flex-1" />
+                    <div className="hairline opacity-40" />
+                    <p className="nums mt-3 text-base font-semibold text-gold-light">
+                      {formatPKR(set.salePricePkr ?? set.pricePkr)}
+                    </p>
+                  </div>
                 </Link>
               </Reveal>
             ))}
