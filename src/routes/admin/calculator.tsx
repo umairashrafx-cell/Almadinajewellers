@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Loader2, Plus, RotateCcw, Save, Search, Trash2 } from "lucide-react";
 
 import { PrintBillButton } from "@/components/admin/PrintBill";
-import { Banner, Card, Chip, PageHeading } from "@/components/admin/ui";
+import { Banner, Card, Chip, ConfirmButton, PageHeading } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -192,10 +192,12 @@ function CalculatorScreen() {
             : "Buying: kaat is taken off in rati per tola (96 rati to a tola) to reach the 24k weight, which is paid at the rate."
         }
       >
+        {/* Which way round the counter is working — the first thing chosen
+            on this screen, so on a phone it takes the width. */}
         <div
           role="tablist"
           aria-label="Calculator"
-          className="inline-flex rounded-lg border border-gold/30 bg-card p-1"
+          className="flex w-full rounded-lg border border-gold/30 bg-card p-1 sm:inline-flex sm:w-auto"
         >
           {(["selling", "buying"] as const).map((value) => (
             <button
@@ -205,7 +207,7 @@ function CalculatorScreen() {
               aria-selected={mode === value}
               onClick={() => setMode(value)}
               className={cn(
-                "min-h-12 rounded-md px-6 text-lg font-medium capitalize transition-colors",
+                "min-h-12 flex-1 rounded-md px-6 text-lg font-medium capitalize transition-colors sm:flex-none",
                 mode === value ? "bg-primary text-ivory" : "text-warmgrey hover:text-primary",
               )}
             >
@@ -607,10 +609,6 @@ function SavedItem({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: SAVED_KEY }),
   });
 
-  function confirmDelete() {
-    if (confirm(`Delete the calculation saved for ${calc.customer_name}?`)) remove.mutate();
-  }
-
   return (
     <Card className="overflow-hidden">
       <button
@@ -640,7 +638,66 @@ function SavedItem({
 
       {open ? (
         <div className="border-t border-gold/15 p-4">
-          <div className="overflow-x-auto">
+          {/*
+            The seven-column sheet below needs 44rem, so on a phone each line
+            is its own small card instead. Scrolling a bill sideways to find
+            the amount is not how anybody reads a bill.
+          */}
+          <ul className="nums space-y-3 lg:hidden">
+            {calc.lines.map((line, index) => (
+              <li key={index} className="rounded-lg border border-gold/20 p-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-sm font-semibold uppercase tracking-widest text-warmgrey">
+                    Line {index + 1}
+                  </span>
+                  <span className="font-display text-xl text-primary">{rupees(line.amount)}</span>
+                </div>
+                {/* One figure to a line. Two columns of "Polish wt — 1.972 g"
+                    in 375px broke both the label and the value in half. */}
+                <dl className="mt-2 grid gap-1 text-base">
+                  {(
+                    [
+                      ["Weight", grams(line.weight)],
+                      [
+                        selling ? "Polish/tola" : "Kaat",
+                        selling ? `${line.factor} g` : `${line.factor} rati`,
+                      ],
+                      [selling ? "Polish wt" : "Kaat wt", grams(line.extra)],
+                      [selling ? "Total wt" : "24k wt", grams(line.billed)],
+                      ["Rate", rupees(line.rate)],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-2">
+                      <dt className="text-warmgrey">{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+            <li className="rounded-lg border border-gold/40 bg-champagne/20 p-3">
+              <dl className="grid gap-1 text-base">
+                <div className="flex justify-between gap-2">
+                  <dt className="text-warmgrey">Total weight</dt>
+                  <dd>{grams(calc.total_weight_g)}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-warmgrey">{selling ? "With polish" : "24k weight"}</dt>
+                  <dd>{grams(calc.total_billed_g)}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <dt className="font-medium text-warmgrey">
+                    {selling ? "Customer pays" : "We pay"}
+                  </dt>
+                  <dd className="font-display text-2xl text-primary">
+                    {formatPKR(calc.total_amount_pkr)}
+                  </dd>
+                </div>
+              </dl>
+            </li>
+          </ul>
+
+          <div className="hidden overflow-x-auto lg:block">
             <table className="nums w-full min-w-[44rem] text-lg">
               <thead>
                 <tr className="text-left text-sm uppercase tracking-wider text-warmgrey">
@@ -690,22 +747,13 @@ function SavedItem({
             </Banner>
           ) : null}
 
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
             <PrintBillButton calc={calc} />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={confirmDelete}
-              disabled={remove.isPending}
-              className="text-destructive hover:text-destructive"
-            >
-              {remove.isPending ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : (
-                <Trash2 aria-hidden="true" />
-              )}
-              Delete
-            </Button>
+            <ConfirmButton
+              busy={remove.isPending}
+              question={`Delete ${calc.customer_name}'s bill?`}
+              onConfirm={() => remove.mutate()}
+            />
           </div>
         </div>
       ) : null}

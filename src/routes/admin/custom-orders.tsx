@@ -1,10 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Phone, Ruler, Sparkles } from "lucide-react";
+import { Ruler, Sparkles } from "lucide-react";
 
-import { Banner, Card, Chip, PageHeading, StatCard, toneBar } from "@/components/admin/ui";
-import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import {
+  Banner,
+  Card,
+  Chip,
+  EmptyState,
+  FilterPills,
+  Flash,
+  PageHeading,
+  PhoneLink,
+  StatCard,
+  StatusSelect,
+  WhatsAppLink,
+  toneBar,
+  useFlash,
+} from "@/components/admin/ui";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
@@ -39,6 +52,7 @@ function toneFor(status: string) {
 function CustomOrdersScreen() {
   const [filter, setFilter] = useState<CustomOrderStatus | "all">("new");
   const queryClient = useQueryClient();
+  const { message, flash } = useFlash();
 
   const { data, isPending, error } = useQuery({
     queryKey: ["admin", "custom-orders"],
@@ -48,7 +62,11 @@ function CustomOrdersScreen() {
   const update = useMutation({
     mutationFn: ({ id, status }: { id: string; status: CustomOrderStatus }) =>
       setCustomOrderStatus(id, status),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "custom-orders"] }),
+    onSuccess: (_result, variables) => {
+      const label = STATUSES.find((s) => s.key === variables.status)?.label ?? variables.status;
+      flash(`Moved to ${label}.`);
+      return queryClient.invalidateQueries({ queryKey: ["admin", "custom-orders"] });
+    },
   });
 
   const all = useMemo(() => data ?? [], [data]);
@@ -79,27 +97,18 @@ function CustomOrdersScreen() {
         <StatCard label="All time" value={all.length} tone="neutral" />
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {[{ key: "all" as const, label: "All" }, ...STATUSES].map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            onClick={() => setFilter(f.key)}
-            className={cn(
-              "rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-              filter === f.key
-                ? "border-primary bg-primary text-ivory"
-                : "border-gold/30 bg-card text-warmgrey hover:border-gold hover:text-primary",
-            )}
-          >
-            {f.label}
-            <span className="nums ml-2 text-xs opacity-70">
-              {f.key === "all" ? all.length : all.filter((o) => o.status === f.key).length}
-            </span>
-          </button>
-        ))}
-      </div>
+      <FilterPills
+        label="Show which custom orders"
+        value={filter}
+        onChange={setFilter}
+        options={[{ key: "all" as const, label: "All" }, ...STATUSES].map((f) => ({
+          key: f.key,
+          label: f.label,
+          count: f.key === "all" ? all.length : all.filter((o) => o.status === f.key).length,
+        }))}
+      />
 
+      <Flash message={message} />
       {error ? <Banner tone="error">{(error as Error).message}</Banner> : null}
       {update.error ? <Banner tone="error">{(update.error as Error).message}</Banner> : null}
 
@@ -110,12 +119,26 @@ function CustomOrdersScreen() {
           ))}
         </div>
       ) : shown.length === 0 ? (
-        <Card className="px-6 py-16 text-center">
-          <p className="font-display text-2xl font-light text-primary">Nothing here yet</p>
-          <p className="mt-2 text-sm text-warmgrey">
-            These arrive from the Custom Order page on the website.
-          </p>
-        </Card>
+        <EmptyState
+          icon={Sparkles}
+          title="Nothing here yet"
+          {...(filter !== "all"
+            ? {
+                action: (
+                  <button
+                    type="button"
+                    onClick={() => setFilter("all")}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-gold/40 px-4 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-primary md:min-h-9"
+                  >
+                    Show every custom order
+                  </button>
+                ),
+              }
+            : {})}
+        >
+          These arrive from the Custom Order page on the website — a picture, a description, a voice
+          note, or all three.
+        </EmptyState>
       ) : (
         <ul className="space-y-4">
           {shown.map((order) => (
@@ -240,46 +263,17 @@ function EnquiryCard({
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <a
-              href={`tel:${order.phone.replace(/\s/g, "")}`}
-              className="nums inline-flex items-center gap-2 rounded-lg border border-gold/30 px-3 py-2 text-sm text-ink transition-colors hover:border-gold hover:text-primary"
-            >
-              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-              {order.phone}
-            </a>
-            {wa ? (
-              <a
-                href={`https://wa.me/${wa}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-settled px-3 py-2 text-sm font-medium text-ivory transition-opacity hover:opacity-90"
-              >
-                <WhatsAppIcon className="h-4 w-4" />
-                WhatsApp
-              </a>
-            ) : null}
+            <PhoneLink phone={order.phone} />
+            <WhatsAppLink digits={wa} />
 
-            <span className="ml-auto inline-flex items-center gap-2">
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin text-warmgrey" aria-hidden="true" />
-              ) : null}
-              <label className="sr-only" htmlFor={`status-${order.id}`}>
-                Enquiry status
-              </label>
-              <select
-                id={`status-${order.id}`}
-                value={order.status}
-                disabled={busy}
-                onChange={(e) => onStatus(e.target.value as CustomOrderStatus)}
-                className="h-9 rounded-lg border border-input bg-card px-3 text-sm"
-              >
-                {STATUSES.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </span>
+            <StatusSelect
+              id={`status-${order.id}`}
+              label="Enquiry"
+              value={order.status}
+              options={STATUSES}
+              busy={busy}
+              onChange={onStatus}
+            />
           </div>
         </div>
       </Card>

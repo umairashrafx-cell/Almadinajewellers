@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Copy, Loader2, Mail, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Copy, Mail } from "lucide-react";
 
-import { Banner, Card } from "@/components/admin/ui";
+import { Banner, Card, ConfirmButton } from "@/components/admin/ui";
 import { deleteSubscriber, fetchSubscribers, formatEnquiryDate } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 
@@ -125,23 +125,14 @@ export function NewsletterSubscribers() {
                       {formatEnquiryDate(subscriber.created_at)}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (confirm(`Remove ${subscriber.email} from the newsletter list?`)) {
-                        remove.mutate(subscriber.id);
-                      }
-                    }}
-                    disabled={busy}
-                    aria-label={`Remove ${subscriber.email}`}
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-warmgrey transition-colors hover:bg-destructive/10 hover:text-destructive"
-                  >
-                    {busy ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
+                  <ConfirmButton
+                    label="Remove"
+                    question="Remove them?"
+                    confirmLabel="Yes, remove"
+                    busy={busy}
+                    onConfirm={() => remove.mutate(subscriber.id)}
+                    className="shrink-0"
+                  />
                 </li>
               );
             })}

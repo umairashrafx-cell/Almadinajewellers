@@ -218,7 +218,12 @@ function RatesScreen() {
             })}
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          {/*
+            Publishing is what this screen is for, and the two beside it only
+            fill the boxes in. On a phone it takes the width so there is no
+            question which one ends the job; the helpers sit under it.
+          */}
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button onClick={() => void onPublish()} disabled={saving}>
               {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               Publish rates

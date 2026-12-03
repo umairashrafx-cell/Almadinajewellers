@@ -1,20 +1,26 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarHeart, Check, Inbox, Loader2, Phone, Sparkles } from "lucide-react";
+import { CalendarHeart, Check, Inbox, Loader2, Sparkles, Undo2 } from "lucide-react";
 
 import {
   Banner,
   Card,
   Chip,
+  EmptyState,
+  FilterPills,
+  Flash,
   PageHeading,
+  PhoneLink,
   StatCard,
+  WhatsAppLink,
   toneBar,
   toneFor,
+  useFlash,
+  type FilterOption,
   type Tone,
 } from "@/components/admin/ui";
 import { NewsletterSubscribers } from "@/components/admin/NewsletterSubscribers";
-import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
@@ -60,6 +66,7 @@ function initials(name: string): string {
 function EnquiriesScreen() {
   const [filter, setFilter] = useState<FilterKey>("new");
   const queryClient = useQueryClient();
+  const { message, flash } = useFlash();
 
   const { data, isPending, error } = useQuery({
     queryKey: ["admin", "enquiries"],
@@ -68,7 +75,14 @@ function EnquiriesScreen() {
 
   const handled = useMutation({
     mutationFn: ({ id, value }: { id: string; value: boolean }) => setEnquiryHandled(id, value),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "enquiries"] }),
+    onSuccess: (_result, variables) => {
+      flash(
+        variables.value
+          ? "Marked handled. It has left the Needs a reply list."
+          : "Put back on the Needs a reply list.",
+      );
+      return queryClient.invalidateQueries({ queryKey: ["admin", "enquiries"] });
+    },
   });
 
   const all = useMemo(() => data ?? [], [data]);
@@ -119,37 +133,21 @@ function EnquiriesScreen() {
         <StatCard label="All time" value={all.length} tone="neutral" />
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {FILTERS.map((f) => {
-          const active = filter === f.key;
-          const tone: Tone = f.key === "new" || f.key === "all" ? "neutral" : toneFor(f.key);
-          return (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => setFilter(f.key)}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-                active
-                  ? "border-primary bg-primary text-ivory"
-                  : "border-gold/30 bg-card text-warmgrey hover:border-gold hover:text-primary",
-              )}
-            >
-              {f.key !== "new" && f.key !== "all" ? (
-                <span
-                  className={cn("h-2 w-2 rounded-full", active ? "bg-gold" : toneBar(tone))}
-                  aria-hidden="true"
-                />
-              ) : null}
-              {f.label}
-              <span className={cn("nums text-xs", active ? "text-champagne" : "text-warmgrey/70")}>
-                {counts[f.key] ?? 0}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <FilterPills
+        label="Show which enquiries"
+        value={filter}
+        onChange={setFilter}
+        options={FILTERS.map(
+          (f): FilterOption<FilterKey> => ({
+            key: f.key,
+            label: f.label,
+            count: counts[f.key] ?? 0,
+            ...(f.key !== "new" && f.key !== "all" ? { tone: toneFor(f.key) as Tone } : {}),
+          }),
+        )}
+      />
 
+      <Flash message={message} />
       {error ? <Banner tone="error">{(error as Error).message}</Banner> : null}
       {handled.error ? <Banner tone="error">{(handled.error as Error).message}</Banner> : null}
 
@@ -160,19 +158,27 @@ function EnquiriesScreen() {
           ))}
         </div>
       ) : shown.length === 0 ? (
-        <Card className="px-6 py-16 text-center">
-          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-settled-tint text-settled">
-            <Check className="h-6 w-6" strokeWidth={1.5} />
-          </span>
-          <p className="mt-6 font-display text-2xl font-light text-primary">
-            {filter === "new" ? "Nothing waiting for a reply" : "No enquiries of this kind yet"}
-          </p>
-          <p className="mt-2 text-sm text-warmgrey">
-            {filter === "new"
-              ? "Every enquiry has been dealt with."
-              : "They will appear here as they come in."}
-          </p>
-        </Card>
+        <EmptyState
+          icon={Check}
+          title={filter === "new" ? "Nothing waiting for a reply" : "No enquiries of this kind yet"}
+          {...(filter !== "all"
+            ? {
+                action: (
+                  <button
+                    type="button"
+                    onClick={() => setFilter("all")}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-gold/40 px-4 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-primary md:min-h-9"
+                  >
+                    Show every enquiry
+                  </button>
+                ),
+              }
+            : {})}
+        >
+          {filter === "new"
+            ? "Every enquiry has been dealt with. New ones arrive from the website's contact, bridal and callback forms."
+            : "They will appear here as they come in from the website."}
+        </EmptyState>
       ) : (
         <ul className="space-y-4">
           {shown.map((enquiry) => (
@@ -243,24 +249,8 @@ function EnquiryCard({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <a
-                href={`tel:${enquiry.phone.replace(/\s/g, "")}`}
-                className="nums inline-flex items-center gap-2 rounded-lg border border-gold/30 px-3 py-2 text-sm text-ink transition-colors hover:border-gold hover:text-primary"
-              >
-                <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                {enquiry.phone}
-              </a>
-              {wa ? (
-                <a
-                  href={`https://wa.me/${wa}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg bg-settled px-3 py-2 text-sm font-medium text-ivory transition-opacity hover:opacity-90"
-                >
-                  <WhatsAppIcon className="h-4 w-4" />
-                  WhatsApp
-                </a>
-              ) : null}
+              <PhoneLink phone={enquiry.phone} />
+              <WhatsAppLink digits={wa} />
             </div>
           </div>
 
@@ -283,17 +273,32 @@ function EnquiryCard({
             </p>
           ) : null}
 
-          <label className="mt-5 inline-flex cursor-pointer select-none items-center gap-2.5 text-sm text-warmgrey">
-            <input
-              type="checkbox"
-              checked={enquiry.handled}
-              disabled={busy}
-              onChange={(e) => onToggle(e.target.checked)}
-              className="h-4 w-4 rounded accent-settled"
-            />
-            Mark handled
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
-          </label>
+          {/*
+            The one action this card has, so it looks like one.
+            It was a 16px checkbox — the smallest thing in the panel, on the
+            screen staff tap the most, held in a hand behind a counter.
+          */}
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={enquiry.handled}
+            onClick={() => onToggle(!enquiry.handled)}
+            className={cn(
+              "mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors disabled:opacity-60 sm:w-auto md:min-h-9",
+              enquiry.handled
+                ? "border border-gold/40 text-ink hover:border-gold hover:text-primary"
+                : "bg-settled text-ivory hover:opacity-90",
+            )}
+          >
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : enquiry.handled ? (
+              <Undo2 className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Check className="h-4 w-4" aria-hidden="true" />
+            )}
+            {enquiry.handled ? "Put back on the list" : "Mark handled"}
+          </button>
         </div>
       </Card>
     </li>

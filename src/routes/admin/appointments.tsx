@@ -1,10 +1,25 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, Loader2, Phone } from "lucide-react";
+import { CalendarCheck } from "lucide-react";
 
-import { Banner, Card, Chip, PageHeading, StatCard, toneBar } from "@/components/admin/ui";
-import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import {
+  Banner,
+  Card,
+  Chip,
+  EmptyState,
+  FilterPills,
+  Flash,
+  PageHeading,
+  PhoneLink,
+  Select,
+  StatCard,
+  StatusSelect,
+  WhatsAppLink,
+  toneBar,
+  useFlash,
+} from "@/components/admin/ui";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { formatEnquiryDate, whatsappNumber } from "@/lib/admin";
@@ -75,6 +90,7 @@ function AppointmentsScreen() {
   const [filter, setFilter] = useState<Filter>("requested");
   const queryClient = useQueryClient();
   const today = useMemo(todayValue, []);
+  const { message, flash } = useFlash();
 
   const { data, isPending, error } = useQuery({
     queryKey: ["admin", "appointments"],
@@ -86,18 +102,28 @@ function AppointmentsScreen() {
   const status = useMutation({
     mutationFn: ({ id, status: next }: { id: string; status: AppointmentStatus }) =>
       setAppointmentStatus(id, next),
-    onSuccess: refresh,
+    onSuccess: (_result, variables) => {
+      const label = STATUSES.find((s) => s.key === variables.status)?.label ?? variables.status;
+      flash(`Marked ${label.toLowerCase()}.`);
+      return refresh();
+    },
   });
 
   const move = useMutation({
     mutationFn: ({ id, day, slot }: { id: string; day: string; slot: string }) =>
       moveAppointment(id, day, slot),
-    onSuccess: refresh,
+    onSuccess: (_result, variables) => {
+      flash(`Confirmed for ${appointmentDay(variables.day)}, ${variables.slot}.`);
+      return refresh();
+    },
   });
 
   const note = useMutation({
     mutationFn: ({ id, text }: { id: string; text: string }) => setAppointmentNote(id, text),
-    onSuccess: refresh,
+    onSuccess: () => {
+      flash("Note saved.");
+      return refresh();
+    },
   });
 
   const all = useMemo(() => data ?? [], [data]);
@@ -158,39 +184,26 @@ function AppointmentsScreen() {
         <StatCard label="On the books" value={all.filter(pending).length} tone="neutral" />
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {(
-          [
-            { key: "requested", label: "To call back", count: toCall.length },
-            {
-              key: "diary",
-              label: "The diary",
-              count: all.filter((a) => settledDay(a) >= today && pending(a)).length,
-            },
-            {
-              key: "past",
-              label: "Been and gone",
-              count: all.filter((a) => settledDay(a) < today).length,
-            },
-          ] as const
-        ).map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            onClick={() => setFilter(f.key)}
-            className={cn(
-              "rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-              filter === f.key
-                ? "border-primary bg-primary text-ivory"
-                : "border-gold/30 bg-card text-warmgrey hover:border-gold hover:text-primary",
-            )}
-          >
-            {f.label}
-            <span className="nums ml-2 text-xs opacity-70">{f.count}</span>
-          </button>
-        ))}
-      </div>
+      <FilterPills
+        label="Show which appointments"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { key: "requested" as const, label: "To call back", count: toCall.length },
+          {
+            key: "diary" as const,
+            label: "The diary",
+            count: all.filter((a) => settledDay(a) >= today && pending(a)).length,
+          },
+          {
+            key: "past" as const,
+            label: "Been and gone",
+            count: all.filter((a) => settledDay(a) < today).length,
+          },
+        ]}
+      />
 
+      <Flash message={message} />
       {error ? <Banner tone="error">{(error as Error).message}</Banner> : null}
       {busy ? <Banner tone="error">{(busy as Error).message}</Banner> : null}
 
@@ -201,12 +214,26 @@ function AppointmentsScreen() {
           ))}
         </div>
       ) : days.length === 0 ? (
-        <Card className="px-6 py-16 text-center">
-          <p className="font-display text-2xl font-light text-primary">Nothing here</p>
-          <p className="mt-2 text-sm text-warmgrey">
-            These arrive from Book an appointment in the phone app.
-          </p>
-        </Card>
+        <EmptyState
+          icon={CalendarCheck}
+          title={filter === "requested" ? "Nobody is waiting on a call" : "Nothing here"}
+          {...(filter !== "diary"
+            ? {
+                action: (
+                  <button
+                    type="button"
+                    onClick={() => setFilter("diary")}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-gold/40 px-4 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-primary md:min-h-9"
+                  >
+                    Open the diary
+                  </button>
+                ),
+              }
+            : {})}
+        >
+          These arrive from Book an appointment in the phone app. Ring back, agree a time, and the
+          day fills in here.
+        </EmptyState>
       ) : (
         <div className="space-y-10">
           {days.map(({ day, rows }) => (
@@ -265,8 +292,7 @@ function windowsOf(rows: AdminAppointment[]): { slot: string; visits: AdminAppoi
   return out;
 }
 
-const input =
-  "h-9 rounded-lg border border-input bg-card px-3 text-sm text-ink outline-none focus:border-gold";
+const fieldLabel = "block text-[10px] font-semibold tracking-widest text-warmgrey uppercase";
 
 function VisitCard({
   row,
@@ -332,46 +358,17 @@ function VisitCard({
           ) : null}
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <a
-              href={`tel:${row.phone.replace(/\s/g, "")}`}
-              className="nums inline-flex items-center gap-2 rounded-lg border border-gold/30 px-3 py-2 text-sm text-ink transition-colors hover:border-gold hover:text-primary"
-            >
-              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-              {row.phone}
-            </a>
-            {wa ? (
-              <a
-                href={`https://wa.me/${wa}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-settled px-3 py-2 text-sm font-medium text-ivory transition-opacity hover:opacity-90"
-              >
-                <WhatsAppIcon className="h-4 w-4" />
-                WhatsApp
-              </a>
-            ) : null}
+            <PhoneLink phone={row.phone} />
+            <WhatsAppLink digits={wa} />
 
-            <span className="ml-auto inline-flex items-center gap-2">
-              {working ? (
-                <Loader2 className="h-4 w-4 animate-spin text-warmgrey" aria-hidden="true" />
-              ) : null}
-              <label className="sr-only" htmlFor={`status-${row.id}`}>
-                Appointment status
-              </label>
-              <select
-                id={`status-${row.id}`}
-                value={row.status}
-                disabled={working}
-                onChange={(e) => onStatus(e.target.value as AppointmentStatus)}
-                className={input}
-              >
-                {STATUSES.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </span>
+            <StatusSelect
+              id={`status-${row.id}`}
+              label="Visit"
+              value={row.status}
+              options={STATUSES}
+              busy={working}
+              onChange={onStatus}
+            />
           </div>
 
           {/*
@@ -381,35 +378,29 @@ function VisitCard({
             them as two is how a booking ends up agreed but still showing as
             waiting for a call.
           */}
-          <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-gold/15 pt-4">
+          <div className="mt-4 grid gap-3 border-t border-gold/15 pt-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-end">
             <div>
-              <label
-                className="block text-[10px] font-semibold tracking-widest text-warmgrey uppercase"
-                htmlFor={`day-${row.id}`}
-              >
+              <label className={fieldLabel} htmlFor={`day-${row.id}`}>
                 Day
               </label>
-              <input
+              <Input
                 id={`day-${row.id}`}
                 type="date"
                 value={day}
                 onChange={(e) => setDay(e.target.value)}
-                className={cn(input, "nums mt-1")}
+                className="nums mt-1 bg-card"
               />
             </div>
 
             <div>
-              <label
-                className="block text-[10px] font-semibold tracking-widest text-warmgrey uppercase"
-                htmlFor={`slot-${row.id}`}
-              >
+              <label className={fieldLabel} htmlFor={`slot-${row.id}`}>
                 Window
               </label>
-              <select
+              <Select
                 id={`slot-${row.id}`}
                 value={slot}
                 onChange={(e) => setSlot(e.target.value)}
-                className={cn(input, "mt-1")}
+                className="mt-1"
               >
                 {/* The stored window first, so one the shop has since stopped
                     offering is still shown rather than silently rewritten. */}
@@ -423,33 +414,40 @@ function VisitCard({
                     {s}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
+            {/*
+              The action this card exists for, so it is the only filled button
+              on it and it takes the whole width on a phone.
+            */}
             <button
               type="button"
               disabled={working}
               onClick={() => onMove(day, slot)}
-              className="h-9 rounded-lg bg-primary px-4 text-sm font-medium text-ivory transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-ivory transition-opacity hover:opacity-90 disabled:opacity-50 sm:w-auto md:min-h-9"
             >
               {changed ? "Move and confirm" : "Confirm this time"}
             </button>
           </div>
 
           <div className="mt-3">
-            <label className="sr-only" htmlFor={`note-${row.id}`}>
-              Note for the shop
+            <label className={fieldLabel} htmlFor={`note-${row.id}`}>
+              Note for the counter
             </label>
-            <input
+            <Input
               id={`note-${row.id}`}
               value={text}
-              placeholder="A note for whoever is at the counter"
+              placeholder="e.g. wants to see the heavy kara set"
               onChange={(e) => setText(e.target.value)}
               onBlur={() => {
                 if (text.trim() !== (row.note ?? "").trim()) onNote(text);
               }}
-              className={cn(input, "w-full")}
+              className="mt-1 bg-card"
             />
+            {/* It saves on blur and always has. Saying so is the difference
+                between a quiet save and a note somebody thinks was lost. */}
+            <p className="mt-1 text-xs text-warmgrey">Saves when you tap away.</p>
           </div>
         </div>
       </Card>

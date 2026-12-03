@@ -1,9 +1,21 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Loader2, MessageSquareQuote, Star, Trash2 } from "lucide-react";
+import { BadgeCheck, Loader2, MessageSquareQuote, Star } from "lucide-react";
 
-import { Banner, Card, Chip, PageHeading, StatCard, toneBar } from "@/components/admin/ui";
+import {
+  Banner,
+  Card,
+  Chip,
+  ConfirmButton,
+  EmptyState,
+  FilterPills,
+  Flash,
+  PageHeading,
+  StatCard,
+  toneBar,
+  useFlash,
+} from "@/components/admin/ui";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
@@ -33,9 +45,14 @@ function toneFor(status: string) {
   return "neutral" as const;
 }
 
+/** The supporting actions on a review card — everything that is not Publish. */
+const secondary =
+  "inline-flex min-h-11 items-center justify-center rounded-lg border border-gold/40 px-4 text-sm text-ink transition-colors hover:border-gold hover:text-primary disabled:opacity-50 md:min-h-9";
+
 function ReviewsScreen() {
   const [filter, setFilter] = useState<ReviewStatus | "all">("pending");
   const queryClient = useQueryClient();
+  const { message, flash } = useFlash();
 
   const { data, isPending, error } = useQuery({
     queryKey: ["admin", "reviews"],
@@ -58,10 +75,27 @@ function ReviewsScreen() {
       status: ReviewStatus;
       verified?: boolean;
     }) => moderateReview(id, status, verified),
-    onSuccess: invalidate,
+    onSuccess: (_result, variables) => {
+      flash(
+        variables.verified !== undefined
+          ? variables.verified
+            ? "Marked as a verified purchase."
+            : "No longer marked verified."
+          : variables.status === "approved"
+            ? "Published. It is on the website now."
+            : "Hidden from the website.",
+      );
+      invalidate();
+    },
   });
 
-  const remove = useMutation({ mutationFn: deleteReview, onSuccess: invalidate });
+  const remove = useMutation({
+    mutationFn: deleteReview,
+    onSuccess: () => {
+      flash("Review deleted.");
+      invalidate();
+    },
+  });
 
   const all = useMemo(() => data ?? [], [data]);
   const waiting = all.filter((r) => r.status === "pending");
@@ -97,27 +131,18 @@ function ReviewsScreen() {
         <StatCard label="Average rating" value={average} tone="contact" hint="Across published" />
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            onClick={() => setFilter(f.key)}
-            className={cn(
-              "rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-              filter === f.key
-                ? "border-primary bg-primary text-ivory"
-                : "border-gold/30 bg-card text-warmgrey hover:border-gold hover:text-primary",
-            )}
-          >
-            {f.label}
-            <span className="nums ml-2 text-xs opacity-70">
-              {f.key === "all" ? all.length : all.filter((r) => r.status === f.key).length}
-            </span>
-          </button>
-        ))}
-      </div>
+      <FilterPills
+        label="Show which reviews"
+        value={filter}
+        onChange={setFilter}
+        options={FILTERS.map((f) => ({
+          key: f.key,
+          label: f.label,
+          count: f.key === "all" ? all.length : all.filter((r) => r.status === f.key).length,
+        }))}
+      />
 
+      <Flash message={message} />
       {error ? <Banner tone="error">{(error as Error).message}</Banner> : null}
       {moderate.error ? <Banner tone="error">{(moderate.error as Error).message}</Banner> : null}
       {remove.error ? <Banner tone="error">{(remove.error as Error).message}</Banner> : null}
@@ -129,12 +154,26 @@ function ReviewsScreen() {
           ))}
         </div>
       ) : shown.length === 0 ? (
-        <Card className="px-6 py-16 text-center">
-          <p className="font-display text-2xl font-light text-primary">Nothing here</p>
-          <p className="mt-2 text-sm text-warmgrey">
-            Reviews arrive as customers leave them on a product page.
-          </p>
-        </Card>
+        <EmptyState
+          icon={MessageSquareQuote}
+          title={filter === "pending" ? "Nothing waiting to be read" : "Nothing here"}
+          {...(filter !== "all"
+            ? {
+                action: (
+                  <button
+                    type="button"
+                    onClick={() => setFilter("all")}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-gold/40 px-4 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-primary md:min-h-9"
+                  >
+                    Show every review
+                  </button>
+                ),
+              }
+            : {})}
+        >
+          Reviews arrive as customers leave them on a product page. None of them shows on the
+          website until it is published here.
+        </EmptyState>
       ) : (
         <ul className="space-y-4">
           {shown.map((review) => (
@@ -224,6 +263,11 @@ function ReviewCard({
             </p>
           ) : null}
 
+          {/*
+            Publish is the decision this card is waiting on, so on a phone it
+            takes the full width and nothing else is filled in. The rest are
+            outlines, and Delete keeps to the far end on its own.
+          */}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin text-warmgrey" aria-hidden="true" />
@@ -234,7 +278,7 @@ function ReviewCard({
                 type="button"
                 disabled={busy}
                 onClick={() => onModerate("approved")}
-                className="rounded-lg bg-settled px-3 py-2 text-sm font-medium text-ivory transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-settled px-4 text-sm font-medium text-ivory transition-opacity hover:opacity-90 disabled:opacity-50 sm:w-auto md:min-h-9"
               >
                 Publish
               </button>
@@ -245,7 +289,7 @@ function ReviewCard({
                 type="button"
                 disabled={busy}
                 onClick={() => onModerate("rejected")}
-                className="rounded-lg border border-gold/40 px-3 py-2 text-sm text-ink transition-colors hover:border-gold hover:text-primary disabled:opacity-50"
+                className={secondary}
               >
                 Hide
               </button>
@@ -255,22 +299,17 @@ function ReviewCard({
               type="button"
               disabled={busy}
               onClick={() => onModerate(review.status, !review.verified_purchase)}
-              className="rounded-lg border border-gold/40 px-3 py-2 text-sm text-ink transition-colors hover:border-gold hover:text-primary disabled:opacity-50"
+              className={secondary}
             >
               {review.verified_purchase ? "Unmark verified" : "Mark verified purchase"}
             </button>
 
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                if (confirm("Delete this review permanently? This cannot be undone.")) onDelete();
-              }}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 px-3 py-2 text-sm text-destructive transition-colors hover:bg-destructive/5 disabled:opacity-50"
-            >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Delete
-            </button>
+            <ConfirmButton
+              busy={busy}
+              question="Delete for good?"
+              onConfirm={onDelete}
+              className="sm:ml-auto"
+            />
           </div>
         </div>
       </Card>

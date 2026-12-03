@@ -3,9 +3,21 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Loader2, Plus, Upload, X } from "lucide-react";
+import { ArrowLeft, Gem, Loader2, Plus, Search, Upload, X } from "lucide-react";
 
-import { Banner, Card, Chip, FieldError, PageHeading, Select } from "@/components/admin/ui";
+import {
+  Banner,
+  Card,
+  Chip,
+  ConfirmButton,
+  EmptyState,
+  FieldError,
+  Flash,
+  PageHeading,
+  SaveBar,
+  Select,
+  useFlash,
+} from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,6 +73,7 @@ function ProductsScreen() {
   const [category, setCategory] = useState("");
   const [showing, setShowing] = useState<Showing>("live");
   const queryClient = useQueryClient();
+  const { message, flash } = useFlash();
 
   const products = useQuery({ queryKey: ["admin", "products"], queryFn: fetchAdminProducts });
   const categories = useQuery({ queryKey: ["admin", "categories"], queryFn: fetchAdminCategories });
@@ -69,6 +82,9 @@ function ProductsScreen() {
     () => (products.data ?? []).filter((p) => !p.sold_at).length,
     [products.data],
   );
+
+  /** Whether an empty list is empty because of the filters or because it is. */
+  const narrowed = query.trim() !== "" || category !== "" || showing !== "all";
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -81,8 +97,14 @@ function ProductsScreen() {
     });
   }, [products.data, query, category, showing]);
 
-  async function afterSave() {
+  /*
+   * Saving sends you back to the list, which used to happen in silence — the
+   * form vanished and the list looked the way it always does. The message says
+   * which piece it was, so the trip was visibly worth taking.
+   */
+  async function afterSave(note: string) {
     setEditing(null);
+    flash(note);
     await queryClient.invalidateQueries();
   }
 
@@ -92,7 +114,7 @@ function ProductsScreen() {
         key={editing.mode === "edit" ? editing.row.id : "new"}
         row={editing.mode === "edit" ? editing.row : null}
         categories={categories.data ?? []}
-        onDone={() => void afterSave()}
+        onDone={(note) => void afterSave(note)}
         onCancel={() => setEditing(null)}
       />
     );
@@ -101,25 +123,43 @@ function ProductsScreen() {
   return (
     <>
       <PageHeading title="Products" hint={`${liveCount} pieces on the website.`}>
-        <Button onClick={() => setEditing({ mode: "new" })} disabled={!categories.data?.length}>
+        <Button
+          onClick={() => setEditing({ mode: "new" })}
+          disabled={!categories.data?.length}
+          className="w-full sm:w-auto"
+        >
           <Plus aria-hidden="true" />
           Add product
         </Button>
       </PageHeading>
 
+      <Flash message={message} />
       {products.error ? <Banner tone="error">{(products.error as Error).message}</Banner> : null}
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Input
-          placeholder="Search by name or SKU"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="max-w-xs rounded-lg bg-card"
-        />
-        <select
+      {/*
+        One row on a desktop; stacked and full width on a phone, where three
+        controls side by side left the search box too narrow to read a SKU in.
+      */}
+      <div className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,20rem)_auto_auto] sm:items-center">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-warmgrey"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            placeholder="Search by name or SKU"
+            aria-label="Search pieces by name or SKU"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="rounded-lg bg-card pl-9"
+          />
+        </div>
+        <Select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="h-9 rounded-lg border border-input bg-card px-3 text-sm"
+          aria-label="Filter by category"
+          className="rounded-lg sm:w-auto"
         >
           <option value="">All categories</option>
           {(categories.data ?? []).map((c) => (
@@ -127,17 +167,17 @@ function ProductsScreen() {
               {c.name}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           value={showing}
           onChange={(e) => setShowing(e.target.value as Showing)}
-          className="h-9 rounded-lg border border-input bg-card px-3 text-sm"
           aria-label="Which pieces to show"
+          className="rounded-lg sm:w-auto"
         >
           <option value="live">For sale</option>
           <option value="sold">Sold</option>
           <option value="all">All</option>
-        </select>
+        </Select>
       </div>
 
       {products.isPending ? (
@@ -151,10 +191,16 @@ function ProductsScreen() {
           <ul className="divide-y divide-gold/15">
             {shown.map((p) => (
               <li key={p.id}>
+                {/*
+                  A row on a desktop, a card on a phone. Side by side in 375px
+                  the price squeezed the middle column until the SKU and the
+                  weight — the two things anybody is scanning for — were cut
+                  off mid-word. Stacked, both fit whole.
+                */}
                 <button
                   type="button"
                   onClick={() => setEditing({ mode: "edit", row: p })}
-                  className="flex w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-champagne/20"
+                  className="flex w-full min-h-11 items-start gap-4 px-4 py-3 text-left transition-colors hover:bg-champagne/20 sm:items-center"
                 >
                   <img
                     src={imageFor(p.image_keys?.[0])}
@@ -168,8 +214,8 @@ function ProductsScreen() {
                     )}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="truncate font-medium text-ink">{p.name}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="font-medium text-ink">{p.name}</span>
                       <Chip tone={p.metal === "silver" ? "neutral" : "product"}>{p.karat}</Chip>
                       {p.sold_at ? <Chip tone="settled">Sold</Chip> : null}
                       {p.is_new && !p.sold_at ? <Chip tone="settled">New</Chip> : null}
@@ -177,13 +223,23 @@ function ProductsScreen() {
                         <Chip tone="bridal">Sale</Chip>
                       ) : null}
                     </span>
-                    <span className="nums mt-1 block truncate text-xs text-warmgrey">
+                    <span className="nums mt-1 block text-xs text-warmgrey">
                       {p.sold_at
                         ? `${p.sku} · sold ${soldOn(p.sold_at)}`
                         : `${p.sku} · ${Number(p.gross_weight_g).toFixed(3)} g · ${p.stones || "No stones"}`}
                     </span>
+                    <span className="mt-1.5 flex items-baseline gap-2 sm:hidden">
+                      <span className="nums font-display text-lg text-primary">
+                        {formatPKR(p.sale_price_pkr ?? p.price_pkr)}
+                      </span>
+                      {p.sale_price_pkr != null ? (
+                        <span className="nums text-xs text-warmgrey line-through">
+                          {formatPKR(p.price_pkr)}
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
-                  <span className="shrink-0 text-right">
+                  <span className="hidden shrink-0 text-right sm:block">
                     <span className="nums block font-display text-lg text-primary">
                       {formatPKR(p.sale_price_pkr ?? p.price_pkr)}
                     </span>
@@ -196,12 +252,45 @@ function ProductsScreen() {
                 </button>
               </li>
             ))}
-            {shown.length === 0 ? (
-              <li className="px-4 py-16 text-center text-sm text-warmgrey">
-                Nothing matches that.
-              </li>
-            ) : null}
           </ul>
+
+          {shown.length === 0 ? (
+            <div className="px-4 py-14 text-center">
+              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-champagne/40 text-gold-deep">
+                <Gem className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
+              </span>
+              <p className="mt-6 font-display text-2xl font-light text-primary">
+                {narrowed ? "Nothing matches that" : "No pieces yet"}
+              </p>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-warmgrey">
+                {narrowed
+                  ? "Try a different word, or clear the search and the filters to see everything."
+                  : "Add the first piece and it appears on the website straight away."}
+              </p>
+              <div className="mt-6 flex justify-center">
+                {narrowed ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setQuery("");
+                      setCategory("");
+                      setShowing("all");
+                    }}
+                  >
+                    Clear search and filters
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={() => setEditing({ mode: "new" })}
+                    disabled={!categories.data?.length}
+                  >
+                    <Plus aria-hidden="true" />
+                    Add product
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : null}
         </Card>
       )}
     </>
@@ -220,12 +309,12 @@ function ProductForm({
 }: {
   row: AdminProduct | null;
   categories: AdminCategory[];
-  onDone: () => void;
+  /** Takes the message the list should show once this form has closed. */
+  onDone: (note: string) => void;
   onCancel: () => void;
 }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [marking, setMarking] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -288,7 +377,7 @@ function ProductForm({
       await Promise.all(dropped.current.map(removeProductImage));
       dropped.current = [];
       uploaded.current = [];
-      onDone();
+      onDone(row ? `Saved “${values.name}”.` : `“${values.name}” is on the website.`);
     } catch (e) {
       setFailure(e instanceof Error ? e.message : "Could not save.");
     }
@@ -379,7 +468,7 @@ function ProductForm({
     setDeleting(true);
     try {
       await deleteProduct(row.id);
-      onDone();
+      onDone(`Deleted “${row.name}”.`);
     } catch (e) {
       setFailure(e instanceof Error ? e.message : "Could not delete.");
       setDeleting(false);
@@ -398,7 +487,11 @@ function ProductForm({
     setMarking(true);
     try {
       await setProductSold(row.id, !row.sold_at);
-      onDone();
+      onDone(
+        row.sold_at
+          ? `“${row.name}” is back on the website.`
+          : `“${row.name}” is marked sold and off the website.`,
+      );
     } catch (e) {
       setFailure(e instanceof Error ? e.message : "Could not change that.");
       setMarking(false);
@@ -508,7 +601,13 @@ function ProductForm({
             error={errors.netWeightG?.message}
             hint="What the metal is priced on, and what the piece weighs before polish and stones."
           >
-            <Input type="number" step="0.001" {...register("netWeightG")} className="nums" />
+            <Input
+              type="number"
+              inputMode="decimal"
+              step="0.001"
+              {...register("netWeightG")}
+              className="nums"
+            />
           </Field>
 
           <Field
@@ -516,7 +615,13 @@ function ProductForm({
             error={errors.polishGPerTola?.message}
             hint="As it is quoted at the counter. Leave blank for none."
           >
-            <Input type="number" step="0.01" {...register("polishGPerTola")} className="nums" />
+            <Input
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              {...register("polishGPerTola")}
+              className="nums"
+            />
           </Field>
 
           <div className="sm:col-span-2">
@@ -555,7 +660,13 @@ function ProductForm({
             error={errors.stoneWeightG?.message}
             hint="Grams, like every other weight here. Counts towards gross, never towards the price."
           >
-            <Input type="number" step="0.001" {...register("stoneWeightG")} className="nums" />
+            <Input
+              type="number"
+              inputMode="decimal"
+              step="0.001"
+              {...register("stoneWeightG")}
+              className="nums"
+            />
           </Field>
 
           <Field label="Dimensions" error={errors.dimensions?.message}>
@@ -591,7 +702,13 @@ function ProductForm({
           hint="Fill metal, stone and rate basis together, or leave all three blank. They print “How this price is calculated” on the product page, and they are what lets the price follow the gold rate."
         >
           <Field label="Price (PKR)" error={errors.pricePkr?.message}>
-            <Input type="number" step="1" {...register("pricePkr")} className="nums" />
+            <Input
+              type="number"
+              inputMode="numeric"
+              step="1"
+              {...register("pricePkr")}
+              className="nums"
+            />
           </Field>
 
           <Field
@@ -599,7 +716,13 @@ function ProductForm({
             error={errors.discountPkr?.message}
             hint="Rupees off, not a percentage. Leave blank for no discount."
           >
-            <Input type="number" step="1" {...register("discountPkr")} className="nums" />
+            <Input
+              type="number"
+              inputMode="numeric"
+              step="1"
+              {...register("discountPkr")}
+              className="nums"
+            />
           </Field>
 
           {discount !== undefined && listedPrice !== undefined ? (
@@ -625,15 +748,33 @@ function ProductForm({
           </div>
 
           <Field label="Metal value (PKR)" error={errors.metalValuePkr?.message}>
-            <Input type="number" step="1" {...register("metalValuePkr")} className="nums" />
+            <Input
+              type="number"
+              inputMode="numeric"
+              step="1"
+              {...register("metalValuePkr")}
+              className="nums"
+            />
           </Field>
 
           <Field label="Stone value (PKR)" error={errors.stoneValuePkr?.message}>
-            <Input type="number" step="1" {...register("stoneValuePkr")} className="nums" />
+            <Input
+              type="number"
+              inputMode="numeric"
+              step="1"
+              {...register("stoneValuePkr")}
+              className="nums"
+            />
           </Field>
 
           <Field label="Rate basis (PKR / g)" error={errors.rateBasisPkrPerG?.message}>
-            <Input type="number" step="1" {...register("rateBasisPkrPerG")} className="nums" />
+            <Input
+              type="number"
+              inputMode="numeric"
+              step="1"
+              {...register("rateBasisPkrPerG")}
+              className="nums"
+            />
           </Field>
 
           <div className="sm:col-span-2">
@@ -743,8 +884,24 @@ function ProductForm({
         </Section>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-6">
-        <Button type="submit" disabled={isSubmitting || uploading}>
+      {/*
+        Delete stays down here in the page rather than riding along in the bar
+        below. The bar is pinned under a thumb for the whole length of the
+        form, and the one button on it that cannot be undone has no business
+        being permanently within reach of a mis-tap.
+      */}
+      {row ? (
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
+          <p className="text-xs text-warmgrey">
+            Deleting removes the piece and its photographs for good. To take it off the website
+            and keep the record, mark it sold instead.
+          </p>
+          <ConfirmButton busy={deleting} question="Delete for good?" onConfirm={() => void onDelete()} />
+        </div>
+      ) : null}
+
+      <SaveBar>
+        <Button type="submit" disabled={isSubmitting || uploading} className="flex-1 sm:flex-none">
           {isSubmitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
           {row ? "Save changes" : "Create product"}
         </Button>
@@ -764,44 +921,7 @@ function ProductForm({
             {row.sold_at ? "Put back on the website" : "Mark as sold"}
           </Button>
         ) : null}
-
-        {row ? (
-          <div className="ml-auto flex items-center gap-2">
-            {confirmDelete ? (
-              <>
-                <span className="text-sm text-muted-foreground">Delete for good?</span>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  disabled={deleting}
-                  onClick={() => void onDelete()}
-                >
-                  {deleting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-                  Yes, delete
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setConfirmDelete(false)}
-                >
-                  Keep
-                </Button>
-              </>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setConfirmDelete(true)}
-              >
-                Delete
-              </Button>
-            )}
-          </div>
-        ) : null}
-      </div>
+      </SaveBar>
     </form>
   );
 }
