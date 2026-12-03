@@ -63,6 +63,7 @@ import { PHONE } from "./phone";
  * row of the old meaning. `sale` is the kind that carries the old direction.
  */
 const SIGNED_IN_POSTGRES: ReadonlyArray<{ kind: LedgerKind; amount: string; signed: string }> = [
+  /* Read back the same way, on the same day. */
   { kind: "sale", amount: "125000.00", signed: "125000.00" },
   { kind: "charge", amount: "4500.00", signed: "4500.00" },
   { kind: "deduction", amount: "2000.00", signed: "2000.00" },
@@ -74,10 +75,13 @@ const SIGNED_IN_POSTGRES: ReadonlyArray<{ kind: LedgerKind; amount: string; sign
 
 /**
  * What the database stores in signed_weight_g and signed_silver_g, kind by
- * kind: the generated columns’ own expressions over these weights, as
- * numeric(10,3) in and numeric(11,3) or numeric(12,3) out. Strings, because
- * that is how a numeric arrives through PostgREST, and the rounding is the
- * column’s rather than JavaScript’s: 23.3285 g is stored as 23.329.
+ * kind.
+ *
+ * Read back from the live database on 2026-12-04, by inserting one row of
+ * every kind into a temporary copy of customer_transactions and selecting the
+ * generated columns out again. Strings, because that is how a numeric arrives
+ * through PostgREST, and the rounding is the column’s rather than
+ * JavaScript’s: 23.3285 g went in and 23.329 came back.
  *
  * TWO THINGS THIS FIXTURE IS FOR.
  *

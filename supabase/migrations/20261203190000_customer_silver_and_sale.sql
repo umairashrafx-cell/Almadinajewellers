@@ -40,6 +40,13 @@
 -- form offer a box each, and a filled box files its own linked row. Four boxes
 -- on one sale -- value, polish, discount, cash -- become four rows that add up,
 -- instead of four columns that have to be added up by whoever reads them next.
+--
+-- APPLIED TO PRODUCTION ON 2026-12-04, ahead of the merge, because Vercel
+-- deploys master at once and the screens read these columns. The guard above
+-- did its job on the first attempt: three `purchase` rows from the owner's own
+-- testing the day before were still in the table, and the migration refused.
+-- He chose to delete those six test entries rather than re-file them, so it
+-- went on against an empty ledger after all. DO NOT RUN IT AGAIN.
 
 -- ---------------------------------------------------------------------------
 -- The one thing that must not happen quietly
@@ -207,7 +214,20 @@ FROM public.customers c
 LEFT JOIN public.customer_transactions t ON t.customer_id = c.id
 GROUP BY c.id, c.name, c.phone, c.auth_user_id, c.archived_at, c.created_at;
 
-/* A fresh view has fresh grants, and a view the panel cannot select from is a
- * blank screen. anon is named explicitly: this is one customer's debt. */
-REVOKE ALL ON public.customer_balances FROM PUBLIC, anon;
+/*
+ * A fresh view has fresh grants, and a view the panel cannot select from is a
+ * blank screen.
+ *
+ * `authenticated` is in the REVOKE and not only in the GRANT, which looks
+ * redundant and is not. Supabase ships ALTER DEFAULT PRIVILEGES granting ALL
+ * on new tables to anon, authenticated and service_role, so a CREATE VIEW
+ * arrives with INSERT, UPDATE and DELETE already on it and a later GRANT
+ * SELECT does not take them away. Checked on production the first time this
+ * ran: authenticated held all seven privileges until they were revoked.
+ *
+ * Nothing could have been written through them -- a view with a GROUP BY is
+ * not auto-updatable -- but a privilege nobody meant to grant is not a thing
+ * to leave sitting on the table that holds every customer's debt.
+ */
+REVOKE ALL ON public.customer_balances FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.customer_balances TO authenticated, service_role;
