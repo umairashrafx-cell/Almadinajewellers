@@ -30,9 +30,15 @@ function entry(over: Partial<LedgerEntry> & Pick<LedgerEntry, "kind" | "amount_p
     id: over.id ?? Math.random().toString(36).slice(2),
     happened_on: over.happened_on ?? "2026-11-20",
     description: over.description ?? null,
+    /*
+     * The four debit kinds, spelled out rather than read from directionOf, so
+     * these fixtures stand on their own: a test whose expected signs come from
+     * the code under test agrees with that code even when both are wrong.
+     * This list mirrors the generated column in the silver-and-sale migration.
+     */
     signed_amount_pkr:
       over.signed_amount_pkr ??
-      (over.kind === "purchase" || over.kind === "charge"
+      (["sale", "charge", "deduction", "payout"].includes(over.kind)
         ? Number(over.amount_pkr)
         : -Number(over.amount_pkr)),
     kind: over.kind,
@@ -40,7 +46,22 @@ function entry(over: Partial<LedgerEntry> & Pick<LedgerEntry, "kind" | "amount_p
     gold_category: over.gold_category ?? null,
     purity: over.purity ?? null,
     weight_g: over.weight_g ?? null,
-    signed_weight_g: over.signed_weight_g ?? null,
+    /* And the same for the two metals: in is positive, out is negative, and a
+     * weight on anything else counts for neither. */
+    signed_weight_g:
+      over.signed_weight_g ??
+      (over.kind === "gold_in"
+        ? Number(over.weight_g ?? 0)
+        : over.kind === "gold_out"
+          ? -Number(over.weight_g ?? 0)
+          : 0),
+    signed_silver_g:
+      over.signed_silver_g ??
+      (over.kind === "silver_in"
+        ? Number(over.weight_g ?? 0)
+        : over.kind === "silver_out"
+          ? -Number(over.weight_g ?? 0)
+          : 0),
   };
 }
 
@@ -48,7 +69,7 @@ const LEDGER: LedgerEntry[] = [
   entry({ kind: "payment", amount_pkr: 50000, happened_on: "2026-11-28", description: "Cash" }),
   entry({ kind: "charge", amount_pkr: 4500, happened_on: "2026-11-24", description: "Polish" }),
   entry({
-    kind: "purchase",
+    kind: "sale",
     amount_pkr: 125000,
     happened_on: "2026-11-20",
     description: "Bangles",
@@ -96,9 +117,11 @@ describe("statementShareMessage", () => {
   });
 
   it("carries the two totals", () => {
-    expect(text).toContain("Kharidari");
+    /* "Liya" and "Diya" rather than "Kharidari" and "Wasooli": a purchase is
+       now the shop buying, so the old words named the wrong side. */
+    expect(text).toContain("Liya");
     expect(text).toContain("Rs. 129,500");
-    expect(text).toContain("Wasooli");
+    expect(text).toContain("Diya");
     expect(text).toContain("Rs.  50,000");
   });
 
@@ -145,7 +168,7 @@ describe("statementShareMessage", () => {
     const clear = statementShareMessage({
       name: "Bilal Test",
       entries: [
-        entry({ kind: "purchase", amount_pkr: 9000 }),
+        entry({ kind: "sale", amount_pkr: 9000 }),
         entry({ kind: "payment", amount_pkr: 9000 }),
       ],
       at: AT,

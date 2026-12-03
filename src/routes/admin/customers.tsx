@@ -27,6 +27,8 @@ import {
   fetchCustomerLedger,
   recordEntry,
   resetCustomerPin,
+  extraBoxesFor,
+  netEffectOf,
   newPinMessage,
   setCustomerArchived,
   suggestPin,
@@ -35,22 +37,25 @@ import {
   type CustomerBalance,
 } from "@/lib/customer-admin";
 import {
-  GOLD_CATEGORIES,
-  GOLD_PURITIES,
   LEDGER_KINDS,
   LEDGER_KIND_INFO,
+  METAL_WORDS,
+  PIECE_CATEGORIES,
   PIN_LENGTH,
   directionOf,
   formatGoldWeight,
   formatLedgerPKR,
   formatTola,
-  goldStandingOf,
-  isGoldKind,
+  isMetalKind,
   isValidPin,
+  metalOf,
+  metalStandingOf,
   normaliseCustomerPhone,
+  puritiesFor,
   standingOf,
   toPaisa,
   type LedgerKind,
+  type Metal,
 } from "@/lib/customers";
 import { dayName } from "@/lib/pkt";
 import { statementFileName, statementShareMessage } from "@/lib/share";
@@ -261,8 +266,12 @@ function CustomerRow({
 }) {
   const balance = Number(customer.balance_pkr);
   const standing = standingOf(balance);
-  const goldG = Number(customer.gold_g);
-  const goldStanding = goldStandingOf(goldG);
+  /* Two metals, one treatment. The shop holds both and a list that showed only
+   * gold would hide half of what it is holding. */
+  const metals: ReadonlyArray<{ metal: Metal; grams: number }> = [
+    { metal: "gold", grams: Number(customer.gold_g) },
+    { metal: "silver", grams: Number(customer.silver_g) },
+  ];
 
   return (
     <Card className={cn("overflow-hidden", customer.archived_at ? "opacity-60" : null)}>
@@ -297,13 +306,24 @@ function CustomerRow({
                   ? "clear"
                   : "unknown"}
           </span>
-          {/* Gold only when there is some. A row of "0.000 tola" against every
-              cash customer is noise in a list the shop scans. */}
-          {goldStanding === "none" ? null : (
-            <span className="nums mt-1 block text-xs font-medium text-gold-deep">
-              {formatTola(goldG)} {goldStanding === "held" ? "held" : "overdrawn"}
-            </span>
-          )}
+          {/* A metal only when there is some. A row of "0.000 tola" against
+              every cash customer is noise in a list the shop scans. */}
+          {metals.map(({ metal, grams }) => {
+            const standing = metalStandingOf(grams, metal);
+            if (standing === "none") return null;
+            return (
+              <span
+                key={metal}
+                className={cn(
+                  "nums mt-1 block text-xs font-medium",
+                  metal === "gold" ? "text-gold-deep" : "text-warmgrey",
+                )}
+              >
+                {METAL_WORDS[metal].urdu} {formatTola(grams)}{" "}
+                {standing === "held" ? "held" : "overdrawn"}
+              </span>
+            );
+          })}
         </span>
 
         <span className="flex items-center gap-2">
@@ -371,18 +391,18 @@ function CustomerPanel({
                 </span>
                 <span className="min-w-32 flex-1 text-sm text-ink">
                   {row.description ?? "—"}
-                  {/* The three gold fields as one line, in the order the shop
+                  {/* The three piece fields as one line, in the order the shop
                       says them: what it was, how pure, how heavy. */}
-                  {goldLine(row) ? (
-                    <span className="nums block text-[11px] text-warmgrey">{goldLine(row)}</span>
+                  {pieceLine(row) ? (
+                    <span className="nums block text-[11px] text-warmgrey">{pieceLine(row)}</span>
                   ) : null}
                 </span>
                 <span
                   className={cn("nums text-sm font-medium", up ? "text-callback" : "text-settled")}
                 >
-                  {/* A gold kind carries no money, so showing "Rs. 0" against
+                  {/* A metal kind carries no money, so showing "Rs. 0" against
                       it would be a figure that means nothing. */}
-                  {isGoldKind(row.kind)
+                  {isMetalKind(row.kind)
                     ? `${up ? "−" : "+"} ${formatTola(Number(row.weight_g ?? 0))}`
                     : `${up ? "+" : "−"} ${formatLedgerPKR(Number(row.amount_pkr))}`}
                 </span>
@@ -393,7 +413,7 @@ function CustomerPanel({
                   /* Named by what the entry actually is: "the entry of Rs. 0"
                      is what a screen reader said on every gold row. */
                   aria-label={`Remove the entry of ${
-                    isGoldKind(row.kind)
+                    isMetalKind(row.kind)
                       ? formatTola(Number(row.weight_g ?? 0))
                       : formatLedgerPKR(Number(row.amount_pkr))
                   } on ${row.happened_on}`}
@@ -436,13 +456,13 @@ function CustomerPanel({
 // ---------------------------------------------------------------------------
 
 /**
- * The gold on an entry as one line, or null when there is none.
+ * The piece on an entry as one line, or null when there is none.
  *
  * Shared by the admin rows and nothing else yet; the customer screens build
  * their own because they have less room. Parts are joined only when present,
  * so a weight with no purity reads "11.664 g" and not " · 11.664 g".
  */
-function goldLine(row: {
+function pieceLine(row: {
   gold_category: string | null;
   purity: string | null;
   weight_g: number | string | null;
@@ -457,40 +477,64 @@ function goldLine(row: {
   return parts.length > 0 ? parts.join(" \u00b7 ") : null;
 }
 
+/** The three groups the dropdown is divided into, so eleven kinds read as
+ *  "money, gold, silver" rather than as a list to scroll. */
+const KIND_GROUPS = [
+  { moves: "money", label: "Paisa" },
+  { moves: "gold", label: "Sona" },
+  { moves: "silver", label: "Chandi" },
+] as const;
+
 function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () => void }) {
-  const [kind, setKind] = useState<LedgerKind>("purchase");
+  const [kind, setKind] = useState<LedgerKind>("sale");
   const [amount, setAmount] = useState("");
   const [day, setDay] = useState(todayValue);
   const [description, setDescription] = useState("");
   const [goldCategory, setGoldCategory] = useState("");
   const [purity, setPurity] = useState("");
   const [weight, setWeight] = useState("");
+  /* The extra boxes a sale or a purchase offers. Each one filled files its own
+     row -- see entryRows, which is where the kinds are decided. */
+  const [discount, setDiscount] = useState("");
+  const [cash, setCash] = useState("");
+  const [polish, setPolish] = useState("");
   const [fault, setFault] = useState<string | null>(null);
 
   /*
-   * A gold kind is about metal, not money. Its amount is zero -- the shop is
-   * holding a customer's gold, not owing rupees for it -- so the money box
-   * goes away and the weight becomes the required field. The migration
-   * explains why these two are separate totals and not one.
+   * A metal kind is about metal, not money. Its amount is zero -- the shop is
+   * holding a customer's gold or silver, not owing rupees for it -- so the
+   * money box goes away and the weight becomes the required field. The
+   * migration explains why these are separate totals and not one.
    */
-  const gold = isGoldKind(kind);
+  const metal = isMetalKind(kind);
+  const which = metalOf(kind);
+  const boxes = extraBoxesFor(kind);
+
+  const typed = () => ({
+    customerId,
+    kind,
+    amountPkr: metal ? 0 : Number(amount),
+    happenedOn: day,
+    description,
+    goldCategory,
+    purity,
+    weightG: weight.trim() === "" ? null : Number(weight),
+    extras: {
+      discountPkr: discount.trim() === "" ? null : Number(discount),
+      cashPkr: cash.trim() === "" ? null : Number(cash),
+      polishPkr: polish.trim() === "" ? null : Number(polish),
+    },
+  });
 
   const save = useMutation({
-    mutationFn: () =>
-      recordEntry({
-        customerId,
-        kind,
-        amountPkr: gold ? 0 : Number(amount),
-        happenedOn: day,
-        description,
-        goldCategory,
-        purity,
-        weightG: weight.trim() === "" ? null : Number(weight),
-      }),
+    mutationFn: () => recordEntry(typed()),
     onSuccess: () => {
       setAmount("");
       setDescription("");
       setWeight("");
+      setDiscount("");
+      setCash("");
+      setPolish("");
       setFault(null);
       onSaved();
     },
@@ -501,15 +545,23 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
   const typedWeight = Number(weight);
   const hasAmount = amount.trim() !== "" && Number.isFinite(typedAmount) && typedAmount > 0;
   const hasWeight = weight.trim() !== "" && Number.isFinite(typedWeight) && typedWeight > 0;
-  const valid = gold ? hasWeight : hasAmount;
+  const valid = metal ? hasWeight : hasAmount;
   const up = directionOf(kind) === 1;
+
+  /* What the whole form will do to the balance, from the same function that
+     files the rows. Only worth showing once an extra box is in play: on a
+     plain entry it would just repeat the amount back. */
+  const extrasFilled = [discount, cash, polish].some((box) => box.trim() !== "");
+  const net = valid && extrasFilled ? netEffectOf(typed()) : null;
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         if (!valid) {
-          setFault(gold ? "Please give a weight above zero." : "Please give an amount above zero.");
+          setFault(
+            metal ? "Please give a weight above zero." : "Please give an amount above zero.",
+          );
           return;
         }
         save.mutate();
@@ -520,14 +572,16 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
         Five fields in a row need about 1100px. Asked for them from sm up, the
         row was squeezed into 800: the "What for" box came out thirty pixels
         wide and the Record button was cut off the right edge. Two across in
-        between, and the single row only once there is genuinely room for it —
+        between, and the single row only once there is genuinely room for it --
         the shop files these on a phone behind the counter as often as not,
         where they stack.
       */}
       <div
         className={cn(
           "grid gap-4 sm:grid-cols-2 xl:items-end",
-          gold ? "xl:grid-cols-[10rem_10rem_1fr_auto]" : "xl:grid-cols-[10rem_9rem_10rem_1fr_auto]",
+          metal
+            ? "xl:grid-cols-[11rem_10rem_1fr_auto]"
+            : "xl:grid-cols-[11rem_9rem_10rem_1fr_auto]",
         )}
       >
         <div>
@@ -538,15 +592,19 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
             onChange={(e) => setKind(e.target.value as LedgerKind)}
             className="mt-1.5"
           >
-            {LEDGER_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {LEDGER_KIND_INFO[k].label} — {LEDGER_KIND_INFO[k].urdu}
-              </option>
+            {KIND_GROUPS.map((group) => (
+              <optgroup key={group.moves} label={group.label}>
+                {LEDGER_KINDS.filter((k) => LEDGER_KIND_INFO[k].moves === group.moves).map((k) => (
+                  <option key={k} value={k}>
+                    {LEDGER_KIND_INFO[k].label} — {LEDGER_KIND_INFO[k].urdu}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </Select>
         </div>
 
-        {gold ? null : (
+        {metal ? null : (
           <div>
             <Label htmlFor={`amount-${customerId}`}>Amount (Rs)</Label>
             <Input
@@ -560,7 +618,8 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
               className="mt-1.5"
             />
             {/* Which way it will move the balance, before it is saved. The one
-                thing somebody filing an entry in a hurry can get backwards. */}
+                thing somebody filing an entry in a hurry can get backwards --
+                and `purchase` now means the shop buying, so it is a credit. */}
             <p className={cn("mt-1 text-xs font-medium", up ? "text-callback" : "text-settled")}>
               {up ? "Adds to what they owe" : "Reduces what they owe"}
             </p>
@@ -598,14 +657,68 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
       </div>
 
       {/*
-        The gold, on its own row and quieter than the money above it, because
+        The extra boxes, on a sale and on a purchase only. Each one that carries
+        money files a row of its own, which is why the hint under it names the
+        kind it will be filed as: four boxes on one sale become four rows that
+        add up on their own, and the person at the counter can see that is what
+        is about to happen.
+      */}
+      {boxes ? (
+        <div className="grid gap-4 rounded-lg border border-gold/20 bg-muted/40 p-4 sm:grid-cols-3">
+          {(
+            [
+              { box: boxes.polish, value: polish, set: setPolish, id: "polish" },
+              { box: boxes.discount, value: discount, set: setDiscount, id: "off" },
+              { box: boxes.cash, value: cash, set: setCash, id: "cash" },
+            ] as const
+          ).map(({ box, value, set, id }) =>
+            box ? (
+              <div key={id}>
+                <Label htmlFor={`${id}-${customerId}`}>
+                  {box.label} <span className="font-normal text-warmgrey">· optional</span>
+                </Label>
+                <Input
+                  id={`${id}-${customerId}`}
+                  type="number"
+                  inputMode="decimal"
+                  min="0.01"
+                  step="0.01"
+                  value={value}
+                  onChange={(e) => set(e.target.value)}
+                  className="nums mt-1.5"
+                />
+                <p className="mt-1 text-xs font-medium text-warmgrey">
+                  {value.trim() === ""
+                    ? "\u00a0"
+                    : `Files a ${LEDGER_KIND_INFO[box.files].label} row`}
+                </p>
+              </div>
+            ) : null,
+          )}
+
+          {net === null ? null : (
+            <p
+              className={cn(
+                "nums text-sm font-medium sm:col-span-3",
+                net > 0 ? "text-callback" : "text-settled",
+              )}
+            >
+              {net > 0 ? "They will owe " : "Their credit will rise by "}
+              {formatLedgerPKR(net)} {net > 0 ? "more" : null}
+            </p>
+          )}
+        </div>
+      ) : null}
+
+      {/*
+        The piece, on its own row and quieter than the money above it, because
         most entries at this counter are cash and should stay one line to file.
-        On a gold kind it stops being optional: the weight is the entry.
+        On a metal kind it stops being optional: the weight is the entry.
       */}
       <div className="grid gap-4 rounded-lg border border-gold/20 bg-champagne/15 p-4 sm:grid-cols-3">
         <div>
           <Label htmlFor={`cat-${customerId}`}>
-            Category {gold ? null : <span className="font-normal text-warmgrey">· optional</span>}
+            Category {metal ? null : <span className="font-normal text-warmgrey">· optional</span>}
           </Label>
           <Select
             id={`cat-${customerId}`}
@@ -614,7 +727,7 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
             className="mt-1.5"
           >
             <option value="">—</option>
-            {GOLD_CATEGORIES.map((c) => (
+            {PIECE_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
@@ -624,6 +737,8 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
 
         <div>
           <Label htmlFor={`purity-${customerId}`}>Purity</Label>
+          {/* Karat for gold, fineness for silver: 925 is not a karat and "22K
+              chandi" is not a thing anybody at this counter would say. */}
           <Select
             id={`purity-${customerId}`}
             value={purity}
@@ -631,7 +746,7 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
             className="mt-1.5"
           >
             <option value="">—</option>
-            {GOLD_PURITIES.map((k) => (
+            {puritiesFor(kind).map((k) => (
               <option key={k} value={k}>
                 {k}
               </option>
@@ -658,8 +773,8 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
           <p className="nums mt-1 text-xs font-medium text-warmgrey">
             {hasWeight
               ? formatTola(typedWeight)
-              : gold
-                ? "A weight is needed for this kind."
+              : metal
+                ? `A weight is needed for ${which === "silver" ? "chandi" : "sona"}.`
                 : "\u00a0"}
           </p>
         </div>
