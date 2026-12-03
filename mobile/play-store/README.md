@@ -117,6 +117,25 @@ Weighed Honestly, Made Beautifully.
 
 ## What's new (500 characters max)
 
+For version 2.7 (versionCode 14):
+
+```
+You can now see your account in the app. Sign in with the mobile number the
+shop has for you and the six-digit PIN given to you at the counter, and Mera
+hisaab shows what you owe or have in credit, with every purchase and payment
+listed and dated. Send the statement to yourself, or on WhatsApp, in one tap.
+Ask at the shop for your PIN.
+```
+
+Urdu (for the Urdu listing):
+
+```
+اب آپ اپنا حساب ایپ میں دیکھ سکتے ہیں۔ دکان کے پاس موجود اپنے موبائل نمبر اور
+کاؤنٹر سے ملنے والے چھ ہندسوں کے پِن سے سائن اِن کریں، اور ”میرا حساب“ میں دیکھیں
+کہ کتنا باقی ہے یا کتنا جمع ہے، ہر خریداری اور ہر وصولی تاریخ کے ساتھ۔ گوشوارہ ایک
+ہی بار دبانے پر خود کو بھیجیں یا واٹس ایپ پر شیئر کریں۔ اپنا پِن دکان سے لے لیں۔
+```
+
 For version 2.6 (versionCode 13):
 
 ```
@@ -285,9 +304,9 @@ it is what Play's link verification reads.
 1. Website PR merged and live. The app reads the live site, so anything the
    release depends on has to be there first.
 2. Read the live **versionCode** off the Play Console and raise the one in
-   `mobile/android/app/build.gradle` above it. Release 6 (2.1.1) went live
-   on 16 November 2026 and release 7 (2.2) was built on 18 November, so the
-   repository is set to **8 (2.3)**. _App bundle explorer_ lists every code
+   `mobile/android/app/build.gradle` above it. Release 13 (2.6) was built on
+   26 November 2026, so the repository is set to **14 (2.7)**. _App bundle
+   explorer_ lists every code
    uploaded, test tracks included, and is the quickest place to check.
 3. `cd mobile && bun run release`, with `android/keystore.properties` pointing
    at the upload keystore (see [`../README.md`](../README.md)). That script
