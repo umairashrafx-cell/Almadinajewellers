@@ -353,3 +353,133 @@ body,
     0 0 0 1px oklch(1 0 0 / 0.06),
     0 4px 10px oklch(0 0 0 / 0.3);
 }
+
+/*
+ * A thumb, answered.
+ *
+ * Every tappable surface in this app was written with a `hover:` state and
+ * nothing else, which is the one state a phone does not have. On Android a
+ * hover rule either never fires or — worse — fires on tap and then sticks,
+ * so a tile somebody opened and came back from is left wearing a highlight
+ * that says it is still under the finger.
+ *
+ * So: one class, on anything a finger lands on. It shrinks by three per cent
+ * for as long as the finger is down and springs back when it lifts, which is
+ * the whole of the feedback and costs one composited transform — nothing
+ * repaints, nothing reflows, and a cheap phone can do it at sixty frames
+ * without being asked to think.
+ *
+ * `touch-action: manipulation` is part of the same thought rather than a
+ * stowaway: without it the WebView holds every tap for 300ms to see whether a
+ * second one is coming, and an app that answers a third of a second late
+ * feels slow for a reason nobody can name.
+ */
+@utility tap {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 130ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    border-color 130ms ease,
+    background-color 130ms ease;
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/*
+ * The same answer for something too large to shrink.
+ *
+ * A tile in a grid can take three per cent off itself and still look like a
+ * tile. A full-width card, or a row the width of the screen, cannot: at that
+ * size the scale reads as the page flinching rather than as the card being
+ * pressed, and the gap it opens along the edge is visible. These dip instead.
+ */
+@utility tap-flat {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 130ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    border-color 130ms ease,
+    background-color 130ms ease;
+
+  &:active {
+    transform: scale(0.99) translateY(1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tap:active,
+  .tap-flat:active {
+    transform: none;
+  }
+}
+
+/*
+ * A screen, arriving.
+ *
+ * The app has no router and no page transition: a tab tap swaps one subtree
+ * for another between two frames, and on a phone that reads as a flicker
+ * rather than as a journey — there is no moment in which anything says which
+ * of the two screens is the new one.
+ *
+ * Six pixels and 190ms. Short enough that nobody taps twice waiting for it,
+ * far enough that the eye catches the direction, and opacity plus transform
+ * only, so there is nothing here for a cheap phone to lay out again. It runs
+ * on arrival and never on departure, because the departing screen has already
+ * been unmounted by the time React paints — animating out would mean keeping
+ * both screens alive, which is a router's problem and not worth buying one.
+ */
+@utility screen-in {
+  animation: screen-in 190ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-in {
+    animation: none;
+  }
+}
+
+/*
+ * The two bars that are always there.
+ *
+ * The header and the tab bar are the only things on screen that do not belong
+ * to the screen, and until now they said so with a hairline each and nothing
+ * else — which on a page of lifted white cards made them read as two more
+ * cards that had lost their shadow. Lifting them is what separates chrome
+ * from content: the content scrolls under the bar rather than up to it.
+ *
+ * Each throws its shadow the way it sits, the header downwards onto the page
+ * and the tab bar upwards off it, both in the brand's green rather than in
+ * black for the reason card-lift gives.
+ */
+@utility chrome-top {
+  box-shadow: 0 2px 10px oklch(0.16 0.035 160 / 0.05);
+}
+
+@utility chrome-bottom {
+  box-shadow: 0 -2px 14px oklch(0.16 0.035 160 / 0.07);
+}
+
+.dark .chrome-top {
+  box-shadow:
+    0 1px 0 oklch(1 0 0 / 0.05),
+    0 2px 10px oklch(0 0 0 / 0.3);
+}
+
+.dark .chrome-bottom {
+  box-shadow:
+    0 -1px 0 oklch(1 0 0 / 0.05),
+    0 -2px 14px oklch(0 0 0 / 0.35);
+}

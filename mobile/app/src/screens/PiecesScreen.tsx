@@ -226,10 +226,10 @@ function Chip({
         // h-11, not py-1.5: a 28px-tall chip in a row that scrolls sideways is
         // the easiest thing in the app to miss with a thumb, and missing it
         // scrolls the row instead of choosing the category.
-        "inline-flex h-11 shrink-0 items-center rounded-full border px-5 text-[11px] font-semibold tracking-widest whitespace-nowrap uppercase transition-colors",
+        "tap inline-flex h-11 shrink-0 items-center rounded-full border px-5 text-[11px] font-semibold tracking-widest whitespace-nowrap uppercase",
         active
           ? "card-lift-sm border-primary bg-primary text-ivory"
-          : "border-gold/25 bg-white text-warmgrey hover:border-gold/60",
+          : "border-gold/25 bg-white text-warmgrey hover:border-gold/60 active:border-gold/60 active:bg-champagne/30",
       )}
     >
       {children}
@@ -245,7 +245,7 @@ function Tile({ piece, onOpen }: { piece: Product; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        className="card-lift flex h-full w-full flex-col overflow-hidden rounded-xl border border-gold/15 bg-white text-left transition-colors hover:border-gold/40"
+        className="tap card-lift flex h-full w-full flex-col overflow-hidden rounded-xl border border-gold/15 bg-white text-left hover:border-gold/40 active:border-gold/40"
       >
         <span className="relative block aspect-square w-full overflow-hidden bg-champagne/30">
           <img

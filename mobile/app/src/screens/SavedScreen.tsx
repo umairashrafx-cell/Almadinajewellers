@@ -39,13 +39,7 @@ export function SavedScreen({ showPieces }: { showPieces: () => void }) {
     return skus.length === 0 ? [] : await fetchProductsBySkus(skus);
   });
 
-  if (saved.loading && !saved.data) {
-    return (
-      <div className="grid min-h-[60vh] place-items-center px-6">
-        <p className="text-sm tracking-widest text-warmgrey uppercase">Fetching your pieces…</p>
-      </div>
-    );
-  }
+  if (saved.loading && !saved.data) return <Waiting />;
 
   const fetched = saved.data ?? [];
 
@@ -95,6 +89,48 @@ export function SavedScreen({ showPieces }: { showPieces: () => void }) {
 }
 
 /**
+ * The list's own shape, drawn empty, while the pieces are fetched.
+ *
+ * It was a line of grey capitals in the middle of an otherwise blank screen,
+ * which is the one thing the rate board and the catalogue both stopped doing
+ * — their own comments say why, and the reasoning is no different here. These
+ * photographs come from the shop's storage over whatever signal a bazaar has,
+ * so this screen is visibly empty for a second or two on a regular basis, and
+ * for that second "Fetching your pieces…" and "this app is broken" look
+ * exactly alike.
+ *
+ * Three rows at the size of a real row, so the heading does not jump when the
+ * pieces land. `animate-pulse` only; Tailwind's own reduced-motion handling
+ * covers anyone who has asked for less, and nothing here moves but opacity.
+ */
+function Waiting() {
+  return (
+    <div className="px-4 pt-6 pb-10" aria-busy="true" aria-live="polite">
+      <p className="sr-only">Fetching your pieces</p>
+
+      <h1 className="font-display text-2xl font-light tracking-wide text-primary">Saved pieces</h1>
+      <div className="hairline mt-5 max-w-24" />
+
+      <ul className="mt-7 grid animate-pulse gap-4">
+        {[0, 1, 2].map((row) => (
+          <li
+            key={row}
+            className="card-lift flex items-center gap-4 rounded-xl border border-gold/15 bg-white p-3"
+          >
+            <span className="h-20 w-20 shrink-0 rounded-lg bg-champagne/40" />
+            <span className="flex-1">
+              <span className="block h-4 w-4/5 rounded bg-champagne/60" />
+              <span className="mt-2 block h-2.5 w-1/3 rounded bg-champagne/45" />
+              <span className="mt-3 block h-3.5 w-2/5 rounded bg-champagne/60" />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
  * Nothing kept yet, and somewhere to go about it.
  *
  * The one offer used to be the shop, which is the website: a tap that needs a
@@ -138,7 +174,7 @@ function Piece({ piece, onRemove }: { piece: Product; onRemove: () => void }) {
       <button
         type="button"
         onClick={() => openShop(`/products/${piece.slug}`)}
-        className="card-lift flex w-full items-center gap-4 rounded-xl border border-gold/15 bg-white p-3 pr-16 text-left transition-colors hover:border-gold/45"
+        className="tap-flat card-lift flex w-full items-center gap-4 rounded-xl border border-gold/15 bg-white p-3 pr-16 text-left hover:border-gold/45 active:border-gold/45 active:bg-champagne/15"
       >
         {/*
           The photograph comes from the shop's storage, so with no connection
@@ -182,7 +218,7 @@ function Piece({ piece, onRemove }: { piece: Product; onRemove: () => void }) {
         type="button"
         onClick={onRemove}
         aria-label={`Remove ${piece.name} from saved pieces`}
-        className="card-lift-sm absolute top-1/2 right-3 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-gold/25 bg-white transition-colors hover:border-gold/60"
+        className="tap card-lift-sm absolute top-1/2 right-3 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-gold/25 bg-white hover:border-gold/60 active:border-gold/60 active:bg-champagne/40"
       >
         <Heart className="h-5 w-5 fill-rose text-rose" strokeWidth={1.4} aria-hidden />
       </button>

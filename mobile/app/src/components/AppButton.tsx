@@ -26,13 +26,22 @@ import { cn } from "@/lib/utils";
  */
 type Variant = "primary" | "gold" | "quiet";
 
+/*
+ * `tap-flat` rather than the `active:translate-y-px` that was here.
+ *
+ * A single pixel of travel is a desktop button acknowledging a mouse. These
+ * are full-width bars under a thumb that covers a third of them, and the one
+ * pixel was invisible under the finger that caused it — the only thing that
+ * reads at that size is the whole bar giving slightly. See index.css.
+ */
 const base =
-  "inline-flex w-full items-center justify-center gap-2.5 rounded-full px-6 py-3.5 text-sm font-semibold tracking-wide transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-55 active:translate-y-px";
+  "tap-flat inline-flex w-full items-center justify-center gap-2.5 rounded-full px-6 py-3.5 text-sm font-semibold tracking-wide focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-55";
 
 const variants: Record<Variant, string> = {
-  primary: "card-lift-sm bg-primary text-ivory hover:bg-primary-deep",
-  gold: "card-lift-sm bg-gold text-primary hover:bg-gold-light",
-  quiet: "border border-gold/30 bg-white text-ink hover:border-gold/60 hover:bg-champagne/30",
+  primary: "card-lift-sm bg-primary text-ivory hover:bg-primary-deep active:bg-primary-deep",
+  gold: "card-lift-sm bg-gold text-primary hover:bg-gold-light active:bg-gold-light",
+  quiet:
+    "border border-gold/30 bg-white text-ink hover:border-gold/60 hover:bg-champagne/30 active:border-gold/60 active:bg-champagne/40",
 };
 
 type Shared = { variant?: Variant; children: ReactNode; className?: string };
