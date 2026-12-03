@@ -14,11 +14,14 @@ import {
 } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
   createCustomer,
+  customerWhatsAppLink,
+  newPinMessage,
   deleteEntry,
   fetchCustomerBalances,
   fetchCustomerLedger,
@@ -26,6 +29,7 @@ import {
   resetCustomerPin,
   setCustomerArchived,
   suggestPin,
+  welcomeMessage,
   type CustomerBalance,
 } from "@/lib/customer-admin";
 import {
@@ -519,6 +523,37 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
 // Sign-ins
 // ---------------------------------------------------------------------------
 
+/**
+ * Sending the sign-in to the customer's own WhatsApp.
+ *
+ * It opens the shop's WhatsApp with the message written and the customer
+ * addressed; the person at the counter presses send. Nothing goes out on its
+ * own -- see customerWhatsAppLink for why an automatic sender is not something
+ * this shop has, and docs/whatsapp-sender.md for what one would cost.
+ *
+ * Deliberately beside the spoken handover rather than instead of it. The
+ * customer is standing there, and a message they read later is a second copy,
+ * not the only one.
+ */
+function SendOnWhatsApp({
+  phone,
+  message,
+  label,
+}: {
+  phone: string;
+  message: string;
+  label: string;
+}) {
+  return (
+    <Button variant="outline" asChild>
+      <a href={customerWhatsAppLink(phone, message)} target="_blank" rel="noopener noreferrer">
+        <WhatsAppIcon className="h-4 w-4" />
+        {label}
+      </a>
+    </Button>
+  );
+}
+
 function NewCustomerForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -560,7 +595,12 @@ function NewCustomerForm({ onDone }: { onDone: () => void }) {
             </dd>
           </div>
         </dl>
-        <div className="mt-5 flex gap-3">
+        <div className="mt-5 flex flex-wrap gap-3">
+          <SendOnWhatsApp
+            phone={done.phone}
+            message={welcomeMessage(done)}
+            label="WhatsApp par bhejein"
+          />
           <Button variant="outline" onClick={() => setDone(null)}>
             Add another
           </Button>
@@ -656,10 +696,17 @@ function PinReset({ customer }: { customer: CustomerBalance }) {
 
   if (reset.isSuccess && pin) {
     return (
-      <Banner tone="ok">
-        New PIN for {customer.name}: <span className="nums tracking-[0.3em]">{pin}</span> — give it
-        to them now, it is not shown again.
-      </Banner>
+      <div className="space-y-3">
+        <Banner tone="ok">
+          New PIN for {customer.name}: <span className="nums tracking-[0.3em]">{pin}</span> — give
+          it to them now, it is not shown again.
+        </Banner>
+        <SendOnWhatsApp
+          phone={customer.phone}
+          message={newPinMessage({ name: customer.name, phone: customer.phone, pin })}
+          label="WhatsApp par bhejein"
+        />
+      </div>
     );
   }
 
