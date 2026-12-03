@@ -487,19 +487,30 @@ function SpecTable({ product }: { product: ProductDetail }) {
   if (product.sizes.length > 0) rows.push(["Available sizes", product.sizes.join(" · ")]);
 
   return (
-    <table className="mt-8 w-full border-t border-gold/30 text-left text-sm">
-      <caption className="sr-only">Specification</caption>
-      <tbody>
-        {rows.map(([label, value]) => (
-          <tr key={label} className="border-b border-gold/15">
-            <th scope="row" className="w-40 py-3 pr-4 font-medium text-warmgrey">
-              {label}
-            </th>
-            <td className="nums py-3 text-ink">{value}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    /*
+      The specification, in a panel rather than as loose rows on the page.
+
+      These are the figures the whole shop is argued on — the gross weight, the
+      metal weight, what the rate is actually charged on — and they were set as
+      plain text running into the white, indistinguishable from the paragraphs
+      above and below. Given the same gold edge as the rate board, they read as
+      the certificate they are. The table itself is unchanged.
+    */
+    <div className="mt-8 border border-gold/30 bg-white/70 px-5 shadow-[var(--shadow-soft)] sm:px-6">
+      <table className="w-full text-left text-sm">
+        <caption className="sr-only">Specification</caption>
+        <tbody>
+          {rows.map(([label, value]) => (
+            <tr key={label} className="border-b border-gold/15 last:border-0">
+              <th scope="row" className="w-40 py-3.5 pr-4 font-medium text-warmgrey">
+                {label}
+              </th>
+              <td className="nums py-3.5 text-ink">{value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

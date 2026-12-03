@@ -42,6 +42,15 @@ export function Testimonials() {
         >
           In Their Words
         </h2>
+        {/*
+          The ornament, as under every other section heading. On champagne it
+          is drawn in the deep gold rather than the metal: bright gold on this
+          ground is the one place the palette falls under AA, and a hairline
+          nobody can see is not decoration.
+        */}
+        <div aria-hidden="true" className="ornament mt-3.5 text-gold-deep">
+          <span className="block h-[5px] w-[5px] rotate-45 bg-current" />
+        </div>
 
         <div
           className={cn(

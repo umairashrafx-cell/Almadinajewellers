@@ -34,9 +34,22 @@ export function CategoryTiles({ initial }: { initial?: Category[] | undefined })
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow="The House" title="Shop by Category" />
 
-        <div className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6">
+        {/*
+          Wrapped rather than a grid, so an odd count centres.
+
+          There are seven live categories and the grid was three wide, which
+          left the seventh alone against the left margin looking like something
+          had failed to load. A wrapped row with the last line centred holds
+          for any number the shop adds, which is the point: the layout should
+          not need revisiting the next time a category is created in the admin.
+        */}
+        <div className="mt-14 flex flex-wrap justify-center gap-4 lg:gap-6">
           {tiles.map((cat, i) => (
-            <Reveal key={cat.slug} delay={(i % 3) * 80}>
+            <Reveal
+              key={cat.slug}
+              delay={(i % 3) * 80}
+              className="basis-[calc(50%-0.5rem)] md:basis-[calc(33.333%-0.667rem)] lg:basis-[calc(33.333%-1rem)]"
+            >
               <Link
                 to="/collections/$slug"
                 params={{ slug: cat.slug }}
@@ -56,11 +69,17 @@ export function CategoryTiles({ initial }: { initial?: Category[] | undefined })
                   className="absolute inset-0"
                   style={{
                     background:
-                      "linear-gradient(to top, oklch(0.16 0.035 160 / 0.8) 0%, transparent 55%)",
+                      "linear-gradient(to top, oklch(0.16 0.035 160 / 0.85) 0%, oklch(0.16 0.035 160 / 0.25) 45%, transparent 70%)",
                   }}
                 />
+                {/*
+                  A gold line set in from the edge, the way a tray is lined.
+                  It is drawn at all times so the tile has an edge to it, and
+                  brightens as the picture is pointed at.
+                */}
+                <span className="pointer-events-none absolute inset-3 border border-gold/0 transition-colors duration-500 group-hover:border-gold/45 sm:inset-4" />
                 <span className="absolute inset-x-0 bottom-0 p-5 text-center">
-                  <span className="block font-display text-xl tracking-wide text-ivory sm:text-2xl">
+                  <span className="block font-display text-xl tracking-wide text-ivory drop-shadow-[0_1px_8px_oklch(0.16_0.035_160/0.7)] sm:text-2xl">
                     {cat.name}
                   </span>
                   <span className="mx-auto mt-3 block h-px w-8 bg-gold transition-all duration-500 group-hover:w-16" />

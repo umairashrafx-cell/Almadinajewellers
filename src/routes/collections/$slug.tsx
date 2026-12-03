@@ -345,14 +345,20 @@ function CollectionPage() {
 
             <div className="min-w-0 flex-1">
               {/* Toolbar */}
-              <div className="flex items-center justify-between gap-4 border-b border-gold/30 pb-4">
-                <p className="nums text-xs text-warmgrey">
+              {/*
+                Wrapped, and the count kept on one line. At 375px "6 pieces"
+                was breaking across two lines to make room for the two
+                controls beside it, so the toolbar on the commonest phone
+                opened with a broken sentence.
+              */}
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-gold/30 pb-4">
+                <p className="nums whitespace-nowrap text-xs text-warmgrey">
                   {isPending
                     ? "Loading…"
                     : `${results.length} ${results.length === 1 ? "piece" : "pieces"}`}
                 </p>
 
-                <div className="flex items-center gap-3">
+                <div className="ml-auto flex items-center gap-3">
                   {/* Mobile filter trigger */}
                   <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
                     <DrawerTrigger asChild>
@@ -394,7 +400,7 @@ function CollectionPage() {
                     <select
                       value={sort}
                       onChange={(e) => setSort(e.target.value as SortKey)}
-                      className="min-h-11 border border-gold/50 bg-transparent px-3 py-2 text-[11px] font-medium uppercase tracking-widest text-ink focus-visible:outline-none"
+                      className="select-field min-h-11 border border-gold/50 bg-transparent px-3 py-2 text-[11px] font-medium uppercase tracking-widest text-ink transition-colors hover:border-gold hover:bg-champagne/40"
                     >
                       {SORT_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>
