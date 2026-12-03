@@ -2,8 +2,13 @@ import type { ProductDetail } from "@/lib/catalogue";
 import {
   LEDGER_KIND_INFO,
   balanceOf,
-  directionOf,
+  entrySign,
   formatLedgerPKR,
+  formatTola,
+  goldBalanceOf,
+  goldStandingOf,
+  gramsToTola,
+  isGoldKind,
   ledgerTotals,
   standingOf,
   type LedgerEntry,
@@ -153,6 +158,28 @@ export function rateShareMessage(snapshot: RateSnapshot): string {
 export const STATEMENT_ENTRIES = 15;
 
 /**
+ * What a saved statement is called.
+ *
+ * It wants to read well in a downloads folder months later, so it carries the
+ * shop, the customer and the day - and not the mobile number, for the same
+ * reason the statement itself does not. A name written in Urdu script slugs
+ * away to nothing, which is why the name is optional in the middle rather
+ * than load-bearing.
+ */
+export function statementFileName(
+  name: string,
+  at: Date,
+  extension: "jpg" | "pdf" = "jpg",
+): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return `al-madina-hisaab${slug ? `-${slug}` : ""}-${pktDay(at)}.${extension}`;
+}
+
+/**
  * A customer's own statement, for forwarding.
  *
  * Built from the same functions the screens use - balanceOf, ledgerTotals,
@@ -180,6 +207,8 @@ export function statementShareMessage({
   const balance = balanceOf(entries);
   const standing = standingOf(balance);
   const totals = ledgerTotals(entries);
+  const goldG = goldBalanceOf(entries);
+  const goldStanding = goldStandingOf(goldG);
 
   const lines: string[] = [
     `*${SITE.name}*`,
@@ -200,6 +229,23 @@ export function statementShareMessage({
           ? "Hisaab barabar"
           : "Hisaab nahi parha ja saka \u2014 dukaan se raabta karein",
   ];
+
+  /*
+   * Gold is a second thing owed, in tolas, not a conversion of the rupee
+   * balance above - so it gets a line of its own, and only when there is some.
+   * A customer who has never left gold at the shop should not read about it.
+   */
+  if (goldStanding !== "none") {
+    lines.push(
+      "",
+      `Sona: *${formatTola(goldG)}*`,
+      goldStanding === "held"
+        ? "Dukaan ke paas"
+        : goldStanding === "over"
+          ? "Zyada nikla"
+          : "Sona nahi parha ja saka \u2014 dukaan se raabta karein",
+    );
+  }
 
   if (entries.length === 0) {
     lines.push("", "Abhi koi entry nahi.", "", SITE.whatsappDisplay);
@@ -236,7 +282,20 @@ export function statementShareMessage({
    */
   const days = shown.map((entry) => dayName(entry.happened_on).split(" ").slice(1).join(" "));
   const dayWidth = Math.max(...days.map((day) => day.length)) + 2;
-  const digits = alignRight(shown.map((entry) => figure(Number(entry.amount_pkr))));
+  /*
+   * One column, two units. A gold entry carries no money - the database holds
+   * zero rupees on it - so a "0" there would be worse than useless; its figure
+   * is the weight, marked with a "t" and named in the footnote under the
+   * block. Both units are right-aligned together so the column has one edge.
+   */
+  const anyGold = shown.some((entry) => isGoldKind(entry.kind));
+  const digits = alignRight(
+    shown.map((entry) =>
+      isGoldKind(entry.kind)
+        ? `${gramsToTola(Math.abs(Number(entry.weight_g ?? 0))).toFixed(3)}t`
+        : figure(Number(entry.amount_pkr)),
+    ),
+  );
 
   lines.push(
     "",
@@ -248,13 +307,14 @@ export function statementShareMessage({
       /*
        * The sign is the direction the database generates, not a guess from the
        * amount: a payment is a minus because `payment` subtracts, which is the
-       * same rule the balance above was worked out by.
+       * same rule the balance above was worked out by - and on a gold row it
+       * is read from the metal's side instead. entrySign knows both.
        */
-      const sign = directionOf(entry.kind) === 1 ? "+" : "-";
+      const sign = entrySign(entry);
       return `${pad(days[i] ?? "", dayWidth)}${pad(short, 16)}${sign} ${digits[i]}`;
     }),
     "```",
-    "PKR",
+    anyGold ? "PKR \u00b7 t = tola" : "PKR",
   );
 
   const rest = entries.length - shown.length;

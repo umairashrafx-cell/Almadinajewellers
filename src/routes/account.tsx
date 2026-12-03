@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ShareCardButton } from "@/components/ui/ShareCardButton";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
 import { useCustomerSession } from "@/hooks/use-customer-session";
@@ -20,7 +21,12 @@ import {
   changePin,
   directionOf,
   fetchMyLedger,
+  formatGoldWeight,
   formatLedgerPKR,
+  formatTola,
+  goldBalanceOf,
+  goldStandingOf,
+  isGoldKind,
   isValidPin,
   ledgerTotals,
   balanceOf,
@@ -29,7 +35,8 @@ import {
   standingOf,
   type CustomerRecord,
 } from "@/lib/customers";
-import { shareOnWhatsApp, statementShareMessage } from "@/lib/share";
+import { shareOnWhatsApp, statementFileName, statementShareMessage } from "@/lib/share";
+import { renderStatementCard, renderStatementPdf } from "@/lib/share-card";
 import { dayName } from "@/lib/pkt";
 import { SITE, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -209,6 +216,21 @@ function NoLedger({ message }: { message: string | null }) {
 // The book
 // ---------------------------------------------------------------------------
 
+/** The gold on an entry, short enough for the second line of a row. */
+function goldOf(entry: {
+  gold_category: string | null;
+  purity: string | null;
+  weight_g: number | string | null;
+}): string | null {
+  const weight = entry.weight_g === null ? null : Number(entry.weight_g);
+  const parts = [
+    entry.gold_category,
+    entry.purity,
+    weight !== null && Number.isFinite(weight) && weight > 0 ? formatTola(weight) : null,
+  ].filter((part): part is string => Boolean(part));
+  return parts.length > 0 ? parts.join(" \u00b7 ") : null;
+}
+
 function Ledger({ customer }: { customer: CustomerRecord }) {
   const { data, isPending, error } = useQuery({
     queryKey: ["account", "ledger", customer.id],
@@ -219,6 +241,8 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
   const balance = balanceOf(entries);
   const standing = standingOf(balance);
   const totals = ledgerTotals(entries);
+  const goldG = goldBalanceOf(entries);
+  const goldStanding = goldStandingOf(goldG);
 
   return (
     <div>
@@ -267,6 +291,23 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                     : "Hisaab nahi parha ja saka — dukaan se raabta karein"}
           </p>
 
+          {/*
+            The gold the shop is holding, which is a second thing owed and not
+            a conversion of the first. Shown only when there is some: a line
+            reading "0.000 tola" on every cash customer's page is noise, and
+            on a page this short noise is most of it.
+          */}
+          {!isPending && goldStanding !== "none" ? (
+            <div className="mt-5 rounded-xl border border-gold/30 bg-champagne/25 px-4 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
+                {goldStanding === "held" ? "Sona dukaan ke paas" : "Sona zyada nikla"}
+              </p>
+              <p className="nums mt-1 font-display text-2xl font-light text-gold-deep">
+                {formatGoldWeight(goldG)}
+              </p>
+            </div>
+          ) : null}
+
           {!isPending && entries.length > 0 ? (
             <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-gold/20 pt-5">
               <div>
@@ -297,7 +338,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
         the accounts. Only offered once there is something to send.
       */}
       {!isPending && entries.length > 0 ? (
-        <div className="mt-4">
+        <div className="mt-4 space-y-3">
           <Button variant="outline" asChild>
             <a
               href={shareOnWhatsApp(statementShareMessage({ name: customer.name, entries }))}
@@ -308,6 +349,41 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
               Statement bhejein
             </a>
           </Button>
+          {/*
+            The same statement as a picture and as a document, for the customer
+            who wants to keep it or show it somewhere a chat message will not
+            do. Both are drawn from the entries on this page.
+
+            On their own line, sharing the width: all three side by side needs
+            more than a 375px phone has, and three buttons that wrap look like
+            a mistake where two deliberate halves do not. The arbitrary variant
+            reaches the span ShareCardButton wraps itself in.
+          */}
+          <div className="flex gap-3 [&>span]:flex-1">
+            <ShareCardButton
+              render={() => renderStatementCard({ name: customer.name, entries })}
+              title={`Hisaab \u2014 ${customer.name}`}
+              /* The caption carries no figures: they are all in the picture. */
+              text={SITE.name}
+              /* Only the day goes into the name, so building it as the page
+                 renders and stamping the statement itself when the button is
+                 pressed cannot disagree - except across midnight. */
+              filename={statementFileName(customer.name, new Date(), "jpg")}
+              className="w-full border border-gold/60 bg-transparent px-4 text-ink hover:bg-champagne/50"
+            >
+              JPG
+            </ShareCardButton>
+            <ShareCardButton
+              render={() => renderStatementPdf({ name: customer.name, entries })}
+              title={`Hisaab \u2014 ${customer.name}`}
+              text={SITE.name}
+              filename={statementFileName(customer.name, new Date(), "pdf")}
+              noun="file"
+              className="w-full border border-gold/60 bg-transparent px-4 text-ink hover:bg-champagne/50"
+            >
+              PDF
+            </ShareCardButton>
+          </div>
         </div>
       ) : null}
 
@@ -348,9 +424,11 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                   <span className="block truncate text-sm font-medium text-ink">
                     {entry.description ?? LEDGER_KIND_INFO[entry.kind].urdu}
                   </span>
-                  {entry.description ? (
-                    <span className="block text-[11px] uppercase tracking-wider text-warmgrey">
-                      {LEDGER_KIND_INFO[entry.kind].urdu}
+                  {entry.description || goldOf(entry) ? (
+                    <span className="block truncate text-[11px] uppercase tracking-wider text-warmgrey">
+                      {[entry.description ? LEDGER_KIND_INFO[entry.kind].urdu : null, goldOf(entry)]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   ) : null}
                 </span>
@@ -360,7 +438,11 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                     up ? "text-primary" : "text-settled",
                   )}
                 >
-                  {up ? "+" : "−"} {formatLedgerPKR(Number(entry.amount_pkr))}
+                  {/* A gold kind moved metal and no money; printing "Rs. 0"
+                      against it would be a figure that means nothing. */}
+                  {isGoldKind(entry.kind)
+                    ? `${up ? "−" : "+"} ${formatTola(Number(entry.weight_g ?? 0))}`
+                    : `${up ? "+" : "−"} ${formatLedgerPKR(Number(entry.amount_pkr))}`}
                 </span>
               </li>
             );

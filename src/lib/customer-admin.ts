@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SITE } from "@/lib/site";
 import {
   PIN_LENGTH,
+  isGoldKind,
   isValidPin,
   normaliseCustomerPhone,
   type LedgerEntry,
@@ -46,6 +47,7 @@ export type CustomerBalance = {
   archived_at: string | null;
   created_at: string;
   balance_pkr: number | string;
+  gold_g: number | string;
   entries: number;
   last_entry_on: string | null;
 };
@@ -67,7 +69,7 @@ export async function fetchCustomerBalances(): Promise<CustomerBalance[]> {
   const { data, error } = await untyped
     .from("customer_balances")
     .select(
-      "customer_id, name, phone, has_sign_in, archived_at, created_at, balance_pkr, entries, last_entry_on",
+      "customer_id, name, phone, has_sign_in, archived_at, created_at, balance_pkr, gold_g, entries, last_entry_on",
     )
     .order("name", { ascending: true });
 
@@ -79,7 +81,9 @@ export async function fetchCustomerBalances(): Promise<CustomerBalance[]> {
 export async function fetchCustomerLedger(customerId: string): Promise<AdminLedgerEntry[]> {
   const { data, error } = await untyped
     .from("customer_transactions")
-    .select("id, kind, amount_pkr, signed_amount_pkr, happened_on, description, created_at")
+    .select(
+      "id, kind, amount_pkr, signed_amount_pkr, happened_on, description, created_at, gold_category, purity, weight_g, signed_weight_g",
+    )
     .eq("customer_id", customerId)
     .order("happened_on", { ascending: false })
     .order("created_at", { ascending: false });
@@ -98,10 +102,26 @@ export type NewEntry = {
   amountPkr: number;
   happenedOn: string;
   description: string;
+  /* What the gold was. Blank and null are the common case: most entries at
+   * this counter are cash. */
+  goldCategory: string;
+  purity: string;
+  weightG: number | null;
 };
 
 export async function recordEntry(entry: NewEntry): Promise<void> {
-  if (!Number.isFinite(entry.amountPkr) || entry.amountPkr <= 0) {
+  const gold = isGoldKind(entry.kind);
+  const weight = entry.weightG;
+  const hasWeight = weight !== null && Number.isFinite(weight) && weight > 0;
+
+  /*
+   * A gold kind carries metal and no money, every other kind carries money.
+   * Checked here as well as in the database because the database's message
+   * for a failed CHECK is not something to show somebody at a counter.
+   */
+  if (gold) {
+    if (!hasWeight) throw new Error("Please give a weight above zero.");
+  } else if (!Number.isFinite(entry.amountPkr) || entry.amountPkr <= 0) {
     throw new Error("Please give an amount above zero.");
   }
 
@@ -112,9 +132,14 @@ export async function recordEntry(entry: NewEntry): Promise<void> {
     kind: entry.kind,
     /* Two decimal places, because the column has two and 1500.005 would be
      * rounded by the database rather than by the person who typed it. */
-    amount_pkr: Math.round(entry.amountPkr * 100) / 100,
+    amount_pkr: gold ? 0 : Math.round(entry.amountPkr * 100) / 100,
     happened_on: entry.happenedOn,
     description: entry.description.trim() === "" ? null : entry.description.trim(),
+    gold_category: entry.goldCategory.trim() === "" ? null : entry.goldCategory.trim(),
+    purity: entry.purity.trim() === "" ? null : entry.purity.trim(),
+    /* Three decimals, matching numeric(10,3): the scale reads to a milligram
+     * and anything finer is the browser's floating point, not the weighing. */
+    weight_g: hasWeight ? Math.round(weight * 1000) / 1000 : null,
     created_by: session.session?.user.id ?? null,
   });
 
