@@ -520,7 +520,7 @@ export function welcomeMessage(input: { name: string; phone: string; pin: string
     "",
     `Assalam o Alaikum ${input.name},`,
     "",
-    "Aap ka hisaab account khul gaya hai. Ab aap apni kharidari, wasooli aur baqaya khud dekh sakte hain.",
+    "Aap ka hisaab account khul gaya hai. Ab aap apna liya diya, baqaya aur jama sona chandi khud dekh sakte hain.",
     "",
     "```",
     `Number : +${input.phone}`,
