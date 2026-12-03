@@ -132,9 +132,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <div className="mx-auto max-w-md">
       <h1 className="font-display text-3xl font-light tracking-wide text-primary">My Account</h1>
-      <p className="mt-2 text-sm text-ink/70">
-        Apna hisaab dekhein — kharidari, wasooli aur balance.
-      </p>
+      <p className="mt-2 text-sm text-ink/70">Apna hisaab dekhein — liya, diya, sona aur chandi.</p>
 
       <form onSubmit={submit} noValidate className="mt-8 space-y-4">
         <div>
