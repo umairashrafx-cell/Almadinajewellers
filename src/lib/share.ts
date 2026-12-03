@@ -1,4 +1,14 @@
 import type { ProductDetail } from "@/lib/catalogue";
+import {
+  LEDGER_KIND_INFO,
+  balanceOf,
+  directionOf,
+  formatLedgerPKR,
+  ledgerTotals,
+  standingOf,
+  type LedgerEntry,
+} from "@/lib/customers";
+import { dayName, pktDay, pktTime } from "@/lib/pkt";
 import { listedWeightG } from "@/lib/pricing";
 import { formatRateDate, rateFor, rateStampParts, type RateSnapshot } from "@/lib/rates";
 import { SITE, formatGrams, formatPKR, productUrl } from "@/lib/site";
@@ -128,4 +138,129 @@ export function rateShareMessage(snapshot: RateSnapshot): string {
     "",
     "Per Tola | PKR",
   ].join("\n");
+}
+
+/**
+ * How many entries a shared statement carries.
+ *
+ * Not the whole book, for two reasons. A message is read on a phone and thirty
+ * lines of it is no longer read at all; and the website hands this to WhatsApp
+ * as a URL, where a customer with three years of entries would build one long
+ * enough to be truncated or refused by something between here and the chat.
+ * Fifteen is roughly a screen, and the line underneath says what was left out
+ * so nobody mistakes a shortened statement for a complete one.
+ */
+export const STATEMENT_ENTRIES = 15;
+
+/**
+ * A customer's own statement, for forwarding.
+ *
+ * Built from the same functions the screens use - balanceOf, ledgerTotals,
+ * standingOf, formatLedgerPKR - so a statement cannot say one figure while the
+ * page it was shared from shows another. That is the whole reason this is one
+ * function in src/lib rather than a template on each screen.
+ *
+ * The customer's name is on it and their mobile number is not. The name is what
+ * tells them whose statement this is; the number adds nothing to a message they
+ * are reading about themselves, and a statement forwarded into the wrong chat
+ * should be some figures rather than figures attached to a reachable person.
+ *
+ * `entries` arrives newest-first, as fetchMyLedger returns it and as both
+ * screens hold it, and is read in that order.
+ */
+export function statementShareMessage({
+  name,
+  entries,
+  at = new Date(),
+}: {
+  name: string;
+  entries: ReadonlyArray<LedgerEntry>;
+  at?: Date;
+}): string {
+  const balance = balanceOf(entries);
+  const standing = standingOf(balance);
+  const totals = ledgerTotals(entries);
+
+  const lines: string[] = [
+    `*${SITE.name}*`,
+    `Hisaab \u2014 ${name}`,
+    `${dayName(pktDay(at))} \u00b7 ${pktTime(at)}`,
+    "",
+    `${standing === "credit" ? "Jama" : "Baqaya"}: *${formatLedgerPKR(balance)}*`,
+    /*
+     * What the balance means, in the same words the screens print. An
+     * unreadable total says so rather than standing alone as an em dash - this
+     * is the one case where the customer needs to be told to come in.
+     */
+    standing === "owes"
+      ? "Aap ke zimme"
+      : standing === "credit"
+        ? "Dukaan ke paas"
+        : standing === "clear"
+          ? "Hisaab barabar"
+          : "Hisaab nahi parha ja saka \u2014 dukaan se raabta karein",
+  ];
+
+  if (entries.length === 0) {
+    lines.push("", "Abhi koi entry nahi.", "", SITE.whatsappDisplay);
+    return lines.join("\n");
+  }
+
+  /*
+   * Both blocks are built as a fixed prefix plus right-aligned digits, not by
+   * right-aligning the whole string. Aligning "+ 4,500" against "+ 125,000" as
+   * one piece lines up the right edges but leaves the signs ragged, and in a
+   * column of money the sign is the one character a reader most needs to find
+   * in the same place on every line.
+   */
+  const figure = (amount: number) => formatLedgerPKR(amount).replace(/^Rs\.\s*/, "");
+
+  const totalFigures = alignRight([totals.owedAdded, totals.owedCleared].map(figure));
+  lines.push(
+    "",
+    "```",
+    `${pad("Kharidari", 11)}Rs. ${totalFigures[0]}`,
+    `${pad("Wasooli", 11)}Rs. ${totalFigures[1]}`,
+    "```",
+  );
+
+  const shown = entries.slice(0, STATEMENT_ENTRIES);
+
+  /*
+   * The detail block is kept inside about thirty characters, and this is why:
+   * WhatsApp does not wrap a monospace block, it scrolls it sideways. One line
+   * wider than the screen takes the column of figures off the edge with it, and
+   * those figures are the reason for the block. So the weekday is dropped from
+   * each date, a long description is cut, and "Rs." is said once underneath
+   * instead of on every line.
+   */
+  const days = shown.map((entry) => dayName(entry.happened_on).split(" ").slice(1).join(" "));
+  const dayWidth = Math.max(...days.map((day) => day.length)) + 2;
+  const digits = alignRight(shown.map((entry) => figure(Number(entry.amount_pkr))));
+
+  lines.push(
+    "",
+    "*Tafseel*",
+    "```",
+    ...shown.map((entry, i) => {
+      const what = entry.description ?? LEDGER_KIND_INFO[entry.kind].urdu;
+      const short = what.length > 14 ? `${what.slice(0, 13)}\u2026` : what;
+      /*
+       * The sign is the direction the database generates, not a guess from the
+       * amount: a payment is a minus because `payment` subtracts, which is the
+       * same rule the balance above was worked out by.
+       */
+      const sign = directionOf(entry.kind) === 1 ? "+" : "-";
+      return `${pad(days[i] ?? "", dayWidth)}${pad(short, 16)}${sign} ${digits[i]}`;
+    }),
+    "```",
+    "PKR",
+  );
+
+  const rest = entries.length - shown.length;
+  if (rest > 0) lines.push(`_\u2026 aur ${rest} purani ${rest === 1 ? "entry" : "entries"}._`);
+
+  lines.push("", `Poora hisaab app aur website par. ${SITE.whatsappDisplay}`);
+
+  return lines.join("\n");
 }

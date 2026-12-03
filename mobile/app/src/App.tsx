@@ -13,6 +13,7 @@ import { SideDrawer } from "./components/SideDrawer";
 import { RATES_KEY, useCached } from "./lib/cache";
 import { getSettings, startView } from "./lib/settings";
 import { viewFromHistory, type View } from "./lib/views";
+import { AccountScreen } from "./screens/AccountScreen";
 import { AppointmentScreen } from "./screens/AppointmentScreen";
 import { CalculatorScreen } from "./screens/CalculatorScreen";
 import { ContactScreen } from "./screens/ContactScreen";
@@ -373,6 +374,16 @@ export function App() {
           {view === "store" && <StoreScreen />}
           {view === "custom" && <CustomOrderScreen />}
           {view === "appointment" && <AppointmentScreen />}
+          {/*
+            The customer's own ledger.
+
+            Deliberately not wrapped in Approx the way a price is. A price said
+            again in pounds is a help to somebody sending money home; a debt
+            said again in pounds is a second figure next to the only one that
+            can be settled at the counter, and the shop does not keep accounts
+            in anything but rupees.
+          */}
+          {view === "account" && <AccountScreen />}
           {/*
           Both of these offer a way to the shop's address rather than
           reprinting it. Going by `go` and not `goFromDrawer`: the drawer has

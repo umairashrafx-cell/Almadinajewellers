@@ -17,6 +17,7 @@ import {
   Star,
   FolderTree,
   Sparkles,
+  Users,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -95,16 +96,20 @@ function AdminLayout() {
           </div>
 
           {/*
-            Nine tabs need about 960px laid out in a row, and a phone offers
-            343. They used to be given `flex-1` and no way to wrap, so each one
-            was squeezed to a sliver of the width and the labels were
-            unreadable. On a phone they become a three-up grid of stacked
-            icon-and-label tiles — three full rows, every tab visible without
-            scrolling or hiding, and a target big enough for a thumb. Three
-            across rather than four because the ninth tab would otherwise sit
-            alone on a row of its own, and because a third of 343px is a
-            roomier target than a quarter. From sm up they sit in a single
-            row, wrapping if the screen runs out.
+            Eleven tabs laid out in a row need well over a thousand pixels, and
+            a phone offers 343. They used to be given `flex-1` and no way to
+            wrap, so each one was squeezed to a sliver of the width and the
+            labels were unreadable. On a phone they become a three-up grid of
+            stacked icon-and-label tiles — every tab visible without scrolling
+            or hiding, and a target big enough for a thumb. Three across rather
+            than four because a third of 343px is a roomier target than a
+            quarter. From sm up they sit in a single row, wrapping if the screen
+            runs out.
+
+            Customers sits between Visits and Products: the four before it are
+            what arrived overnight and who is coming in, which is how a morning
+            starts, and the counter book is read when somebody is standing
+            there rather than at opening.
           */}
           <nav className="order-3 grid w-full grid-cols-3 gap-1 sm:order-none sm:flex sm:w-auto sm:flex-wrap">
             <NavTab to="/admin" exact icon={Inbox}>
@@ -118,6 +123,9 @@ function AdminLayout() {
             </NavTab>
             <NavTab to="/admin/appointments" icon={CalendarCheck}>
               Visits
+            </NavTab>
+            <NavTab to="/admin/customers" icon={Users}>
+              Customers
             </NavTab>
             <NavTab to="/admin/products" icon={Gem}>
               Products

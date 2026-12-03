@@ -28,6 +28,13 @@ const COLUMNS = [
   {
     title: "Information",
     links: [
+      /*
+       * First in this column, because it is the one link here a returning
+       * customer comes looking for rather than reads once. The page is
+       * noindex and the account itself is opened at the counter, so the
+       * footer is where somebody who has one finds their way back to it.
+       */
+      { label: "My Account", to: "/account" },
       { label: "Our Story", to: "/our-story" },
       { label: "Our Founder", to: "/our-story/founder" },
       { label: "Gold Rate", to: "/gold-rate-in-mandi-bahauddin-today" },

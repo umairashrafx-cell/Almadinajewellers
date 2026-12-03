@@ -87,19 +87,29 @@ export function Card({
   );
 }
 
-/** A headline number with its own colour, for the top of a screen. */
+/**
+ * A headline number with its own colour, for the top of a screen.
+ *
+ * `valueClassName` exists because not every headline is a count. Most of these
+ * cards hold one — "12 enquiries" — and 4xl is right for those. A rupee total
+ * is four or five times as wide and wraps mid-figure in a three-up grid, which
+ * on the Customers tab put "Rs." on one line and "78,000" on the next. Money
+ * cards pass a smaller size rather than every card shrinking to suit them.
+ */
 export function StatCard({
   label,
   value,
   hint,
   tone = "neutral",
   icon: Icon,
+  valueClassName,
 }: {
   label: string;
   value: string | number;
   hint?: string | undefined;
   tone?: Tone | undefined;
   icon?: ComponentType<{ className?: string }> | undefined;
+  valueClassName?: string | undefined;
 }) {
   return (
     <Card className="relative overflow-hidden p-5">
@@ -110,7 +120,14 @@ export function StatCard({
           <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
             {label}
           </p>
-          <p className="nums mt-2 font-display text-4xl font-light text-primary">{value}</p>
+          <p
+            className={cn(
+              "nums mt-2 font-display text-4xl font-light text-primary",
+              valueClassName,
+            )}
+          >
+            {value}
+          </p>
           {hint ? <p className="mt-1 text-xs text-warmgrey">{hint}</p> : null}
         </div>
         {Icon ? (
