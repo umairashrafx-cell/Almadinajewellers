@@ -96,7 +96,7 @@ function Toggle({ board, onChange }: { board: Board; onChange: (next: Board) => 
           aria-controls={`rates-panel-${id}`}
           onClick={() => onChange(id)}
           className={cn(
-            "flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase transition-colors",
+            "tap flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase",
             board === id ? "bg-primary text-ivory" : "text-warmgrey",
           )}
         >

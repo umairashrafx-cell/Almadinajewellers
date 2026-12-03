@@ -6,6 +6,7 @@ import type { Product } from "@/data/products";
 import { fetchAllProducts } from "@/lib/catalogue";
 import { formatRateStamp, rateFor, type RateSnapshot } from "@/lib/rates";
 import { SITE, formatPKR } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
 import { DailyAyat } from "../components/DailyAyat";
@@ -129,24 +130,57 @@ function TodaysRate({ rates, onOpen }: { rates: Cached<RateSnapshot>; onOpen: ()
   const jewellery = rateFor(snapshot, "22K");
 
   return (
-    <section className="card-lift mt-5 rounded-xl border border-gold/15 bg-white p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
+    <section className="card-lift mt-5 overflow-hidden rounded-2xl border border-gold/25 bg-white">
+      {/*
+        The figure, at last the size of the question it answers.
+
+        It was set at text-2xl — the same size as a screen heading, two steps
+        under the photograph's headline at the foot of this screen, and a third
+        of the height of the verse above it. The one thing anybody opens this
+        app for was the fourth-largest thing on its front door.
+
+        It is 40px now and it owns a full-width line of its own, which is what
+        the size costs: at 375 points, "Rs. 364,000" in the display face is
+        about 240 of the 275 points inside this card, so nothing may stand
+        beside it. The staleness pill therefore moves up onto the label's line,
+        where it was always a better fit — it qualifies the figure, and a
+        caption belongs over a thing rather than beside it.
+
+        The champagne wash is the only decoration, and it is doing a job: it
+        separates the figure's half of the card from the stamp and the way on
+        underneath, so the eye finds the number without being led to it.
+      */}
+      <div className="bg-gradient-to-b from-champagne/45 to-transparent px-5 pt-5 pb-6">
+        <div className="flex items-center justify-between gap-3">
           <p className="text-[10px] font-semibold tracking-[0.2em] text-warmgrey uppercase">
             Today&rsquo;s gold rate
           </p>
-          <p className="font-display nums mt-2 text-2xl text-primary">
-            {jewellery ? formatPKR(jewellery.perTola) : "—"}
-          </p>
-          {jewellery ? <Approx pkr={jewellery.perTola} className="mt-1 text-xs" /> : null}
-          <p className="mt-1 text-xs text-warmgrey">22K Jewellery, per tola</p>
+
+          {/*
+            Kept is not Live, and until now it was wearing Live's clothes:
+            both states printed gold on champagne, so a figure three days old
+            announced itself with exactly the confidence of this morning's.
+            The word was the only difference, at ten pixels, on the screen
+            where somebody is least likely to read it.
+          */}
+          {jewellery ? (
+            <span
+              className={cn(
+                "shrink-0 rounded-full px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase",
+                rates.stale ? "border border-gold/30 text-warmgrey" : "bg-gold text-primary",
+              )}
+            >
+              {rates.stale ? "Kept" : "Live"}
+            </span>
+          ) : null}
         </div>
 
-        {jewellery ? (
-          <span className="rounded-full bg-champagne/50 px-3 py-1.5 text-[10px] font-semibold tracking-widest text-gold-deep uppercase">
-            {rates.stale ? "Kept" : "Live"}
-          </span>
-        ) : null}
+        <p className="font-display nums mt-3 text-[40px] leading-none text-primary">
+          {jewellery ? formatPKR(jewellery.perTola) : "—"}
+        </p>
+
+        <p className="mt-2.5 text-xs text-warmgrey">22K Jewellery, per tola</p>
+        {jewellery ? <Approx pkr={jewellery.perTola} className="mt-1 text-xs" /> : null}
       </div>
 
       {/*
@@ -154,19 +188,25 @@ function TodaysRate({ rates, onOpen }: { rates: Cached<RateSnapshot>; onOpen: ()
         printing a date under a dash, because a date with no figure beside it
         reads as a figure that failed to load for a moment.
       */}
-      <p className="mt-4 text-[11px] leading-relaxed text-warmgrey">
+      <p className="border-t border-gold/15 px-5 py-3 text-[11px] leading-relaxed text-warmgrey">
         {snapshot
           ? `Published ${formatRateStamp(snapshot)}`
           : "The board has not reached this phone yet."}
       </p>
 
+      {/*
+        The way to the rest of the board, as a row rather than as a line of
+        small gold capitals. It was a 16px-tall target hanging in the middle
+        of a card's padding; it is the full width of the card and 48 tall now,
+        which is what a thumb is looking for and what Android asks for.
+      */}
       <button
         type="button"
         onClick={onOpen}
-        className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-gold-deep uppercase"
+        className="tap-flat flex w-full items-center justify-between gap-2 border-t border-gold/15 px-5 py-4 text-left text-xs font-semibold tracking-wide text-gold-deep uppercase active:bg-champagne/30"
       >
         See the full board
-        <ChevronRight className="h-4 w-4" aria-hidden />
+        <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
       </button>
     </section>
   );
@@ -217,7 +257,7 @@ function Collections({
         <button
           type="button"
           onClick={onAll}
-          className="text-[11px] font-semibold tracking-widest text-gold-deep uppercase"
+          className="tap -mr-2 rounded-full px-2 py-2 text-[11px] font-semibold tracking-widest text-gold-deep uppercase active:bg-champagne/40"
         >
           See all
         </button>
@@ -234,7 +274,7 @@ function Collections({
             <button
               type="button"
               onClick={() => onOpen(name)}
-              className="flex w-[84px] flex-col items-center gap-2 text-center"
+              className="tap flex w-[84px] flex-col items-center gap-2 text-center"
             >
               <span className="card-lift-sm grid h-[84px] w-[84px] place-items-center overflow-hidden rounded-full border border-gold/20 bg-white">
                 <img src={image} alt="" aria-hidden className="h-full w-full object-cover" />

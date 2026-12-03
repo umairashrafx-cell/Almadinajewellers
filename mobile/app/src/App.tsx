@@ -300,7 +300,24 @@ export function App() {
       */}
       <ReviewPrompt onRates={view === "rate"} hasBoard={Boolean(rates.data)} />
 
-      <header className="flex items-center gap-3 border-b border-gold/20 bg-ivory px-4 py-3">
+      {/*
+        The header stays.
+
+        It used to scroll away with the screen, which on the two screens worth
+        scrolling — the board and the catalogue — meant the menu left the app
+        somewhere above the page and the only way back to it was a flick to the
+        top. The one control in the corner has to be where a thumb last saw it.
+
+        Sticky rather than fixed, so it still occupies its own height and
+        nothing has to be padded to clear it; `chrome-top` is what says the
+        page is passing underneath rather than stopping at a line.
+      */}
+      <header
+        className={cn(
+          "sticky top-0 z-30 flex items-center gap-3 px-4 py-3",
+          "chrome-top border-b border-gold/20 bg-ivory",
+        )}
+      >
         {/*
           The one control up here. Saved used to be a heart in this corner and
           the website a button beside it; the first is a tab now and the second
@@ -317,8 +334,8 @@ export function App() {
              * 44px square. Android asks for 48dp and WCAG for 44, and this one
              * sits in the corner a thumb reaches across the screen for.
              */
-            "-ml-1.5 inline-grid h-11 w-11 shrink-0 place-items-center rounded-full",
-            "text-primary transition-colors active:bg-champagne/50",
+            "tap -ml-1.5 inline-grid h-11 w-11 shrink-0 place-items-center rounded-full",
+            "text-primary active:bg-champagne/50",
           )}
         >
           <Menu className="h-5 w-5" aria-hidden />
@@ -343,7 +360,19 @@ export function App() {
         is inside this, and the header, the bar and the drawer print none.
       */}
       <MoneyProvider>
-        <main className="flex-1">
+        {/*
+          Keyed on the view, which is the whole of the arrival animation.
+
+          Only one screen is ever mounted under here, so the key costs no
+          extra work — React was already throwing the old subtree away. What
+          it buys is a changed key on the element the animation is declared
+          on, which is what makes the browser run it again; without it the
+          animation would play once, on launch, and never afterwards.
+
+          The screens themselves know nothing about this. See `screen-in` in
+          index.css for what it does and why it is six pixels.
+        */}
+        <main key={view} className="screen-in flex-1">
           {view === "home" && (
             <HomeScreen
               rates={rates}
@@ -396,30 +425,63 @@ export function App() {
         </main>
       </MoneyProvider>
 
+      {/*
+        The bar, which is the one piece of the app that is on every screen.
+
+        It was five icons on a flat strip with a hairline over it, and the only
+        sign of where you were standing was that one of the five had gone from
+        grey to gold — a colour change, at ten pixels, read at arm's length in
+        a bazaar. Every Android phone in the shop's hands answers this question
+        the same way, with a lozenge behind the icon of the tab you are on, and
+        there is nothing to gain by answering it differently: the shape says it
+        before the colour does, and it says it to somebody who cannot tell the
+        shop's two golds apart.
+
+        So the active tab carries a champagne lozenge and the rest of the row
+        does not. The icons go up two pixels with it, which is what keeps them
+        from looking small inside it, and `chrome-bottom` lifts the whole bar
+        off the page so the screen scrolls under it rather than into it.
+
+        Still one grid cell each, so every tap target is the full width of a
+        fifth of the phone and the full height of the bar — the lozenge is
+        something to look at, not the thing to hit.
+      */}
       <nav
         aria-label="Sections"
-        className="sticky bottom-0 grid grid-cols-5 border-t border-gold/25 bg-ivory"
+        className="chrome-bottom sticky bottom-0 z-30 grid grid-cols-5 border-t border-gold/20 bg-ivory"
       >
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onTab(id)}
-            aria-current={view === id ? "page" : undefined}
-            className={cn(
-              "flex flex-col items-center gap-1 px-1 py-3 text-[10px] leading-none font-semibold tracking-widest uppercase transition-colors",
-              view === id ? "text-gold-deep" : "text-warmgrey",
-            )}
-          >
-            {/* The Saved heart fills while you are looking at what it holds,
-                the way it does on every tile in the catalogue. */}
-            <Icon
-              className={cn("h-5 w-5", id === "saved" && view === "saved" && "fill-current")}
-              aria-hidden
-            />
-            {label}
-          </button>
-        ))}
+        {TABS.map(({ id, label, icon: Icon }) => {
+          const here = view === id;
+
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onTab(id)}
+              aria-current={here ? "page" : undefined}
+              className={cn(
+                "tap flex flex-col items-center gap-1.5 px-1 pt-2.5 pb-2.5",
+                "text-[10px] leading-none font-semibold tracking-widest uppercase",
+                here ? "text-gold-deep" : "text-warmgrey",
+              )}
+            >
+              <span
+                className={cn(
+                  "grid h-8 w-14 place-items-center rounded-full transition-colors duration-150",
+                  here ? "bg-champagne/70" : "bg-transparent",
+                )}
+              >
+                {/* The Saved heart fills while you are looking at what it holds,
+                    the way it does on every tile in the catalogue. */}
+                <Icon
+                  className={cn("h-[22px] w-[22px]", id === "saved" && here && "fill-current")}
+                  aria-hidden
+                />
+              </span>
+              {label}
+            </button>
+          );
+        })}
       </nav>
 
       {drawer && <SideDrawer onClose={closeDrawer} onView={goFromDrawer} />}

@@ -48,7 +48,7 @@ export function Kept({
   }
 
   return (
-    <div className="mb-5 flex items-center justify-between gap-3 border border-gold/30 bg-champagne/25 px-4 py-3">
+    <div className="card-lift-sm mb-5 flex items-center justify-between gap-3 rounded-xl border border-gold/30 bg-champagne/25 px-4 py-3">
       <p className="flex items-center gap-2 text-xs leading-relaxed text-ink">
         <WifiOff className="h-4 w-4 shrink-0 text-gold-deep" aria-hidden />
         <span>{keptNote(savedAt, Date.now())} Connect to check for today&rsquo;s figures.</span>
@@ -62,7 +62,7 @@ export function Kept({
         type="button"
         onClick={refresh}
         aria-label="Check again"
-        className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-full border border-gold/40 text-gold-deep transition-colors hover:bg-gold hover:text-primary"
+        className="tap inline-grid h-11 w-11 shrink-0 place-items-center rounded-full border border-gold/40 text-gold-deep hover:bg-gold hover:text-primary active:bg-gold active:text-primary"
       >
         <RefreshCcw className="h-4 w-4" aria-hidden />
       </button>
