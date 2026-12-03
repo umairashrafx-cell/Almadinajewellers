@@ -92,7 +92,7 @@ function Branch({ store }: { store: (typeof STORES)[number] }) {
         */}
         <AppLink
           href={whatsappLink("Assalam-o-Alaikum, I have a question about your jewellery.")}
-          className="bg-[#25D366] text-white hover:bg-[#1fb356]"
+          className="bg-[#25D366] text-white hover:bg-[#1fb356] active:bg-[#1fb356]"
         >
           <WhatsAppIcon className="h-4 w-4" aria-hidden />
           WhatsApp

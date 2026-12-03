@@ -146,7 +146,7 @@ export function SideDrawer({ onClose, onView }: Props) {
             type="button"
             onClick={onClose}
             aria-label="Close the menu"
-            className="card-lift-sm -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-gold/25 bg-white text-ink"
+            className="tap card-lift-sm -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-gold/25 bg-white text-ink active:bg-champagne/40"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
@@ -159,7 +159,7 @@ export function SideDrawer({ onClose, onView }: Props) {
                 <button
                   type="button"
                   onClick={() => (entry.kind === "view" ? onView(entry.id) : openShop(entry.path))}
-                  className="flex w-full items-center gap-3.5 rounded-xl px-2.5 py-3.5 text-left transition-colors active:bg-champagne/40"
+                  className="tap-flat flex w-full items-center gap-3.5 rounded-xl px-2.5 py-3.5 text-left active:bg-champagne/40"
                 >
                   <entry.icon className="h-[18px] w-[18px] shrink-0 text-gold-deep" aria-hidden />
                   <span className="flex-1">
@@ -188,7 +188,7 @@ export function SideDrawer({ onClose, onView }: Props) {
         <div className="border-t border-gold/20 px-5 py-5">
           <a
             href={whatsappLink("Assalam o Alaikum, I have a question about your jewellery.")}
-            className="card-lift-sm flex items-center justify-center gap-2.5 rounded-full bg-[#25D366] px-5 py-3 text-sm font-semibold text-white"
+            className="tap-flat card-lift-sm flex items-center justify-center gap-2.5 rounded-full bg-[#25D366] px-5 py-3 text-sm font-semibold text-white active:bg-[#1fb356]"
           >
             <WhatsAppIcon className="h-4 w-4" aria-hidden />
             WhatsApp the shop

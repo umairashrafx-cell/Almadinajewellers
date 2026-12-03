@@ -305,7 +305,7 @@ function Keep({ piece, className }: { piece: Product; className?: string }) {
       aria-label={saved ? `Remove ${piece.name} from saved pieces` : `Save ${piece.name}`}
       aria-pressed={saved}
       className={cn(
-        "card-lift-sm grid h-11 w-11 place-items-center rounded-full border border-gold/25 bg-white/95 transition-colors hover:bg-gold",
+        "tap card-lift-sm grid h-11 w-11 place-items-center rounded-full border border-gold/25 bg-white/95 hover:bg-gold active:bg-gold",
         className,
       )}
     >
@@ -356,7 +356,7 @@ function Detail({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="inline-grid h-11 w-11 place-items-center rounded-full border border-gold/25 bg-white text-gold-deep transition-colors hover:bg-gold hover:text-primary"
+            className="tap inline-grid h-11 w-11 place-items-center rounded-full border border-gold/25 bg-white text-gold-deep hover:bg-gold hover:text-primary active:bg-gold active:text-primary"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
