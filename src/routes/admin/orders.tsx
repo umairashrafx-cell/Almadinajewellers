@@ -1,11 +1,25 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { History, Loader2, Package, Phone, Wallet } from "lucide-react";
+import { History, Loader2, Package, Wallet } from "lucide-react";
 
-import { Banner, Card, Chip, PageHeading, StatCard, toneBar } from "@/components/admin/ui";
-import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import {
+  Banner,
+  Card,
+  Chip,
+  EmptyState,
+  FilterPills,
+  Flash,
+  PageHeading,
+  PhoneLink,
+  StatCard,
+  StatusSelect,
+  WhatsAppLink,
+  toneBar,
+  useFlash,
+} from "@/components/admin/ui";
 import { CopyTextButton } from "@/components/ui/CopyTextButton";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
@@ -46,6 +60,7 @@ function toneForStatus(status: string) {
 function OrdersScreen() {
   const [filter, setFilter] = useState<OrderStatus | "all">("new");
   const queryClient = useQueryClient();
+  const { message, flash } = useFlash();
 
   const { data, isPending, error } = useQuery({
     queryKey: ["admin", "orders"],
@@ -54,7 +69,11 @@ function OrdersScreen() {
 
   const update = useMutation({
     mutationFn: ({ id, status }: { id: string; status: OrderStatus }) => setOrderStatus(id, status),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "orders"] }),
+    onSuccess: (_result, variables) => {
+      const label = STATUSES.find((s) => s.key === variables.status)?.label ?? variables.status;
+      flash(`Order moved to ${label}.`);
+      return queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+    },
   });
 
   const all = useMemo(() => data ?? [], [data]);
@@ -92,27 +111,18 @@ function OrdersScreen() {
         <StatCard label="All time" value={all.length} tone="neutral" />
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {[{ key: "all" as const, label: "All" }, ...STATUSES].map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            onClick={() => setFilter(f.key)}
-            className={cn(
-              "rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-              filter === f.key
-                ? "border-primary bg-primary text-ivory"
-                : "border-gold/30 bg-card text-warmgrey hover:border-gold hover:text-primary",
-            )}
-          >
-            {f.label}
-            <span className="nums ml-2 text-xs opacity-70">
-              {f.key === "all" ? all.length : all.filter((o) => o.status === f.key).length}
-            </span>
-          </button>
-        ))}
-      </div>
+      <FilterPills
+        label="Show which orders"
+        value={filter}
+        onChange={setFilter}
+        options={[{ key: "all" as const, label: "All" }, ...STATUSES].map((f) => ({
+          key: f.key,
+          label: f.label,
+          count: f.key === "all" ? all.length : all.filter((o) => o.status === f.key).length,
+        }))}
+      />
 
+      <Flash message={message} />
       {error ? <Banner tone="error">{(error as Error).message}</Banner> : null}
       {update.error ? <Banner tone="error">{(update.error as Error).message}</Banner> : null}
 
@@ -123,12 +133,26 @@ function OrdersScreen() {
           ))}
         </div>
       ) : shown.length === 0 ? (
-        <Card className="px-6 py-16 text-center">
-          <p className="font-display text-2xl font-light text-primary">No orders here yet</p>
-          <p className="mt-2 text-sm text-warmgrey">
-            They arrive as customers send them from the cart.
-          </p>
-        </Card>
+        <EmptyState
+          icon={Package}
+          title="No orders here yet"
+          {...(filter !== "all"
+            ? {
+                action: (
+                  <button
+                    type="button"
+                    onClick={() => setFilter("all")}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-gold/40 px-4 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-primary md:min-h-9"
+                  >
+                    Show every order
+                  </button>
+                ),
+              }
+            : {})}
+        >
+          They arrive as customers send them from the cart. Nothing is charged on the website —
+          confirm the weights and the day&rsquo;s rate first, then settle at the counter.
+        </EmptyState>
       ) : (
         <ul className="space-y-4">
           {shown.map((order) => (
@@ -190,13 +214,18 @@ function OrderCard({
             </div>
           </div>
 
+          {/*
+            The SKU moves under the name on a phone. On one line with the
+            price it was clipped to "AMJ-RNG…", and the SKU is what gets read
+            out over the counter.
+          */}
           <ul className="mt-4 divide-y divide-gold/15 border-t border-gold/15">
             {order.items.map((item, i) => (
-              <li key={`${item.sku}-${i}`} className="flex items-center gap-3 py-2 text-sm">
+              <li key={`${item.sku}-${i}`} className="flex items-start gap-3 py-2 text-sm">
                 <span className="nums w-8 shrink-0 text-warmgrey">{item.quantity}×</span>
-                <span className="min-w-0 flex-1 truncate text-ink">
+                <span className="min-w-0 flex-1 text-ink">
                   {item.name}
-                  <span className="nums ml-2 text-xs text-warmgrey">
+                  <span className="nums mt-0.5 block text-xs text-warmgrey sm:mt-0 sm:ml-2 sm:inline">
                     {item.sku} · {item.karat}
                   </span>
                 </span>
@@ -216,46 +245,17 @@ function OrderCard({
           <PayLink order={order} />
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <a
-              href={`tel:${order.phone.replace(/\s/g, "")}`}
-              className="nums inline-flex items-center gap-2 rounded-lg border border-gold/30 px-3 py-2 text-sm text-ink transition-colors hover:border-gold hover:text-primary"
-            >
-              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-              {order.phone}
-            </a>
-            {wa ? (
-              <a
-                href={`https://wa.me/${wa}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-settled px-3 py-2 text-sm font-medium text-ivory transition-opacity hover:opacity-90"
-              >
-                <WhatsAppIcon className="h-4 w-4" />
-                WhatsApp
-              </a>
-            ) : null}
+            <PhoneLink phone={order.phone} />
+            <WhatsAppLink digits={wa} />
 
-            <span className="ml-auto inline-flex items-center gap-2">
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin text-warmgrey" aria-hidden="true" />
-              ) : null}
-              <label className="sr-only" htmlFor={`status-${order.id}`}>
-                Order status
-              </label>
-              <select
-                id={`status-${order.id}`}
-                value={order.status}
-                disabled={busy}
-                onChange={(e) => onStatus(e.target.value as OrderStatus)}
-                className="h-9 rounded-lg border border-input bg-card px-3 text-sm"
-              >
-                {STATUSES.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </span>
+            <StatusSelect
+              id={`status-${order.id}`}
+              label="Order"
+              value={order.status}
+              options={STATUSES}
+              busy={busy}
+              onChange={onStatus}
+            />
           </div>
 
           <Trail orderId={order.id} />
@@ -292,24 +292,29 @@ function PayLink({ order }: { order: AdminOrder }) {
 
   return (
     <div className="mt-5 rounded-lg border border-gold/30 bg-champagne/15 p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="text-sm text-ink" htmlFor={`amount-${order.id}`}>
-          Agreed amount
-        </label>
-        <input
-          id={`amount-${order.id}`}
-          inputMode="numeric"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))}
-          className="nums h-9 w-40 rounded-lg border border-input bg-card px-3 text-sm"
-        />
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-[9rem] flex-1 sm:flex-none">
+          <label
+            className="block text-xs font-semibold uppercase tracking-widest text-warmgrey"
+            htmlFor={`amount-${order.id}`}
+          >
+            Agreed amount
+          </label>
+          <Input
+            id={`amount-${order.id}`}
+            inputMode="numeric"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))}
+            className="nums mt-1 bg-card sm:w-40"
+          />
+        </div>
         <button
           type="button"
           disabled={!usable || issue.isPending}
           onClick={() => issue.mutate()}
-          className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-ivory transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-ivory transition-opacity hover:opacity-90 disabled:opacity-50 md:min-h-9"
         >
-          {issue.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+          {issue.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {url ? "Update the amount" : "Create a pay link"}
         </button>
       </div>

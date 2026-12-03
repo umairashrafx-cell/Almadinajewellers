@@ -3,9 +3,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CornerDownRight, FolderTree, Image as ImageIcon, Loader2, Trash2 } from "lucide-react";
+import { CornerDownRight, FolderTree, Image as ImageIcon, Loader2 } from "lucide-react";
 
-import { Banner, Card, FieldError, PageHeading, Select, StatCard } from "@/components/admin/ui";
+import {
+  Banner,
+  Card,
+  ConfirmButton,
+  FieldError,
+  Flash,
+  PageHeading,
+  SaveBar,
+  Select,
+  StatCard,
+  useFlash,
+} from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,6 +46,7 @@ type Editing = { mode: "new" } | { mode: "edit"; row: AdminCategory };
 function CategoriesScreen() {
   const [editing, setEditing] = useState<Editing | null>(null);
   const queryClient = useQueryClient();
+  const { message, flash } = useFlash();
 
   const categories = useQuery({
     queryKey: ["admin", "categories"],
@@ -53,7 +65,13 @@ function CategoriesScreen() {
     void queryClient.invalidateQueries({ queryKey: ["categories"] });
   };
 
-  const remove = useMutation({ mutationFn: deleteCategory, onSuccess: invalidate });
+  const remove = useMutation({
+    mutationFn: deleteCategory,
+    onSuccess: (_result, slug) => {
+      flash(`Deleted /collections/${slug}.`);
+      invalidate();
+    },
+  });
 
   const all = useMemo(() => categories.data ?? [], [categories.data]);
   const tops = all.filter((c) => !c.parent_slug).sort((a, b) => a.sort_order - b.sort_order);
@@ -65,9 +83,10 @@ function CategoriesScreen() {
       <CategoryForm
         editing={editing}
         categories={all}
-        onDone={() => {
+        onDone={(note) => {
           invalidate();
           setEditing(null);
+          flash(note);
         }}
         onCancel={() => setEditing(null)}
       />
@@ -80,7 +99,9 @@ function CategoriesScreen() {
         title="Categories"
         hint="What the Collections menu offers, and where each piece is filed. A category can sit under another one — that is how the four kinds of necklace set hang together."
       >
-        <Button onClick={() => setEditing({ mode: "new" })}>Add category</Button>
+        <Button onClick={() => setEditing({ mode: "new" })} className="w-full sm:w-auto">
+          Add category
+        </Button>
       </PageHeading>
 
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -98,6 +119,7 @@ function CategoriesScreen() {
         />
       </div>
 
+      <Flash message={message} />
       {categories.error ? (
         <Banner tone="error">{(categories.error as Error).message}</Banner>
       ) : null}
@@ -168,13 +190,14 @@ function CategoryRow({
   // button that fails.
   const blocked = count > 0;
 
-  function confirmDelete() {
-    const warning =
-      childCount > 0
-        ? `Delete “${row.name}”?\n\nIts ${childCount} sub-categor${childCount === 1 ? "y" : "ies"} will not be deleted — they become top-level categories instead.`
-        : `Delete “${row.name}”? This cannot be undone.`;
-    if (confirm(warning)) onDelete();
-  }
+  /*
+   * What the sub-categories do is the part nobody expects, so it is the
+   * question rather than a footnote inside one.
+   */
+  const question =
+    childCount > 0
+      ? `Delete it? Its ${childCount} sub-categor${childCount === 1 ? "y becomes" : "ies become"} top-level.`
+      : "Delete for good?";
 
   return (
     <Card className="flex flex-wrap items-center gap-4 p-4">
@@ -194,36 +217,36 @@ function CategoryRow({
       />
 
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-primary", nested ? "font-medium" : "font-semibold")}>
-          {row.name}
-        </p>
-        <p className="nums truncate text-xs text-warmgrey">
+        <p className={cn("text-primary", nested ? "font-medium" : "font-semibold")}>{row.name}</p>
+        <p className="nums text-xs text-warmgrey">
           /collections/{row.slug} · {count} {count === 1 ? "piece" : "pieces"}
           {childCount > 0 ? ` · ${childCount} sub` : ""}
         </p>
       </div>
 
-      <div className="flex items-center gap-2">
+      {/*
+        The buttons take their own line on a phone. Beside the name they left
+        it about six characters wide, so every category read as "Bridal…".
+      */}
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         {busy ? (
           <Loader2 className="h-4 w-4 animate-spin text-warmgrey" aria-hidden="true" />
         ) : null}
-        <Button variant="outline" size="sm" onClick={onEdit}>
+        <Button variant="outline" onClick={onEdit} className="flex-1 sm:flex-none">
           Edit
         </Button>
-        <button
-          type="button"
-          disabled={busy || blocked}
-          onClick={confirmDelete}
+        <ConfirmButton
+          busy={busy}
+          disabled={blocked}
+          question={question}
+          onConfirm={onDelete}
+          className="flex-1 justify-center sm:flex-none"
           title={
             blocked
               ? `${count} ${count === 1 ? "piece is" : "pieces are"} filed here. Move them first.`
               : "Delete this category"
           }
-          className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 px-3 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/5 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          Delete
-        </button>
+        />
       </div>
     </Card>
   );
@@ -237,7 +260,8 @@ function CategoryForm({
 }: {
   editing: Editing;
   categories: AdminCategory[];
-  onDone: () => void;
+  /** Takes the message the list should show once this form has closed. */
+  onDone: (note: string) => void;
   onCancel: () => void;
 }) {
   const row = editing.mode === "edit" ? editing.row : null;
@@ -286,7 +310,9 @@ function CategoryForm({
     setFailure(null);
     try {
       await saveCategory(values, row?.slug);
-      onDone();
+      onDone(
+        row ? `Saved “${values.name}”.` : `“${values.name}” is in the Collections menu now.`,
+      );
     } catch (e) {
       setFailure(e instanceof Error ? e.message : "Could not save.");
     }
@@ -373,6 +399,7 @@ function CategoryForm({
               <Input
                 id="cat-order"
                 type="number"
+                inputMode="numeric"
                 className="nums mt-1.5"
                 {...register("sortOrder")}
               />
@@ -427,15 +454,19 @@ function CategoryForm({
           </div>
         </fieldset>
 
-        <div className="flex gap-3">
-          <Button type="submit" disabled={isSubmitting || uploading}>
+        <SaveBar>
+          <Button
+            type="submit"
+            disabled={isSubmitting || uploading}
+            className="flex-1 sm:flex-none"
+          >
             {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
             {row ? "Save changes" : "Create category"}
           </Button>
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-        </div>
+        </SaveBar>
       </form>
     </>
   );

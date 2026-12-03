@@ -95,15 +95,49 @@ function Section({
   );
 }
 
-/** The shared shape of the two breakdown tables. */
+/**
+ * The shared shape of the two breakdown tables.
+ *
+ * A table from sm up, and a stack of small cards below it. Four money-and-
+ * weight columns do not fit across 375px: the table used to scroll sideways,
+ * which hides the column — "Worth today" — that is the reason anyone opens
+ * this screen. Stacked, every figure is on the page with its own label.
+ */
 function GroupTable({ groups, heading }: { groups: Group[]; heading: string }) {
   if (groups.length === 0) {
     return <p className="text-sm text-warmgrey">Nothing in stock to break down yet.</p>;
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+    <>
+      <ul className="space-y-3 sm:hidden">
+        {groups.map((group) => (
+          <li key={group.key} className="rounded-lg border border-gold/20 p-3">
+            {/*
+              The collection and what it is worth on one line each, because
+              those are the two the eye is here for; the count and the weight
+              share the line underneath. Three columns put a seven-figure
+              rupee total in a third of 375px, which broke it mid-number.
+            */}
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <p className="font-medium text-ink">{group.label}</p>
+              <p className="nums font-display text-lg text-primary">{formatPKR(group.value)}</p>
+            </div>
+            <dl className="mt-1 flex flex-wrap gap-x-4 text-xs text-warmgrey">
+              <div className="flex gap-1.5">
+                <dt>Pieces</dt>
+                <dd className="nums text-ink">{group.pieces}</dd>
+              </div>
+              <div className="flex gap-1.5">
+                <dt>Gold</dt>
+                <dd className="nums text-ink">{formatTola(group.grams)}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ul>
+
+      <table className="hidden w-full text-sm sm:table">
         <thead>
           <tr className="border-b border-gold/20 text-left text-[11px] uppercase tracking-widest text-warmgrey">
             <th className="pb-2 font-semibold">{heading}</th>
@@ -125,7 +159,7 @@ function GroupTable({ groups, heading }: { groups: Group[]; heading: string }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </>
   );
 }
 
