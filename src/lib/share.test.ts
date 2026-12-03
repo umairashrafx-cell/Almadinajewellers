@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STATEMENT_ENTRIES, statementShareMessage } from "@/lib/share";
+import { STATEMENT_ENTRIES, statementFileName, statementShareMessage } from "@/lib/share";
 import type { LedgerEntry } from "@/lib/customers";
 
 /**
@@ -37,6 +37,10 @@ function entry(over: Partial<LedgerEntry> & Pick<LedgerEntry, "kind" | "amount_p
         : -Number(over.amount_pkr)),
     kind: over.kind,
     amount_pkr: over.amount_pkr,
+    gold_category: over.gold_category ?? null,
+    purity: over.purity ?? null,
+    weight_g: over.weight_g ?? null,
+    signed_weight_g: over.signed_weight_g ?? null,
   };
 }
 
@@ -50,6 +54,29 @@ const LEDGER: LedgerEntry[] = [
     description: "Bangles",
   }),
 ];
+
+describe("statementFileName", () => {
+  it("names the shop, the customer and the day, and not the mobile number", () => {
+    expect(statementFileName("Bilal Test", AT, "jpg")).toBe(
+      "al-madina-hisaab-bilal-test-2026-12-02.jpg",
+    );
+    expect(statementFileName("Bilal Test", AT, "pdf")).toBe(
+      "al-madina-hisaab-bilal-test-2026-12-02.pdf",
+    );
+  });
+
+  it("stays a usable file name when the name is written in Urdu script", () => {
+    expect(statementFileName("\u0628\u0644\u0627\u0644", AT, "pdf")).toBe(
+      "al-madina-hisaab-2026-12-02.pdf",
+    );
+  });
+
+  it("keeps punctuation and spaces out of it", () => {
+    expect(statementFileName("Hajji M. Akram & Sons", AT)).toBe(
+      "al-madina-hisaab-hajji-m-akram-sons-2026-12-02.jpg",
+    );
+  });
+});
 
 describe("statementShareMessage", () => {
   const text = statementShareMessage({ name: "Ayesha Test", entries: LEDGER, at: AT });
@@ -209,5 +236,75 @@ describe("statementShareMessage", () => {
      * the block wraps like any other message and is not measured here.
      */
     for (const line of monospaceLines(wordy)) expect(line.length).toBeLessThanOrEqual(34);
+  });
+
+  /*
+   * Gold on the statement. The weight the shop holds is a second thing owed,
+   * in tolas, and these say so on the message as well as on the screens.
+   */
+  const GOLD: LedgerEntry[] = [
+    entry({
+      kind: "gold_in",
+      amount_pkr: 0,
+      weight_g: 23.328,
+      signed_weight_g: 23.328,
+      gold_category: "Bangles",
+      purity: "22K",
+      happened_on: "2026-11-26",
+      description: "Purani chooriyan",
+    }),
+    entry({ kind: "charge", amount_pkr: 2000, happened_on: "2026-11-24", description: "Banwai" }),
+  ];
+
+  it("gives the gold its own line, in tolas, saying who holds it", () => {
+    const gold = statementShareMessage({ name: "Bilal Test", entries: GOLD, at: AT });
+    expect(gold).toContain("Sona: *2.000 tola*");
+    expect(gold).toContain("Dukaan ke paas");
+  });
+
+  it("says nothing about gold when there is none", () => {
+    const money = statementShareMessage({ name: "Bilal Test", entries: LEDGER, at: AT });
+    expect(money).not.toContain("Sona:");
+    expect(money).not.toContain("t = tola");
+  });
+
+  it("prints a gold entry as weight, not as the zero rupees it carries", () => {
+    const gold = statementShareMessage({ name: "Bilal Test", entries: GOLD, at: AT });
+    const row = monospaceLines(gold).find((line) => line.includes("Purani"));
+    expect(row).toContain("+ 2.000t");
+    // The rupee figure it carries is zero, and zero is not on the line.
+    expect(row).not.toContain("Rs");
+    expect(row).not.toMatch(/\s0$/);
+    // And the unit is named, once, under the block.
+    expect(gold).toContain("PKR \u00b7 t = tola");
+  });
+
+  it("keeps a mixed block inside the width WhatsApp will not wrap", () => {
+    const gold = statementShareMessage({
+      name: "Bilal Test",
+      entries: [...GOLD, ...LEDGER],
+      at: AT,
+    });
+    for (const line of monospaceLines(gold)) expect(line.length).toBeLessThanOrEqual(34);
+  });
+
+  it("reads a gold_out as the shop giving the metal back", () => {
+    const back = statementShareMessage({
+      name: "Bilal Test",
+      entries: [
+        entry({
+          kind: "gold_out",
+          amount_pkr: 0,
+          weight_g: 11.664,
+          signed_weight_g: -11.664,
+          description: "Wapas",
+        }),
+      ],
+      at: AT,
+    });
+    const row = monospaceLines(back).find((line) => line.includes("Wapas"));
+    expect(row).toContain("- 1.000t");
+    // Nothing is held any more, so the standing line is the overdrawn one.
+    expect(back).toContain("Zyada nikla");
   });
 });

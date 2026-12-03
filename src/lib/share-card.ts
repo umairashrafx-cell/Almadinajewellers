@@ -5,8 +5,24 @@ import pathorIcon from "@/assets/rate-icons/pathor.png";
 import pieceIcon from "@/assets/rate-icons/piece.png";
 import silverIcon from "@/assets/rate-icons/silver.png";
 import type { ProductDetail } from "@/lib/catalogue";
+import {
+  LEDGER_KIND_INFO,
+  balanceOf,
+  entrySign,
+  formatLedgerPKR,
+  formatTola,
+  goldBalanceOf,
+  goldStandingOf,
+  isGoldKind,
+  ledgerTotals,
+  standingOf,
+  type LedgerEntry,
+} from "@/lib/customers";
+import { pdfFromJpeg } from "@/lib/pdf";
+import { dayName, pktDay, pktTime } from "@/lib/pkt";
 import { RATE_BOARD, formatRateDate, formatRateStamp, type RateSnapshot } from "@/lib/rates";
 import { listedWeightG } from "@/lib/pricing";
+import { STATEMENT_ENTRIES } from "@/lib/share";
 import { SITE, formatGrams, formatPKR } from "@/lib/site";
 
 /**
@@ -315,15 +331,21 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[
   return lines;
 }
 
-function newCanvas(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+function newCanvas(
+  h: number = CARD_H,
+  scale: number = SCALE,
+): {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+} {
   const canvas = document.createElement("canvas");
-  canvas.width = CARD_W * SCALE;
-  canvas.height = CARD_H * SCALE;
+  canvas.width = Math.round(CARD_W * scale);
+  canvas.height = Math.round(h * scale);
 
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("This browser cannot draw the picture.");
 
-  ctx.scale(SCALE, SCALE);
+  ctx.scale(scale, scale);
   ctx.textRendering = "geometricPrecision";
 
   return { canvas, ctx };
@@ -708,14 +730,14 @@ const COLUMN = { L: 48, R: 748, mid: 398 } as const;
  * The cream ground and the bridal photograph behind its gold curve, shared by
  * every light card so they read as one family.
  */
-async function drawLightGround(ctx: CanvasRenderingContext2D): Promise<void> {
+async function drawLightGround(ctx: CanvasRenderingContext2D, h: number = CARD_H): Promise<void> {
   // Cream, warming towards the foot.
-  const ground = ctx.createLinearGradient(0, 0, 0, CARD_H);
+  const ground = ctx.createLinearGradient(0, 0, 0, h);
   ground.addColorStop(0, LIGHT.ivory);
   ground.addColorStop(0.6, LIGHT.cream);
   ground.addColorStop(1, LIGHT.champagne);
   ctx.fillStyle = ground;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.fillRect(0, 0, CARD_W, h);
 
   /*
    * The jewellery, behind a curve rather than a straight edge.
@@ -724,32 +746,39 @@ async function drawLightGround(ctx: CanvasRenderingContext2D): Promise<void> {
    * taint the canvas the way a storage image would. The curve is stroked in
    * gold afterwards, which is what turns a cropped photograph into an inlay.
    */
+  /*
+   * The curve is drawn in the card's own height, not in 1350. Every y along it
+   * is a fraction of the way down, so a taller card - the statement, which
+   * grows with the number of entries - gets the same curve stretched rather
+   * than the same curve stopping two thirds of the way down a cream page.
+   */
+  const k = h / CARD_H;
   const sweep = new Path2D();
   sweep.moveTo(CARD_W, 0);
   sweep.lineTo(792, 0);
-  sweep.bezierCurveTo(846, 300, 742, 560, 806, 830);
-  sweep.bezierCurveTo(852, 1030, 826, 1180, 906, CARD_H);
-  sweep.lineTo(CARD_W, CARD_H);
+  sweep.bezierCurveTo(846, 300 * k, 742, 560 * k, 806, 830 * k);
+  sweep.bezierCurveTo(852, 1030 * k, 826, 1180 * k, 906, h);
+  sweep.lineTo(CARD_W, h);
   sweep.closePath();
 
   try {
     const bg = await loadImage(rateCardBackground);
     ctx.save();
     ctx.clip(sweep);
-    drawCover(ctx, bg, 700, 0, CARD_W - 700, CARD_H, 120);
+    drawCover(ctx, bg, 700, 0, CARD_W - 700, h, 120);
     // A whisper of cream so the gold in the picture sits with the card's gold.
     ctx.fillStyle = "rgba(250,247,242,0.12)";
-    ctx.fillRect(700, 0, CARD_W - 700, CARD_H);
+    ctx.fillRect(700, 0, CARD_W - 700, h);
     ctx.restore();
   } catch {
     ctx.save();
     ctx.clip(sweep);
     ctx.fillStyle = LIGHT.greenDeep;
-    ctx.fillRect(700, 0, CARD_W - 700, CARD_H);
+    ctx.fillRect(700, 0, CARD_W - 700, h);
     ctx.restore();
   }
 
-  ctx.strokeStyle = goldLeaf(ctx, 760, 0, 920, CARD_H);
+  ctx.strokeStyle = goldLeaf(ctx, 760, 0, 920, h);
   ctx.lineWidth = 7;
   ctx.stroke(sweep);
 }
@@ -941,7 +970,7 @@ function drawMarks(ctx: CanvasRenderingContext2D, markY: number): void {
 }
 
 /** The deep green band across the foot: the web address and the shop's. */
-function drawFooterBand(ctx: CanvasRenderingContext2D): void {
+function drawFooterBand(ctx: CanvasRenderingContext2D, h: number = CARD_H): void {
   /*
    * The footer band: the address to type, and the address to walk to.
    *
@@ -949,14 +978,14 @@ function drawFooterBand(ctx: CanvasRenderingContext2D): void {
    * cream, and gives the one line somebody has to read back the highest
    * contrast on the whole picture.
    */
-  const footY = CARD_H - 104;
+  const footY = h - 104;
 
   ctx.fillStyle = LIGHT.green;
   ctx.beginPath();
   ctx.moveTo(0, footY + 26);
   ctx.quadraticCurveTo(CARD_W * 0.4, footY - 16, CARD_W, footY + 4);
-  ctx.lineTo(CARD_W, CARD_H);
-  ctx.lineTo(0, CARD_H);
+  ctx.lineTo(CARD_W, h);
+  ctx.lineTo(0, h);
   ctx.closePath();
   ctx.fill();
 
@@ -967,7 +996,7 @@ function drawFooterBand(ctx: CanvasRenderingContext2D): void {
   ctx.quadraticCurveTo(CARD_W * 0.4, footY - 16, CARD_W, footY + 4);
   ctx.stroke();
 
-  const footTextY = CARD_H - 40;
+  const footTextY = h - 40;
 
   iconGlobe(ctx, 70, footTextY - 8, 15);
 
@@ -1670,4 +1699,348 @@ export async function renderProductCard(product: ProductDetail, listedPkr: numbe
 
   drawFooterBand(ctx);
   return toJpeg(canvas);
+}
+
+/** A customer's own hisaab, ready to draw. */
+export type StatementCardInput = {
+  /** The customer's name. Their mobile number is deliberately not on the card. */
+  name: string;
+  /** Newest first, as fetchMyLedger returns it and as both screens hold it. */
+  entries: ReadonlyArray<LedgerEntry>;
+  at?: Date;
+};
+
+/*
+ * The statement is the one card that is not a fixed picture: it is as tall as
+ * the book it is drawn from. These are the pieces its height is made of, and
+ * statementCardHeight adds them up - so the ground, the curve and the footer
+ * band are drawn to the same number the rows were laid out against.
+ */
+const STATEMENT_TOP = 534; // Where every light card's content starts, under the pill.
+const STATEMENT_PANEL_H = 188; // The balance panel.
+const STATEMENT_GOLD_H = 126; // The gold row and the gap under it.
+const STATEMENT_HEAD_H = 40; // The table's column heads.
+const STATEMENT_ROW_H = 52;
+const STATEMENT_EMPTY_H = 76; // "Abhi koi entry nahi", in place of a table.
+/*
+ * The foot: the gold rule and note 24 below the last row, the tagline under
+ * that, the three marks at +182, and the band. The marks reach +206 and the
+ * band's curve rises 120 above the card's bottom edge, so anything under 336
+ * draws the band through them.
+ */
+const STATEMENT_FOOT = 344;
+
+/** How many entries this statement will draw. */
+function statementRows(entries: ReadonlyArray<LedgerEntry>): number {
+  return Math.min(entries.length, STATEMENT_ENTRIES);
+}
+
+/**
+ * How tall this customer's statement comes out.
+ *
+ * Exported because it is arithmetic rather than drawing, and arithmetic can be
+ * tested without a canvas.
+ */
+export function statementCardHeight(entries: ReadonlyArray<LedgerEntry>): number {
+  const rows = statementRows(entries);
+  const gold = goldStandingOf(goldBalanceOf(entries)) === "none" ? 0 : STATEMENT_GOLD_H;
+  const table = rows === 0 ? STATEMENT_EMPTY_H : STATEMENT_HEAD_H + rows * STATEMENT_ROW_H;
+
+  return STATEMENT_TOP + STATEMENT_PANEL_H + 28 + gold + table + STATEMENT_FOOT;
+}
+
+/** Cuts a line of text to fit, with an ellipsis, in whatever font is set. */
+function ellipsise(ctx: CanvasRenderingContext2D, text: string, max: number): string {
+  if (ctx.measureText(text).width <= max) return text;
+
+  let cut = text;
+  while (cut.length > 1 && ctx.measureText(`${cut}\u2026`).width > max) cut = cut.slice(0, -1);
+  return `${cut.trimEnd()}\u2026`;
+}
+
+/** One line of the ledger: the date, what it was, and the figure. */
+function statementRow(
+  ctx: CanvasRenderingContext2D,
+  y: number,
+  entry: LedgerEntry,
+  zebra: boolean,
+): void {
+  const { L, R } = COLUMN;
+  const h = STATEMENT_ROW_H;
+
+  if (zebra) {
+    ctx.fillStyle = "rgba(255,253,250,0.72)";
+    ctx.fillRect(L, y, R - L, h);
+  }
+
+  ctx.fillStyle = "rgba(201,162,75,0.2)";
+  ctx.fillRect(L, y + h - 1, R - L, 1);
+
+  const gold = isGoldKind(entry.kind);
+  const weight = entry.weight_g === null ? null : Number(entry.weight_g);
+  const hasWeight = weight !== null && Number.isFinite(weight) && weight > 0;
+
+  /*
+   * The figure is drawn first because the description is cut to what is left
+   * after it, not the other way round. A long description is still readable
+   * when it is trimmed; a trimmed figure is a different number.
+   *
+   * Gold is set in bronze and money in green. The two units sit in one column
+   * and a reader scanning down it needs to see which is which before reading
+   * either - bronze is the only other colour on this card with the contrast to
+   * carry a figure on cream.
+   */
+  const figure = gold
+    ? `${entrySign(entry)} ${formatTola(hasWeight ? weight : 0)}`
+    : `${entrySign(entry)} ${formatLedgerPKR(Number(entry.amount_pkr))}`;
+
+  ctx.font = `600 27px ${SANS}`;
+  ctx.textAlign = "right";
+  ctx.fillStyle = gold ? LIGHT.bronze : LIGHT.green;
+  ctx.fillText(figure, R - 20, y + 34);
+  const figureW = ctx.measureText(figure).width;
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = LIGHT.greenSoft;
+  ctx.font = `400 21px ${SANS}`;
+  ctx.fillText(dayName(entry.happened_on), L + 20, y + 33);
+
+  // What the entry was, and under it the metal if the shop recorded any.
+  const detail = [
+    entry.gold_category,
+    entry.purity,
+    gold ? null : hasWeight ? formatTola(weight) : null,
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(" \u00b7 ");
+
+  const what = entry.description ?? LEDGER_KIND_INFO[entry.kind].urdu;
+  const textX = L + 150;
+  const textMax = R - 20 - figureW - 28 - textX;
+
+  ctx.fillStyle = LIGHT.green;
+  ctx.font = `400 25px ${SANS}`;
+  ctx.fillText(ellipsise(ctx, what, textMax), textX, detail ? y + 26 : y + 33);
+
+  if (detail) {
+    ctx.fillStyle = LIGHT.greenSoft;
+    ctx.font = `400 19px ${SANS}`;
+    ctx.fillText(ellipsise(ctx, detail, textMax), textX, y + 46);
+  }
+}
+
+/**
+ * A customer's hisaab, as a picture.
+ *
+ * The same cream, gold and green as the rate and estimate cards, so a
+ * statement arrives from the shop the customer already recognises. The balance
+ * is the headline, in gold leaf on green; the gold the shop is holding gets a
+ * row of its own in tolas, because it is a second thing owed and not a
+ * conversion of the figure above it; then the entries, newest first.
+ *
+ * Every figure comes from the same functions the screens and the WhatsApp
+ * statement use - balanceOf, ledgerTotals, goldBalanceOf, entrySign - so a
+ * picture cannot say one thing while the account page says another.
+ *
+ * The customer's name is on it and their mobile number is not, for the reason
+ * statementShareMessage gives: a statement forwarded into the wrong chat
+ * should be figures rather than figures attached to a reachable person.
+ */
+async function drawStatement(input: StatementCardInput): Promise<HTMLCanvasElement> {
+  const at = input.at ?? new Date();
+  const entries = input.entries;
+
+  const [, icons, lockup] = await Promise.all([
+    ensureFonts(),
+    loadMetalIcons(),
+    loadImage(brandLockup).catch(() => null),
+  ]);
+
+  const h = statementCardHeight(entries);
+  /*
+   * A tall card is drawn at less than 2x, so that no statement ever asks a
+   * phone for a bigger canvas than the rate card already does.
+   *
+   * The rest of the family is 1080x1350 at 2x, which is 5.8 million pixels; a
+   * fifteen-entry statement at the same 2x would be half again as many, and
+   * the one canvas that failed on a low-end device failed by running out of
+   * memory rather than by drawing wrong. The figures on this card are set
+   * large - 27px in a 1080-wide frame - so the lost resolution costs nothing a
+   * reader would notice, and WhatsApp re-encodes anything over about 1600px
+   * wide in any case.
+   */
+  const scale = SCALE * Math.min(1, Math.sqrt(CARD_H / h));
+  const { canvas, ctx } = newCanvas(h, scale);
+  const { L, R, mid } = COLUMN;
+
+  await drawLightGround(ctx, h);
+  drawLockup(ctx, lockup);
+
+  const bandY = 318;
+  const bandH = 128;
+  // The name is the subtitle: this card is addressed to one person.
+  ctx.font = `500 26px ${SANS}`;
+  const who = ellipsise(ctx, input.name.toUpperCase(), 540);
+  drawTitleBand(ctx, bandY, bandH, ["", "Hisaab", " Statement"], who);
+
+  drawPill(ctx, bandY + bandH + 14, `${dayName(pktDay(at))} \u00b7 ${pktTime(at)}`);
+
+  const balance = balanceOf(entries);
+  const standing = standingOf(balance);
+  const totals = ledgerTotals(entries);
+  const goldG = goldBalanceOf(entries);
+  const goldStanding = goldStandingOf(goldG);
+
+  let y = STATEMENT_TOP;
+
+  // The balance, on green in gold leaf, said in the words the screens use.
+  ctx.save();
+  ctx.shadowColor = "rgba(11,61,46,0.3)";
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = LIGHT.green;
+  roundedRect(ctx, L, y, R - L, STATEMENT_PANEL_H, 18);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = goldLeaf(ctx, L, y, R, y + STATEMENT_PANEL_H);
+  ctx.lineWidth = 3;
+  roundedRect(ctx, L, y, R - L, STATEMENT_PANEL_H, 18);
+  ctx.stroke();
+
+  const label =
+    standing === "owes"
+      ? "BAQAYA \u00b7 AAP KE ZIMME"
+      : standing === "credit"
+        ? "JAMA \u00b7 DUKAAN KE PAAS"
+        : standing === "clear"
+          ? "HISAAB BARABAR"
+          : "DUKAAN SE RAABTA KAREIN";
+
+  ctx.fillStyle = "rgba(242,231,212,0.9)";
+  ctx.font = `600 20px ${SANS}`;
+  tracked(ctx, label, mid, y + 48, 5, "center");
+
+  const figure = formatLedgerPKR(balance);
+  let size = 76;
+  ctx.font = `700 ${size}px ${SANS}`;
+  while (ctx.measureText(figure).width > R - L - 80 && size > 42) {
+    size -= 4;
+    ctx.font = `700 ${size}px ${SANS}`;
+  }
+  const figureW = ctx.measureText(figure).width;
+  ctx.textAlign = "center";
+  ctx.fillStyle = goldLeaf(ctx, mid - figureW / 2, y + 70, mid + figureW / 2, y + 130);
+  ctx.fillText(figure, mid, y + 124);
+
+  const sep = ctx.createLinearGradient(L + 80, 0, R - 80, 0);
+  sep.addColorStop(0, "rgba(201,162,75,0)");
+  sep.addColorStop(0.5, "rgba(201,162,75,0.65)");
+  sep.addColorStop(1, "rgba(201,162,75,0)");
+  ctx.fillStyle = sep;
+  ctx.fillRect(L + 80, y + 144, R - L - 160, 1.5);
+
+  // The two totals the whole book adds up to, said once - and not at all on
+  // an empty book, where two zeroes under a zero say nothing.
+  if (entries.length > 0) {
+    ctx.fillStyle = "rgba(242,231,212,0.85)";
+    ctx.font = `400 23px ${SANS}`;
+    ctx.fillText(
+      `Kharidari ${formatLedgerPKR(totals.owedAdded)}  \u00b7  Wasooli ${formatLedgerPKR(totals.owedCleared)}`,
+      mid,
+      y + 174,
+    );
+  }
+  ctx.textAlign = "left";
+
+  y += STATEMENT_PANEL_H + 28;
+
+  /*
+   * The gold, in tolas, only when the shop is holding some. A customer who has
+   * never left gold at the counter should not read a row about it.
+   */
+  if (goldStanding !== "none") {
+    estimateRow(
+      ctx,
+      y,
+      icons["22K"],
+      ["Sona", goldStanding === "held" ? "Dukaan ke paas" : "Zyada nikla"],
+      [formatTola(goldG), `${Math.abs(goldG).toFixed(3)} grams`],
+    );
+    y += STATEMENT_GOLD_H;
+  }
+
+  const shown = entries.slice(0, statementRows(entries));
+
+  if (shown.length === 0) {
+    ctx.textAlign = "center";
+    ctx.fillStyle = LIGHT.greenSoft;
+    ctx.font = `400 26px ${SANS}`;
+    ctx.fillText("Abhi koi entry nahi.", mid, y + 46);
+    ctx.textAlign = "left";
+    y += STATEMENT_EMPTY_H;
+  } else {
+    ctx.fillStyle = LIGHT.greenSoft;
+    ctx.font = `600 18px ${SANS}`;
+    tracked(ctx, "TAREEKH", L + 20, y + 24, 2);
+    tracked(ctx, "TAFSEEL", L + 150, y + 24, 2);
+    /*
+     * Placed by its measured width, not by ctx.textAlign: tracked() sets the
+     * alignment itself, so a right-aligned heading handed to it is drawn from
+     * the right edge leftwards - which put RAQAM out over the photograph.
+     */
+    tracked(ctx, "RAQAM", R - 20 - trackedWidth(ctx, "RAQAM", 2), y + 24, 2);
+
+    ctx.fillStyle = goldLeaf(ctx, L, y + 34, R, y + 36);
+    ctx.fillRect(L, y + 34, R - L, 2);
+    y += STATEMENT_HEAD_H;
+
+    shown.forEach((entry, i) => {
+      statementRow(ctx, y + i * STATEMENT_ROW_H, entry, i % 2 === 1);
+    });
+    y += shown.length * STATEMENT_ROW_H;
+  }
+
+  const rest = entries.length - shown.length;
+  drawClosing(
+    ctx,
+    y + 24,
+    rest > 0
+      ? `Nayi ${shown.length} entries \u00b7 aur ${rest} purani app aur website par`
+      : "Dukaan ke record se \u00b7 poora hisaab app aur website par",
+  );
+  drawMarks(ctx, y + 182);
+  drawFooterBand(ctx, h);
+
+  return canvas;
+}
+
+/** The statement as a picture, for WhatsApp. */
+export async function renderStatementCard(input: StatementCardInput): Promise<Blob> {
+  return toJpeg(await drawStatement(input));
+}
+
+/**
+ * The same statement as a one-page PDF.
+ *
+ * The picture goes into the page undecoded, so this is the JPG in a document
+ * rather than a second rendering of the same figures. A customer who asks for
+ * "PDF main" gets a file that opens the same everywhere and prints on A4; the
+ * one who asks for a picture gets the picture. Neither can disagree with the
+ * other or with the account page, because all three are drawn by the function
+ * above from the ledger's own arithmetic.
+ */
+export async function renderStatementPdf(input: StatementCardInput): Promise<Blob> {
+  const canvas = await drawStatement(input);
+  const jpeg = new Uint8Array(await (await toJpeg(canvas)).arrayBuffer());
+
+  const pdf = pdfFromJpeg({
+    jpeg,
+    width: canvas.width,
+    height: canvas.height,
+    title: `Hisaab \u2014 ${input.name}`,
+    ...(input.at ? { at: input.at } : {}),
+  });
+
+  return new Blob([pdf], { type: "application/pdf" });
 }

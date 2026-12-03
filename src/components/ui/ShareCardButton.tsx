@@ -28,6 +28,8 @@ type Props = {
   children?: React.ReactNode;
   /** Draw as a square tile, for a row of ways to share. */
   tile?: boolean;
+  /** What is being made, for the button's own words while it makes it. */
+  noun?: string;
   /**
    * The Android app's own share, and never passed by the website. The same
    * arrangement as the calculator's `approx`.
@@ -52,6 +54,7 @@ export function ShareCardButton({
   className,
   children = "Share as picture",
   tile = false,
+  noun = "picture",
   share,
 }: Props) {
   const [busy, setBusy] = useState(false);
@@ -72,7 +75,12 @@ export function ShareCardButton({
         return;
       }
 
-      const file = new File([blob], filename, { type: "image/jpeg" });
+      /*
+       * The blob's own type, not a guess: this button also carries the
+       * statement PDF, and a file handed to the share sheet as image/jpeg
+       * arrives somewhere that will try to decode it as one.
+       */
+      const file = new File([blob], filename, { type: blob.type || "image/jpeg" });
 
       if (navigator.canShare?.({ files: [file] })) {
         try {
@@ -96,7 +104,7 @@ export function ShareCardButton({
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setDownloaded(true);
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : "The picture could not be made.");
+      setFailure(e instanceof Error ? e.message : `The ${noun} could not be made.`);
     } finally {
       setBusy(false);
     }
@@ -131,7 +139,7 @@ export function ShareCardButton({
               ? "Saved"
               : children
           : busy
-            ? "Making the picture…"
+            ? `Making the ${noun}…`
             : downloaded
               ? "Saved to your device"
               : children}

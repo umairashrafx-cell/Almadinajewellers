@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, Share2, Wallet } from "lucide-react";
+import { FileText, ImageDown, KeyRound, Loader2, LogOut, Share2, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useCustomerSession } from "@/hooks/use-customer-session";
@@ -9,7 +9,12 @@ import {
   changePin,
   directionOf,
   fetchMyLedger,
+  formatGoldWeight,
   formatLedgerPKR,
+  formatTola,
+  goldBalanceOf,
+  goldStandingOf,
+  isGoldKind,
   isValidPin,
   ledgerTotals,
   signInCustomer,
@@ -19,12 +24,13 @@ import {
   type LedgerEntry,
 } from "@/lib/customers";
 import { dayName } from "@/lib/pkt";
-import { statementShareMessage } from "@/lib/share";
+import { statementFileName, statementShareMessage } from "@/lib/share";
+import { renderStatementCard, renderStatementPdf } from "@/lib/share-card";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
-import { shareText } from "../lib/share";
+import { shareImage, shareText } from "../lib/share";
 
 /**
  * The customer's own page of the shop's book, on their phone.
@@ -166,6 +172,17 @@ function NoLedger({ message }: { message: string | null }) {
 // The book
 // ---------------------------------------------------------------------------
 
+/** The gold on an entry, short enough for a phone's second line. */
+function goldOf(entry: LedgerEntry): string | null {
+  const weight = entry.weight_g === null ? null : Number(entry.weight_g);
+  const parts = [
+    entry.gold_category,
+    entry.purity,
+    weight !== null && Number.isFinite(weight) && weight > 0 ? formatTola(weight) : null,
+  ].filter((part): part is string => Boolean(part));
+  return parts.length > 0 ? parts.join(" \u00b7 ") : null;
+}
+
 function Ledger({ customer }: { customer: CustomerRecord }) {
   const [entries, setEntries] = useState<LedgerEntry[] | null>(null);
   const [fault, setFault] = useState<string | null>(null);
@@ -208,6 +225,8 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
   const balance = balanceOf(entries);
   const standing = standingOf(balance);
   const totals = ledgerTotals(entries);
+  const goldG = goldBalanceOf(entries);
+  const goldStanding = goldStandingOf(goldG);
 
   return (
     <div>
@@ -280,6 +299,19 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
 
       <SendStatement name={customer.name} entries={entries} />
 
+      {/* The gold the shop holds -- a second thing owed, not a conversion of
+          the balance above. Only when there is some. */}
+      {goldStanding === "none" ? null : (
+        <div className="mt-4 rounded-2xl border border-gold/30 bg-champagne/30 px-4 py-3">
+          <p className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
+            {goldStanding === "held" ? "Sona dukaan ke paas" : "Sona zyada nikla"}
+          </p>
+          <p className="nums mt-1 font-display text-xl font-light text-gold-deep">
+            {formatGoldWeight(goldG)}
+          </p>
+        </div>
+      )}
+
       <h2 className="mt-7 mb-2.5 text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
         Hisaab
       </h2>
@@ -304,9 +336,14 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                   </span>
                   {/* The kind is named once: under the description, or in
                       place of it when the shop filed none. */}
-                  <span className="nums block text-[11px] text-warmgrey">
-                    {dayName(entry.happened_on)}
-                    {entry.description ? ` · ${LEDGER_KIND_INFO[entry.kind].urdu}` : ""}
+                  <span className="nums block truncate text-[11px] text-warmgrey">
+                    {[
+                      dayName(entry.happened_on),
+                      entry.description ? LEDGER_KIND_INFO[entry.kind].urdu : null,
+                      goldOf(entry),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 </span>
                 <span
@@ -315,7 +352,11 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                     up ? "text-primary" : "text-settled",
                   )}
                 >
-                  {up ? "+" : "−"} {formatLedgerPKR(Number(entry.amount_pkr))}
+                  {/* Metal, not money, on a gold kind: "Rs. 0" would say
+                      nothing true about it. */}
+                  {isGoldKind(entry.kind)
+                    ? `${up ? "−" : "+"} ${formatTola(Number(entry.weight_g ?? 0))}`
+                    : `${up ? "+" : "−"} ${formatLedgerPKR(Number(entry.amount_pkr))}`}
                 </span>
               </li>
             );
@@ -341,32 +382,85 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
  * something anyone needs to forward.
  */
 function SendStatement({ name, entries }: { name: string; entries: LedgerEntry[] }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"text" | "jpg" | "pdf" | null>(null);
   const [fault, setFault] = useState<string | null>(null);
 
   if (entries.length === 0) return null;
 
-  async function send() {
-    setBusy(true);
+  async function send(kind: "text" | "jpg" | "pdf") {
+    setBusy(kind);
     setFault(null);
+
+    // Stamped once, so the message or the file says when it was made.
+    const at = new Date();
+
     try {
-      await shareText({
+      if (kind === "text") {
+        await shareText({ title: "Hisaab", text: statementShareMessage({ name, entries, at }) });
+        return;
+      }
+
+      /*
+       * The picture and the document are the same drawing; the PDF is that
+       * JPEG inside one A4 page. shareImage writes either to the app's cache
+       * and opens the system sheet - it hands the file over by its own type,
+       * so a PDF arrives as a PDF.
+       */
+      const card = { name, entries, at };
+      const blob =
+        kind === "jpg" ? await renderStatementCard(card) : await renderStatementPdf(card);
+
+      await shareImage({
+        blob,
+        filename: statementFileName(name, at, kind),
         title: "Hisaab",
-        text: statementShareMessage({ name, entries }),
+        // No figures in the caption: they are all in the file.
+        text: SITE.name,
       });
     } catch (e) {
       setFault(e instanceof Error ? e.message : "Bheja nahi ja saka.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   return (
-    <div className="mt-4">
-      <AppButton variant="quiet" disabled={busy} onClick={() => void send()}>
+    <div className="mt-4 space-y-2">
+      <AppButton variant="quiet" disabled={busy !== null} onClick={() => void send("text")}>
         <Share2 className="h-4 w-4" aria-hidden="true" />
-        {busy ? "Bhej rahe hain\u2026" : "Statement bhejein"}
+        {busy === "text" ? "Bhej rahe hain\u2026" : "Statement bhejein"}
       </AppButton>
+
+      {/* The same statement to keep rather than to read in a chat. */}
+      <div className="grid grid-cols-2 gap-2">
+        <AppButton
+          variant="quiet"
+          disabled={busy !== null}
+          onClick={() => void send("jpg")}
+          className="px-3"
+        >
+          {busy === "jpg" ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <ImageDown className="h-4 w-4" aria-hidden="true" />
+          )}
+          {busy === "jpg" ? "Ban raha hai\u2026" : "Tasveer"}
+        </AppButton>
+        <AppButton
+          variant="quiet"
+          disabled={busy !== null}
+          onClick={() => void send("pdf")}
+          className="px-3"
+        >
+          {busy === "pdf" ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <FileText className="h-4 w-4" aria-hidden="true" />
+          )}
+          {busy === "pdf" ? "Ban raha hai\u2026" : "PDF"}
+        </AppButton>
+      </div>
+
       {fault ? (
         <p role="alert" className="mt-2 text-xs font-medium text-destructive">
           {fault}

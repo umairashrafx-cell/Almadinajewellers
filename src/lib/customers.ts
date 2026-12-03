@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
+import { SHEET_TOLA_GRAMS } from "@/lib/counter-calc";
 import { PHONE, whatsappNumber } from "@/lib/phone";
 
 /**
@@ -39,8 +40,15 @@ const untyped = supabase as unknown as SupabaseClient;
 // What an entry is
 // ---------------------------------------------------------------------------
 
-/** The four shapes the counter has. Mirrors the CHECK on customer_transactions. */
-export const LEDGER_KINDS = ["purchase", "charge", "payment", "discount"] as const;
+/** The six shapes the counter has. Mirrors the CHECK on customer_transactions. */
+export const LEDGER_KINDS = [
+  "purchase",
+  "charge",
+  "payment",
+  "discount",
+  "gold_in",
+  "gold_out",
+] as const;
 
 export type LedgerKind = (typeof LEDGER_KINDS)[number];
 
@@ -56,13 +64,45 @@ export type LedgerKind = (typeof LEDGER_KINDS)[number];
  */
 export const LEDGER_KIND_INFO: Record<
   LedgerKind,
-  { label: string; urdu: string; direction: 1 | -1 }
+  { label: string; urdu: string; direction: 1 | -1; moves: "money" | "gold" }
 > = {
-  purchase: { label: "Purchase", urdu: "Kharidari", direction: 1 },
-  charge: { label: "Charge", urdu: "Banwai / marammat", direction: 1 },
-  payment: { label: "Payment", urdu: "Wasooli", direction: -1 },
-  discount: { label: "Discount", urdu: "Riayat", direction: -1 },
+  purchase: { label: "Purchase", urdu: "Kharidari", direction: 1, moves: "money" },
+  charge: { label: "Charge", urdu: "Banwai / marammat", direction: 1, moves: "money" },
+  payment: { label: "Payment", urdu: "Wasooli", direction: -1, moves: "money" },
+  discount: { label: "Discount", urdu: "Riayat", direction: -1, moves: "money" },
+  /*
+   * The two gold kinds carry no money at all: the shop is holding metal, not
+   * owing rupees for it. `direction` still reads the same way -- -1 is the
+   * shop owing the customer -- so a screen can colour a weight by it without
+   * knowing which kind it is looking at.
+   */
+  gold_in: { label: "Gold in", urdu: "Sona jama", direction: -1, moves: "gold" },
+  gold_out: { label: "Gold out", urdu: "Sona wapas", direction: 1, moves: "gold" },
 };
+
+/** The purities the counter offers. The board's three, plus the two the shop
+ *  sees in old jewellery brought in. Free text in the column, a list here. */
+export const GOLD_PURITIES = ["24K", "23.65K", "22K", "21K", "18K"] as const;
+
+/** Shapes a piece comes in, in the shop's own words. A list the form offers,
+ *  not a rule the database enforces -- see the migration on why. */
+export const GOLD_CATEGORIES = [
+  "Bangles",
+  "Ring",
+  "Chain",
+  "Set",
+  "Tops",
+  "Locket",
+  "Bracelet",
+  "Pathoor",
+  "Zewar",
+  "Other",
+] as const;
+
+/** True for the two kinds that move the gold balance and no money. */
+export function isGoldKind(kind: LedgerKind): boolean {
+  return LEDGER_KIND_INFO[kind].moves === "gold";
+}
 
 export function isLedgerKind(value: unknown): value is LedgerKind {
   return typeof value === "string" && (LEDGER_KINDS as readonly string[]).includes(value);
@@ -88,6 +128,15 @@ export type LedgerEntry = {
   signed_amount_pkr: number | string;
   happened_on: string;
   description: string | null;
+  /* What the gold was. Null on an entry that is only money, and on every
+   * entry filed before these columns existed. */
+  gold_category: string | null;
+  purity: string | null;
+  weight_g: number | string | null;
+  /* Signed by the database, and zero on anything but gold_in and gold_out --
+   * a weight on a purchase describes the piece, it does not move the gold
+   * balance. The migration explains why that matters. */
+  signed_weight_g: number | string | null;
 };
 
 export type CustomerRecord = {
@@ -201,6 +250,115 @@ export function formatLedgerPKR(amount: number): string {
     minimumFractionDigits: hasPaisa ? 2 : 0,
     maximumFractionDigits: 2,
   })}`;
+}
+
+/**
+ * Gold as whole milligrams, or null if it is not a weight at all.
+ *
+ * The same discipline toPaisa applies to money, for the same reason: a gold
+ * balance is repeated addition, and 0.1 + 0.2 is not 0.3 in a double. The
+ * column is numeric(10,3), so a milligram is the smallest thing that can
+ * arrive and integers hold it exactly.
+ */
+export function toMilligrams(weight: number | string | null): number | null {
+  if (weight === null) return null;
+
+  let grams: number;
+  if (typeof weight === "string") {
+    const text = weight.trim();
+    if (text === "") return null;
+    grams = Number(text);
+  } else {
+    grams = weight;
+  }
+
+  if (typeof grams !== "number" || !Number.isFinite(grams)) return null;
+  return Math.round(grams * 1000);
+}
+
+/**
+ * The gold the shop is holding, in grams, from the entries and nothing else.
+ *
+ * Positive means the shop holds gold that belongs to the customer; negative
+ * means they have taken more back than they left, which should not happen and
+ * is worth seeing if it does rather than clamping to zero.
+ *
+ * A null weight is zero, not a failure -- every entry filed before these
+ * columns existed has one, and so does every money entry. That is different
+ * from balanceOf, which refuses an unreadable amount: there, a missing figure
+ * means a lost purchase; here, it means the entry was never about gold.
+ * An unreadable weight on an entry that claims to have one is still NaN.
+ */
+export function goldBalanceOf(
+  entries: ReadonlyArray<Pick<LedgerEntry, "signed_weight_g">>,
+): number {
+  let mg = 0;
+
+  for (const entry of entries) {
+    if (entry.signed_weight_g === null || entry.signed_weight_g === undefined) continue;
+    const value = toMilligrams(entry.signed_weight_g);
+    if (value === null) return Number.NaN;
+    mg += value;
+  }
+
+  return mg / 1000;
+}
+
+/** Grams to tola, on the constant the shop's own sheet uses. See
+ *  counter-calc.ts: a figure that disagrees with the sheet is not trusted. */
+export function gramsToTola(grams: number): number {
+  return grams / SHEET_TOLA_GRAMS;
+}
+
+/**
+ * A weight as the shop says it: tola first, grams after.
+ *
+ * Tola leads because that is the unit spoken across the counter, and grams
+ * follow because that is what the scale showed and what any argument will be
+ * settled by. Three decimals on the tola is about a tenth of a gram.
+ */
+export function formatGoldWeight(grams: number): string {
+  if (!Number.isFinite(grams)) return "\u2014";
+
+  const abs = Math.abs(grams);
+  const tola = gramsToTola(abs);
+  return `${tola.toFixed(3)} tola \u00b7 ${abs.toFixed(3)} g`;
+}
+
+/** Just the tola, for a headline that has no room for both. */
+export function formatTola(grams: number): string {
+  if (!Number.isFinite(grams)) return "\u2014";
+  return `${Math.abs(gramsToTola(grams)).toFixed(3)} tola`;
+}
+
+/**
+ * What a gold balance means. "held" is the shop holding the customer's gold.
+ *
+ * The threshold is a tenth of a gram rather than half a unit: gold is worth
+ * roughly thirty thousand rupees a gram, so "near enough nothing" has to be a
+ * much smaller number here than it is for rupees.
+ */
+/**
+ * The sign an entry carries on a customer's own statement.
+ *
+ * Money and metal are read from the same side - the customer's - which is why
+ * a gold row's sign is the opposite of its money direction: `gold_in` lowers
+ * what the shop is owed in rupees and raises the metal it is holding for them,
+ * so on a statement it is a plus. This lives here, once, because the WhatsApp
+ * message and the statement picture must never sign the same entry
+ * differently.
+ */
+export function entrySign(entry: Pick<LedgerEntry, "kind">): "+" | "-" {
+  const owed = directionOf(entry.kind) === 1;
+  return (isGoldKind(entry.kind) ? !owed : owed) ? "+" : "-";
+}
+
+export type GoldStanding = "held" | "over" | "none" | "unknown";
+
+export function goldStandingOf(grams: number): GoldStanding {
+  if (!Number.isFinite(grams)) return "unknown";
+  if (Math.abs(grams) < 0.1) return "none";
+  return grams > 0 ? "held" : "over";
 }
 
 /**
@@ -350,7 +508,9 @@ export async function fetchMyCustomer(): Promise<CustomerRecord | null> {
 export async function fetchMyLedger(): Promise<LedgerEntry[]> {
   const { data, error } = await untyped
     .from("customer_transactions")
-    .select("id, kind, amount_pkr, signed_amount_pkr, happened_on, description")
+    .select(
+      "id, kind, amount_pkr, signed_amount_pkr, happened_on, description, gold_category, purity, weight_g, signed_weight_g",
+    )
     .order("happened_on", { ascending: false })
     .order("created_at", { ascending: false });
 

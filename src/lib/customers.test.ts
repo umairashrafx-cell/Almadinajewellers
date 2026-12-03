@@ -7,12 +7,20 @@ import {
   balanceOf,
   customerEmail,
   directionOf,
+  entrySign,
+  formatGoldWeight,
   formatLedgerPKR,
+  formatTola,
+  goldBalanceOf,
+  goldStandingOf,
+  gramsToTola,
+  isGoldKind,
   isLedgerKind,
   isValidPin,
   ledgerTotals,
   normaliseCustomerPhone,
   standingOf,
+  toMilligrams,
   toPaisa,
   type LedgerEntry,
   type LedgerKind,
@@ -31,7 +39,14 @@ import { PHONE } from "./phone";
  * them disagree fails here rather than at a counter.
  */
 
-/** One entry of each kind, with the sign PostgreSQL actually stored for it. */
+/**
+ * One entry of each MONEY kind, with the sign PostgreSQL actually stored.
+ *
+ * The two gold kinds are not here because they carry no money -- their
+ * amount is zero and their sign says nothing. What the database does with
+ * their WEIGHT is pinned by SIGNED_WEIGHT_IN_POSTGRES below, read back the
+ * same way.
+ */
 const SIGNED_IN_POSTGRES: ReadonlyArray<{ kind: LedgerKind; amount: string; signed: string }> = [
   { kind: "purchase", amount: "125000.00", signed: "125000.00" },
   { kind: "charge", amount: "4500.00", signed: "4500.00" },
@@ -39,13 +54,47 @@ const SIGNED_IN_POSTGRES: ReadonlyArray<{ kind: LedgerKind; amount: string; sign
   { kind: "discount", amount: "1500.00", signed: "-1500.00" },
 ];
 
+/**
+ * What PostgreSQL stores in signed_weight_g, kind by kind.
+ *
+ * Read back from the live database on 2026-12-03 by running the generated
+ * column's own expression over these weights, as numeric(10,3) in and
+ * numeric(11,3) out. Strings, because that is how a numeric arrives through
+ * PostgREST, and the rounding is the column's rather than JavaScript's:
+ * 23.3285 g is stored as 23.329.
+ *
+ * The four money kinds are the point of this fixture. A weight on a purchase
+ * or a payment is description - the shop already credited that gold in rupees
+ * - so the database stores zero against it, and if that ever changes the
+ * ledger starts counting the same gold twice and this fails.
+ */
+const SIGNED_WEIGHT_IN_POSTGRES: ReadonlyArray<{
+  kind: LedgerKind;
+  weight: string;
+  signed: string;
+}> = [
+  { kind: "gold_in", weight: "23.329", signed: "23.329" },
+  { kind: "gold_out", weight: "11.664", signed: "-11.664" },
+  { kind: "purchase", weight: "23.328", signed: "0.000" },
+  { kind: "charge", weight: "5.500", signed: "0.000" },
+  { kind: "payment", weight: "11.664", signed: "0.000" },
+  { kind: "discount", weight: "5.500", signed: "0.000" },
+];
+
 function entry(signed: number | string): Pick<LedgerEntry, "signed_amount_pkr"> {
   return { signed_amount_pkr: signed };
 }
 
 describe("the kinds", () => {
-  it("knows the four the schema allows and nothing else", () => {
-    expect([...LEDGER_KINDS]).toEqual(["purchase", "charge", "payment", "discount"]);
+  it("knows the six the schema allows and nothing else", () => {
+    expect([...LEDGER_KINDS]).toEqual([
+      "purchase",
+      "charge",
+      "payment",
+      "discount",
+      "gold_in",
+      "gold_out",
+    ]);
     expect(isLedgerKind("purchase")).toBe(true);
     expect(isLedgerKind("adjustment")).toBe(false);
     expect(isLedgerKind("")).toBe(false);
@@ -60,8 +109,9 @@ describe("the kinds", () => {
     }
   });
 
-  it("covers every kind in that fixture, so a new kind cannot slip past", () => {
-    expect(SIGNED_IN_POSTGRES.map((r) => r.kind).sort()).toEqual([...LEDGER_KINDS].sort());
+  it("covers every money kind in that fixture, so a new one cannot slip past", () => {
+    const money = LEDGER_KINDS.filter((kind) => !isGoldKind(kind));
+    expect(SIGNED_IN_POSTGRES.map((r) => r.kind).sort()).toEqual([...money].sort());
   });
 });
 
@@ -273,5 +323,201 @@ describe("customerEmail", () => {
     const second = normaliseCustomerPhone("+92 321 7759959");
     expect(first).not.toBe(null);
     expect(customerEmail(first as string)).toBe(customerEmail(second as string));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Gold
+// ---------------------------------------------------------------------------
+
+/**
+ * The gold half of the ledger.
+ *
+ * The rule these are really protecting is the one in the migration: a weight
+ * on a purchase or a payment DESCRIBES the piece and must never reach the gold
+ * balance, because that gold was bought and paid for in rupees. Getting this
+ * wrong means telling a customer the shop holds metal it already owns.
+ */
+
+function goldEntry(
+  kind: LedgerKind,
+  weightG: number | null,
+  signedWeightG: number | string | null,
+): Pick<LedgerEntry, "kind" | "weight_g" | "signed_weight_g"> {
+  return { kind, weight_g: weightG, signed_weight_g: signedWeightG };
+}
+
+describe("toMilligrams", () => {
+  it("reads grams as whole milligrams", () => {
+    expect(toMilligrams(11.664)).toBe(11664);
+    expect(toMilligrams("11.664")).toBe(11664);
+  });
+
+  it("refuses what is not a weight, blank strings included", () => {
+    expect(toMilligrams(null)).toBeNull();
+    expect(toMilligrams("")).toBeNull();
+    expect(toMilligrams("   ")).toBeNull();
+    expect(toMilligrams("gold")).toBeNull();
+    expect(toMilligrams(Number.NaN)).toBeNull();
+  });
+});
+
+describe("goldBalanceOf", () => {
+  it("adds what came in and takes off what went back", () => {
+    expect(
+      goldBalanceOf([goldEntry("gold_in", 23.328, 23.328), goldEntry("gold_out", 11.664, -11.664)]),
+    ).toBeCloseTo(11.664, 6);
+  });
+
+  it("does NOT count a weight recorded on a purchase or a payment", () => {
+    /* The whole point. The shop bought this gold and credited rupees for it;
+     * counting the weight too would say it holds what it owns. */
+    const described = goldBalanceOf([
+      goldEntry("payment", 11.664, 0),
+      goldEntry("purchase", 23.328, 0),
+      goldEntry("charge", 5, 0),
+      goldEntry("discount", 5, 0),
+    ]);
+    expect(described).toBe(0);
+  });
+
+  it("treats a money-only entry as no gold rather than as broken", () => {
+    expect(goldBalanceOf([goldEntry("payment", null, null)])).toBe(0);
+    // An entry filed before these columns existed looks exactly like this.
+    expect(goldBalanceOf([{ kind: "purchase" } as unknown as LedgerEntry])).toBe(0);
+  });
+
+  it("refuses a weight it cannot read rather than dropping it", () => {
+    expect(goldBalanceOf([goldEntry("gold_in", 10, "heavy")])).toBeNaN();
+  });
+
+  it("adds in milligrams, so a long book does not drift", () => {
+    const tenth = Array.from({ length: 30 }, () => goldEntry("gold_in", 0.1, 0.1));
+    expect(goldBalanceOf(tenth)).toBe(3);
+  });
+
+  it("is zero for an empty book", () => {
+    expect(goldBalanceOf([])).toBe(0);
+  });
+});
+
+describe("the gold kinds", () => {
+  it("names exactly the two that move metal", () => {
+    expect(LEDGER_KINDS.filter(isGoldKind)).toEqual(["gold_in", "gold_out"]);
+  });
+
+  it("points gold the shop holds the same way as money the shop holds", () => {
+    // Both mean "the shop owes the customer", so a screen can colour by sign.
+    expect(directionOf("gold_in")).toBe(-1);
+    expect(directionOf("payment")).toBe(-1);
+    expect(directionOf("gold_out")).toBe(1);
+  });
+
+  it("keeps the money totals out of the gold kinds", () => {
+    const totals = ledgerTotals([
+      { kind: "gold_in", amount_pkr: 0 },
+      { kind: "gold_out", amount_pkr: 0 },
+      { kind: "purchase", amount_pkr: 1000 },
+    ]);
+    expect(totals.owedAdded).toBe(1000);
+    expect(totals.owedCleared).toBe(0);
+  });
+});
+
+describe("weights on screen", () => {
+  it("leads with tola, which is what the counter says", () => {
+    expect(formatGoldWeight(11.664)).toBe("1.000 tola \u00b7 11.664 g");
+    expect(formatTola(11.664)).toBe("1.000 tola");
+  });
+
+  it("uses the sheet's tola, not a rounder one", () => {
+    // 11.664, per counter-calc.ts. A figure that disagrees with the shop's
+    // own sheet is a figure nobody trusts.
+    expect(gramsToTola(11.664)).toBe(1);
+  });
+
+  it("prints a dash rather than NaN for a book it could not add", () => {
+    expect(formatGoldWeight(Number.NaN)).toBe("\u2014");
+    expect(formatTola(Number.NaN)).toBe("\u2014");
+  });
+
+  it("drops the sign, because the words carry the direction", () => {
+    expect(formatTola(-11.664)).toBe("1.000 tola");
+  });
+});
+
+describe("entrySign", () => {
+  it("signs money by what it does to the balance", () => {
+    expect(entrySign({ kind: "purchase" })).toBe("+");
+    expect(entrySign({ kind: "charge" })).toBe("+");
+    expect(entrySign({ kind: "payment" })).toBe("-");
+    expect(entrySign({ kind: "discount" })).toBe("-");
+  });
+
+  it("signs metal from the customer's side, which is the other way round", () => {
+    /*
+     * Gold in lowers what the shop is owed in rupees and raises the metal it
+     * is holding for the customer. On their own statement that is a plus: one
+     * more tola of theirs is at the shop. Signing it by the money direction
+     * would print a minus against gold arriving, which is the opposite of
+     * what happened.
+     */
+    expect(entrySign({ kind: "gold_in" })).toBe("+");
+    expect(entrySign({ kind: "gold_out" })).toBe("-");
+  });
+
+  it("has an answer for every kind the schema allows", () => {
+    for (const kind of LEDGER_KINDS) {
+      expect(["+", "-"]).toContain(entrySign({ kind }));
+    }
+  });
+});
+
+describe("the weight the database stores", () => {
+  it("adds up the stored signs the way goldBalanceOf does", () => {
+    /* 23.329 in, 11.664 out, and four money kinds carrying a weight that must
+     * count for nothing. */
+    const total = goldBalanceOf(
+      SIGNED_WEIGHT_IN_POSTGRES.map((row) => ({ signed_weight_g: row.signed })),
+    );
+    expect(total).toBeCloseTo(11.665, 3);
+  });
+
+  it("stores nothing against a weight recorded on a money kind", () => {
+    for (const row of SIGNED_WEIGHT_IN_POSTGRES.filter((r) => !isGoldKind(r.kind))) {
+      expect(Number(row.signed), `${row.kind} moved the gold balance`).toBe(0);
+    }
+  });
+
+  it("keeps a gold kind's own weight, with the sign its direction gives", () => {
+    for (const row of SIGNED_WEIGHT_IN_POSTGRES.filter((r) => isGoldKind(r.kind))) {
+      const expected = row.kind === "gold_in" ? Number(row.weight) : -Number(row.weight);
+      expect(Number(row.signed)).toBe(expected);
+      // And the sign a statement prints reads from the customer's side.
+      expect(entrySign({ kind: row.kind })).toBe(row.kind === "gold_in" ? "+" : "-");
+    }
+  });
+
+  it("covers every kind, so a new one cannot slip past", () => {
+    expect(SIGNED_WEIGHT_IN_POSTGRES.map((r) => r.kind).sort()).toEqual([...LEDGER_KINDS].sort());
+  });
+});
+
+describe("goldStandingOf", () => {
+  it("says who is holding what", () => {
+    expect(goldStandingOf(11.664)).toBe("held");
+    expect(goldStandingOf(-11.664)).toBe("over");
+    expect(goldStandingOf(0)).toBe("none");
+  });
+
+  it("calls a tenth of a gram nothing, and no more than that", () => {
+    /* Tighter than the rupee threshold on purpose: a gram of gold is about
+     * thirty thousand rupees, so "near enough zero" has to be much smaller. */
+    expect(goldStandingOf(0.05)).toBe("none");
+    expect(goldStandingOf(0.2)).toBe("held");
+  });
+
+  it("does not claim to know an unreadable balance", () => {
+    expect(goldStandingOf(Number.NaN)).toBe("unknown");
   });
 });
