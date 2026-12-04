@@ -14,11 +14,16 @@
  *             (so many grams for every tola), at the SELLING rate for its
  *             purity.
  *
- *   purchase  the shop buys old gold. Its weight, LESS the kaat (so many grams
+ *   purchase  the shop buys old gold. Its weight, LESS the kaat (so many RATI
  *             for every tola), at the 24K rate. The kaat is what turns a
  *             piece of jewellery into the weight of pure gold it is worth,
  *             which is why the pure rate is the right one -- the owner's sheet
  *             and the calculator screen both work it this way.
+ *
+ * THE TWO UNITS ARE DIFFERENT ON PURPOSE. Polish is in grams per tola and kaat
+ * is in rati per tola (96 rati to a tola), because that is how the owner's
+ * sheet has them and how the counter says them. Each box is labelled with its
+ * unit so a rati figure never goes into the polish box.
  *
  * A purchase is never priced at the selling rate for its purity, and never at
  * the 24K rate on its full weight unless it really is 24K: either would pay a
@@ -38,7 +43,7 @@
  * be a debt nobody set.
  */
 
-import { SHEET_TOLA_GRAMS, buyingLine, sellingLine } from "@/lib/counter-calc";
+import { RATI_PER_TOLA, SHEET_TOLA_GRAMS, buyingLine, sellingLine } from "@/lib/counter-calc";
 import {
   BUY_KARAT,
   RATE_BOARD,
@@ -61,8 +66,9 @@ export type PricingInput = {
   /** "22K", "23.65K"... as the purity dropdown has it. Blank when not picked. */
   purity: string;
   weightG: number | null;
-  /** Polish on a sale, kaat on a purchase, in grams per tola. Null when blank. */
-  perTolaG: number | null;
+  /** Polish on a sale in GRAMS per tola; kaat on a purchase in RATI per tola.
+   *  Null when blank. */
+  perTola: number | null;
 };
 
 export type Pricing =
@@ -77,7 +83,9 @@ export type Pricing =
       derived: boolean;
       weightG: number;
       /** Grams per tola as used: zero when the box was left blank on a sale. */
-      perTolaG: number;
+      /** As typed, in its own unit -- grams of polish, or rati of kaat -- and
+       *  zero when the box was left blank. */
+      perTola: number;
       /** The polish added (sale) or the kaat taken off (purchase), in grams. */
       adjustG: number;
       /** The weight the rate is applied to. */
@@ -120,8 +128,8 @@ export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefin
   if (!positive(input.weightG)) return { ok: false, reason: "no-weight" };
 
   const weightG = input.weightG;
-  const typed = input.perTolaG;
-  const perTolaG = typed !== null && Number.isFinite(typed) && typed > 0 ? typed : 0;
+  const typed = input.perTola;
+  const perTola = typed !== null && Number.isFinite(typed) && typed > 0 ? typed : 0;
 
   if (input.kind === "sale") {
     if (karatOf(input.purity) === null) return { ok: false, reason: "no-purity" };
@@ -132,7 +140,7 @@ export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefin
     const rate = sellingRateFor(snapshot, input.purity);
     if (!rate) return { ok: false, reason: "no-rate" };
 
-    const line = sellingLine(weightG, perTolaG, rate.perTola);
+    const line = sellingLine(weightG, perTola, rate.perTola);
     return {
       ok: true,
       kind: "sale",
@@ -140,7 +148,7 @@ export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefin
       ratePerTola: rate.perTola,
       derived: !published(rate.karat),
       weightG,
-      perTolaG,
+      perTola,
       adjustG: line.polishGrams,
       pricedG: line.totalGrams,
       amount: Math.round(line.amount),
@@ -149,23 +157,20 @@ export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefin
     };
   }
 
-  // A purchase. Kaat as large as a tola would leave nothing to pay for.
-  if (perTolaG >= SHEET_TOLA_GRAMS) return { ok: false, reason: "kaat-too-high" };
+  // A purchase. Kaat of 96 rati is a whole tola: nothing left to pay for.
+  if (perTola >= RATI_PER_TOLA) return { ok: false, reason: "kaat-too-high" };
 
   /* Blank kaat is only an answer for gold that is already pure. On anything
    * else it would pay the 24K rate for metal that is not in the piece. A purity
    * left blank is treated the same way: nobody has said it is pure. */
   const karat = karatOf(input.purity);
-  if (perTolaG === 0 && karat !== 24) return { ok: false, reason: "needs-kaat" };
+  if (perTola === 0 && karat !== 24) return { ok: false, reason: "needs-kaat" };
 
   const rate = rateFor(snapshot, "24K");
   if (!rate) return { ok: false, reason: "no-rate" };
 
-  /* buyingLine takes kaat in rati per tola, as the sheet does. The owner asked
-   * for grams, so grams are converted to the rati it expects rather than a
-   * second formula being written: 96 rati to a tola of 11.664 g. */
-  const kaatRati = (perTolaG / SHEET_TOLA_GRAMS) * 96;
-  const line = buyingLine(weightG, kaatRati, rate.perTola);
+  /* Kaat in rati per tola, straight into the sheet's own formula. */
+  const line = buyingLine(weightG, perTola, rate.perTola);
   const amount = Math.round(line.amount);
 
   /* The website's buy-back, for comparison. Only jewellery is held to it: a
@@ -182,7 +187,7 @@ export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefin
     ratePerTola: rate.perTola,
     derived: false,
     weightG,
-    perTolaG,
+    perTola,
     adjustG: weightG - line.pureGrams,
     pricedG: line.pureGrams,
     amount,
@@ -201,12 +206,18 @@ function grams(value: number): string {
   return `${value.toFixed(3)} g`;
 }
 
+/** "0.5 g/tola" for polish, "20 rati/tola" for kaat: always with its unit,
+ *  because the two boxes take different ones. */
+function unitOf(priced: Extract<Pricing, { ok: true }>): string {
+  return `${priced.perTola} ${priced.kind === "sale" ? "g" : "rati"}/tola`;
+}
+
 /**
  * How the figure was reached, in one line, for under the form and for the
  * entry's note in the book:
  *
  *   10.000 g + polish 0.500 g/tola (0.429 g) = 10.429 g × 22K Rs 358,500/tola
- *   11.664 g − kaat 1.000 g/tola (1.000 g) = 10.664 g × 24K Rs 397,000/tola
+ *   11.664 g − kaat 20 rati/tola (2.430 g) = 9.234 g × 24K Rs 397,000/tola
  *
  * The rate is named by its karat because on a purchase it is not the purity of
  * the piece, and that is the first thing anybody reading it back will ask.
@@ -215,12 +226,12 @@ export function workingLine(priced: Extract<Pricing, { ok: true }>): string {
   const sale = priced.kind === "sale";
   const rate = `${priced.rateKarat}${priced.derived ? " (worked out)" : ""} ${rupees(priced.ratePerTola)}/tola`;
 
-  if (priced.perTolaG === 0) return `${grams(priced.weightG)} × ${rate}`;
+  if (priced.perTola === 0) return `${grams(priced.weightG)} × ${rate}`;
 
   const word = sale ? "polish" : "kaat";
   const sign = sale ? "+" : "−";
   return (
-    `${grams(priced.weightG)} ${sign} ${word} ${priced.perTolaG} g/tola (${grams(priced.adjustG)})` +
+    `${grams(priced.weightG)} ${sign} ${word} ${unitOf(priced)} (${grams(priced.adjustG)})` +
     ` = ${grams(priced.pricedG)} × ${rate}`
   );
 }
@@ -233,11 +244,11 @@ export function workingLine(priced: Extract<Pricing, { ok: true }>): string {
  * taken deserves an answer the book can give. So when the amount filed IS the
  * priced figure, the note carries the adjustment and the rate:
  *
- *   "Bangles · kaat 2.5 g/tola · 24K Rs 397,000/tola"
+ *   "Bangles · kaat 20 rati/tola · 24K Rs 397,000/tola"
  *
  * It starts with what the person typed, or with the kind's own word when they
  * typed nothing, because the statement shows the start of the note in place of
- * the kind -- "kaat 2.5 g/t…" on its own would not say a purchase happened.
+ * the kind -- "kaat 20 rati…" on its own would not say a purchase happened.
  *
  * When the counter typed over the figure, the note is left as typed: a rate
  * line beside an amount it does not produce is a sum that does not add up, on
@@ -253,8 +264,8 @@ export function entryNote(
   if (!pricing?.ok || amountFiled !== pricing.amount) return typed;
 
   const adjustment =
-    pricing.perTolaG > 0
-      ? `${pricing.kind === "sale" ? "polish" : "kaat"} ${pricing.perTolaG} g/tola`
+    pricing.perTola > 0
+      ? `${pricing.kind === "sale" ? "polish" : "kaat"} ${unitOf(pricing)}`
       : null;
   const rate = `${pricing.rateKarat} ${rupees(pricing.ratePerTola)}/tola`;
 

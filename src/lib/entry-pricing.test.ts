@@ -42,7 +42,7 @@ function reason(result: Pricing): string | null {
 describe("priceEntry on a sale", () => {
   it("adds the polish to the weight and charges it at the selling rate for the purity", () => {
     // 10 g + 10/11.664 x 0.5 = 10.42867 g; / 11.664 x 358,500 = 320,531.38.
-    const sale = priced({ kind: "sale", purity: "22K", weightG: 10, perTolaG: 0.5 });
+    const sale = priced({ kind: "sale", purity: "22K", weightG: 10, perTola: 0.5 });
     expect(sale.rateKarat).toBe("22K");
     expect(sale.ratePerTola).toBe(358500);
     expect(sale.derived).toBe(false);
@@ -53,14 +53,14 @@ describe("priceEntry on a sale", () => {
   });
 
   it("charges a whole tola of 22K with no polish at exactly the board's figure", () => {
-    expect(priced({ kind: "sale", purity: "22K", weightG: 11.664, perTolaG: null }).amount).toBe(
+    expect(priced({ kind: "sale", purity: "22K", weightG: 11.664, perTola: null }).amount).toBe(
       358500,
     );
   });
 
   it("works out 21K from pathor, as the website does, and says it was worked out", () => {
     // 391,000 x 21/24 = 342,125, to the nearest hundred 342,100.
-    const sale = priced({ kind: "sale", purity: "21K", weightG: 5, perTolaG: null });
+    const sale = priced({ kind: "sale", purity: "21K", weightG: 5, perTola: null });
     expect(sale.ratePerTola).toBe(342100);
     expect(sale.derived).toBe(true);
     expect(sale.amount).toBe(146648);
@@ -68,32 +68,35 @@ describe("priceEntry on a sale", () => {
   });
 
   it("needs a purity, because the purity is what picks the rate", () => {
-    expect(
-      reason(priceEntry({ kind: "sale", purity: "", weightG: 10, perTolaG: 0.5 }, BOARD)),
-    ).toBe("no-purity");
+    expect(reason(priceEntry({ kind: "sale", purity: "", weightG: 10, perTola: 0.5 }, BOARD))).toBe(
+      "no-purity",
+    );
   });
 });
 
 describe("priceEntry on a purchase", () => {
-  it("takes the kaat off the weight and pays the 24K rate on what is left", () => {
-    // 11.664 g - 1 g/tola = 10.664 g of pure; / 11.664 x 397,000 = 362,963.65.
-    const buy = priced({ kind: "purchase", purity: "24K", weightG: 11.664, perTolaG: 1 });
+  it("takes the kaat, in rati per tola, off the weight and pays the 24K rate on the rest", () => {
+    // 11.664 g / 96 x (96 - 12) = 10.206 g of pure; / 11.664 x 397,000 = 347,375.
+    const buy = priced({ kind: "purchase", purity: "24K", weightG: 11.664, perTola: 12 });
     expect(buy.rateKarat).toBe("24K");
     expect(buy.ratePerTola).toBe(397000);
-    expect(buy.adjustG).toBeCloseTo(1, 6);
-    expect(buy.pricedG).toBeCloseTo(10.664, 6);
-    expect(buy.amount).toBe(362964);
+    expect(buy.perTola).toBe(12);
+    expect(buy.adjustG).toBeCloseTo(1.458, 6);
+    expect(buy.pricedG).toBeCloseTo(10.206, 6);
+    expect(buy.amount).toBe(347375);
   });
 
   it("never pays the selling rate for the piece's purity", () => {
     /* The mistake this guards against: a 22K piece bought in at the 22K SELLING
        rate would be paid for as if the shop were selling it. The rate is the
        24K rate, and only on the weight left after kaat. */
-    const buy = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTolaG: 2.5 });
+    const buy = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTola: 20 });
     expect(buy.rateKarat).toBe("24K");
     expect(buy.ratePerTola).not.toBe(358500);
+    // 397,000 x 76/96 = 314,291.67.
+    expect(buy.amount).toBe(314292);
     expect(buy.amount).toBeLessThan(
-      priced({ kind: "sale", purity: "22K", weightG: 11.664, perTolaG: null }).amount,
+      priced({ kind: "sale", purity: "22K", weightG: 11.664, perTola: null }).amount,
     );
   });
 
@@ -101,49 +104,51 @@ describe("priceEntry on a purchase", () => {
     /* Blank kaat on 22K would pay the 24K rate for gold that is not there. */
     for (const purity of ["22K", "21K", "18K", "23.65K", ""]) {
       expect(
-        reason(priceEntry({ kind: "purchase", purity, weightG: 11.664, perTolaG: null }, BOARD)),
+        reason(priceEntry({ kind: "purchase", purity, weightG: 11.664, perTola: null }, BOARD)),
       ).toBe("needs-kaat");
     }
   });
 
   it("buys 24K with no kaat at the 24K rate on the full weight", () => {
-    expect(
-      priced({ kind: "purchase", purity: "24K", weightG: 11.664, perTolaG: null }).amount,
-    ).toBe(397000);
+    expect(priced({ kind: "purchase", purity: "24K", weightG: 11.664, perTola: null }).amount).toBe(
+      397000,
+    );
   });
 
   it("flags a figure above the website's buy-back, the overpayment that costs the shop", () => {
     /* The website buys jewellery back at the 20K rate: 391,000 x 20/24 =
        325,833, to the hundred 325,800 a tola. A 22K tola with only the kaat its
-       purity implies (0.972 g) comes to 363,917 -- more than the shop SELLS 22K
-       for, and well over the buy-back. */
-    const low = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTolaG: 0.972 });
+       purity implies (2/24 of 96 = 8 rati) comes to 397,000 x 88/96 = 363,917 --
+       more than the shop SELLS 22K for, and well over the buy-back. */
+    const low = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTola: 8 });
     expect(low.buyBack).toBe(325800);
     expect(low.amount).toBe(363917);
     expect(low.overBuyBack).toBe(true);
 
-    const fair = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTolaG: 2.5 });
+    const fair = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTola: 20 });
     expect(fair.overBuyBack).toBe(false);
   });
 
   it("holds only jewellery to the buy-back, not a 24K piece", () => {
-    const piece = priced({ kind: "purchase", purity: "24K", weightG: 11.664, perTolaG: null });
+    const piece = priced({ kind: "purchase", purity: "24K", weightG: 11.664, perTola: null });
     expect(piece.amount).toBeGreaterThan(piece.buyBack ?? 0);
     expect(piece.overBuyBack).toBe(false);
   });
 
-  it("refuses a kaat of a whole tola or more", () => {
+  it("refuses a kaat of 96 rati -- a whole tola -- or more", () => {
     expect(
-      reason(
-        priceEntry({ kind: "purchase", purity: "22K", weightG: 11.664, perTolaG: 11.664 }, BOARD),
-      ),
+      reason(priceEntry({ kind: "purchase", purity: "22K", weightG: 11.664, perTola: 96 }, BOARD)),
     ).toBe("kaat-too-high");
+    // 11.664 g is NOT a cap any more: that was grams. As rati it is a fair kaat.
+    expect(
+      priceEntry({ kind: "purchase", purity: "22K", weightG: 11.664, perTola: 11.664 }, BOARD).ok,
+    ).toBe(true);
   });
 });
 
 describe("priceEntry refuses rather than guesses", () => {
   it("prices nothing off the fallback board or with no board at all", () => {
-    const input: PricingInput = { kind: "sale", purity: "22K", weightG: 10, perTolaG: null };
+    const input: PricingInput = { kind: "sale", purity: "22K", weightG: 10, perTola: null };
     expect(reason(priceEntry(input, FALLBACK_SNAPSHOT))).toBe("no-rate");
     expect(reason(priceEntry(input, undefined))).toBe("no-rate");
   });
@@ -151,7 +156,7 @@ describe("priceEntry refuses rather than guesses", () => {
   it("needs a weight above zero", () => {
     for (const weightG of [null, 0, -1, Number.NaN]) {
       expect(
-        reason(priceEntry({ kind: "sale", purity: "22K", weightG, perTolaG: null }, BOARD)),
+        reason(priceEntry({ kind: "sale", purity: "22K", weightG, perTola: null }, BOARD)),
       ).toBe("no-weight");
     }
   });
@@ -159,43 +164,44 @@ describe("priceEntry refuses rather than guesses", () => {
   it("says no-rate when the board is missing the row it needs", () => {
     const no24: RateSnapshot = { ...BOARD, rates: BOARD.rates.filter((r) => r.karat !== "24K") };
     expect(
-      reason(priceEntry({ kind: "purchase", purity: "24K", weightG: 10, perTolaG: 1 }, no24)),
+      reason(priceEntry({ kind: "purchase", purity: "24K", weightG: 10, perTola: 1 }, no24)),
     ).toBe("no-rate");
   });
 });
 
 describe("workingLine", () => {
   it("shows the sum the counter would do, polish and all", () => {
-    expect(workingLine(priced({ kind: "sale", purity: "22K", weightG: 10, perTolaG: 0.5 }))).toBe(
+    expect(workingLine(priced({ kind: "sale", purity: "22K", weightG: 10, perTola: 0.5 }))).toBe(
       "10.000 g + polish 0.5 g/tola (0.429 g) = 10.429 g × 22K Rs 358,500/tola",
     );
   });
 
-  it("names the 24K rate on a purchase, since it is not the piece's purity", () => {
+  it("names the 24K rate on a purchase, and the kaat in rati", () => {
+    // 20 rati of a 96-rati tola is 20/96 x 11.664 = 2.430 g.
     expect(
-      workingLine(priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTolaG: 2.5 })),
-    ).toBe("11.664 g − kaat 2.5 g/tola (2.500 g) = 9.164 g × 24K Rs 397,000/tola");
+      workingLine(priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTola: 20 })),
+    ).toBe("11.664 g − kaat 20 rati/tola (2.430 g) = 9.234 g × 24K Rs 397,000/tola");
   });
 
   it("leaves the adjustment out when there is none", () => {
     expect(
-      workingLine(priced({ kind: "sale", purity: "22K", weightG: 11.664, perTolaG: null })),
+      workingLine(priced({ kind: "sale", purity: "22K", weightG: 11.664, perTola: null })),
     ).toBe("11.664 g × 22K Rs 358,500/tola");
   });
 });
 
 describe("entryNote", () => {
-  const buy = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTolaG: 2.5 });
+  const buy = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTola: 20 });
 
   it("records the kaat and the rate when the priced figure is what was filed", () => {
     expect(entryNote("Old bangles", "Dukaan ne khareeda", buy, buy.amount)).toBe(
-      "Old bangles · kaat 2.5 g/tola · 24K Rs 397,000/tola",
+      "Old bangles · kaat 20 rati/tola · 24K Rs 397,000/tola",
     );
   });
 
   it("starts with the kind's own word when nothing was typed", () => {
     expect(entryNote("  ", "Dukaan ne khareeda", buy, buy.amount)).toBe(
-      "Dukaan ne khareeda · kaat 2.5 g/tola · 24K Rs 397,000/tola",
+      "Dukaan ne khareeda · kaat 20 rati/tola · 24K Rs 397,000/tola",
     );
   });
 

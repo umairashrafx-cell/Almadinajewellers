@@ -503,7 +503,7 @@ const UNPRICED: Record<Exclude<Pricing, { ok: true }>["reason"], string> = {
   "no-weight": "Give the weight and the amount is worked out from today's rate.",
   "no-purity": "Pick the purity and the amount is worked out from today's rate.",
   "needs-kaat": "Type the kaat to price it. Below 24K the kaat decides the figure.",
-  "kaat-too-high": "Kaat cannot be a tola or more.",
+  "kaat-too-high": "Kaat cannot be 96 rati (a whole tola) or more.",
 };
 
 function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () => void }) {
@@ -517,7 +517,8 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
   const [goldCategory, setGoldCategory] = useState("");
   const [purity, setPurity] = useState("");
   const [weight, setWeight] = useState("");
-  /* Polish on a sale, kaat on a purchase: grams for every tola. */
+  /* Polish on a sale in GRAMS per tola, kaat on a purchase in RATI per tola --
+     the sheet's own units, side by side on purpose. */
   const [perTola, setPerTola] = useState("");
   /* The extra boxes a sale or a purchase offers, keyed as entryRows reads them.
      Each one filled files its own row. */
@@ -546,7 +547,7 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
   const hasWeight = weightG !== null && Number.isFinite(weightG) && weightG > 0;
 
   const pricing: Pricing | null = isPricedKind(kind)
-    ? priceEntry({ kind, purity, weightG, perTolaG: number(perTola) }, rates.data)
+    ? priceEntry({ kind, purity, weightG, perTola: number(perTola) }, rates.data)
     : null;
   const ratedAmount = pricing?.ok ? String(pricing.amount) : null;
   const amount = metal ? "" : (typedAmount ?? ratedAmount ?? "");
@@ -801,7 +802,7 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
         {pricing ? (
           <div>
             <Label htmlFor={`per-tola-${customerId}`}>
-              {sale ? "Polish" : "Kaat"} (g per tola)
+              {sale ? "Polish (grams per tola)" : "Kaat (rati per tola)"}
               {sale ? <span className="font-normal text-warmgrey"> · optional</span> : null}
             </Label>
             <Input
@@ -809,17 +810,17 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
               type="number"
               inputMode="decimal"
               min="0"
-              step="0.001"
+              step={sale ? "0.001" : "any"}
               value={perTola}
               onChange={(e) => setPerTola(e.target.value)}
-              placeholder={sale ? "0.5" : "2.0"}
+              placeholder={sale ? "0.5" : "20"}
               className="nums mt-1.5"
             />
             {/* The grams it comes to and the weight that is priced, so the two
                 readings -- per tola and in all -- can be checked against each
                 other at the counter. */}
             <p className="nums mt-1 text-xs font-medium text-warmgrey">
-              {pricing.ok && pricing.perTolaG > 0
+              {pricing.ok && pricing.perTola > 0
                 ? `${sale ? "+" : "\u2212"}${pricing.adjustG.toFixed(3)} g \u2192 ${pricing.pricedG.toFixed(3)} g${sale ? "" : " of 24K"}`
                 : "\u00a0"}
             </p>
