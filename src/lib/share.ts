@@ -18,6 +18,9 @@ import { dayName, pktDay, pktTime } from "@/lib/pkt";
 import { listedWeightG } from "@/lib/pricing";
 import { formatRateDate, rateFor, rateStampParts, type RateSnapshot } from "@/lib/rates";
 import { SITE, formatGrams, formatPKR, productUrl } from "@/lib/site";
+import { ltr, type Lang } from "@/lib/i18n";
+import { dayNameUrdu, kindWord, metalWord, weightWords } from "@/lib/strings/ledger";
+import { metalLabel } from "@/lib/strings/shared";
 
 /**
  * WhatsApp share messages.
@@ -119,7 +122,7 @@ export function productShareMessage(product: ProductDetail, listedPkr: number): 
  * side. Doubled asterisks are not WhatsApp formatting: they arrive as visible
  * stars around a number that is not bold.
  */
-export function rateShareMessage(snapshot: RateSnapshot): string {
+export function rateShareMessage(snapshot: RateSnapshot, lang: Lang = "en"): string {
   const bold = (karat: string) => {
     const rate = rateFor(snapshot, karat);
     return rate ? `*${rate.perTola.toLocaleString("en-US")}*` : undefined;
@@ -134,6 +137,25 @@ export function rateShareMessage(snapshot: RateSnapshot): string {
     ["22K", bold("22K")],
     ["Silver", bold("999")],
   ];
+
+  if (lang === "ur") {
+    const urStamp = snapshot.publishedAt ? rateStampParts(snapshot.publishedAt, "ur") : undefined;
+    const urDate = urStamp?.date ?? formatRateDate(snapshot.date, "ur");
+    const urRows: [string, string | undefined][] = [
+      [metalLabel("24K", "24K", "ur"), bold("24K")],
+      [metalLabel("23.65K", "23.65K", "ur"), bold("23.65K")],
+      [metalLabel("22K", "22K", "ur"), bold("22K")],
+      [metalLabel("999", "Silver", "ur"), bold("999")],
+    ];
+    return [
+      `📅 سونے اور چاندی کے ریٹ — ${urDate}`,
+      ...(urStamp ? [`🕐 تازہ ترین: ${ltr(`${urStamp.time.toUpperCase()} PKT`)}`] : []),
+      "",
+      ...urRows.flatMap(([label, value]) => (value ? [`${label} ← ${value}`] : [])),
+      "",
+      "فی تولہ | PKR",
+    ].join("\n");
+  }
 
   return [
     `📅 Gold & Silver Rates — ${date}`,
@@ -196,15 +218,19 @@ export function statementFileName(
  * `entries` arrives newest-first, as fetchMyLedger returns it and as both
  * screens hold it, and is read in that order.
  */
-export function statementShareMessage({
-  name,
-  entries,
-  at = new Date(),
-}: {
-  name: string;
-  entries: ReadonlyArray<LedgerEntry>;
-  at?: Date;
-}): string {
+export function statementShareMessage(
+  {
+    name,
+    entries,
+    at = new Date(),
+  }: {
+    name: string;
+    entries: ReadonlyArray<LedgerEntry>;
+    at?: Date;
+  },
+  lang: Lang = "en",
+): string {
+  if (lang === "ur") return statementShareMessageUrdu({ name, entries, at });
   const balance = balanceOf(entries);
   const standing = standingOf(balance);
   const totals = ledgerTotals(entries);
@@ -330,6 +356,91 @@ export function statementShareMessage({
   if (rest > 0) lines.push(`_\u2026 aur ${rest} purani ${rest === 1 ? "entry" : "entries"}._`);
 
   lines.push("", `Poora hisaab app aur website par. ${SITE.whatsappDisplay}`);
+
+  return lines.join("\n");
+}
+
+/**
+ * The same statement in Urdu script, for a customer who reads the app in Urdu.
+ *
+ * Not the monospace block the Roman version sends: WhatsApp's monospace face
+ * has no Urdu glyphs, so the fallback face draws them at their own widths and
+ * the columns the block exists for come apart. So each entry is one plain line
+ * instead, its figure held left-to-right with ltr() so the sign stays in front
+ * of the number inside the right-to-left line.
+ */
+function statementShareMessageUrdu({
+  name,
+  entries,
+  at,
+}: {
+  name: string;
+  entries: ReadonlyArray<LedgerEntry>;
+  at: Date;
+}): string {
+  const balance = balanceOf(entries);
+  const standing = standingOf(balance);
+  const totals = ledgerTotals(entries);
+
+  const lines: string[] = [
+    `*${SITE.name}*`,
+    `حساب — ${name}`,
+    `${dayNameUrdu(pktDay(at))} · ${ltr(pktTime(at))}`,
+    "",
+    `${standing === "credit" ? "جمع" : "بقایا"}: *${ltr(formatLedgerPKR(balance))}*`,
+    standing === "owes"
+      ? "آپ کے ذمے"
+      : standing === "credit"
+        ? "دکان کے پاس"
+        : standing === "clear"
+          ? "حساب برابر"
+          : "حساب پڑھا نہیں جا سکا — دکان سے رابطہ کریں",
+  ];
+
+  for (const metal of ["gold", "silver"] as const) {
+    const grams = balanceOfMetal(entries, metal);
+    const held = metalStandingOf(grams, metal);
+    if (held === "none") continue;
+    lines.push(
+      "",
+      `${metalWord(metal, "ur")}: *${ltr(weightWords(formatTola(grams), "ur"))}*`,
+      held === "held"
+        ? "دکان کے پاس"
+        : held === "over"
+          ? "زیادہ نکلا"
+          : `${metalWord(metal, "ur")} پڑھا نہیں جا سکا — دکان سے رابطہ کریں`,
+    );
+  }
+
+  if (entries.length === 0) {
+    lines.push("", "ابھی کوئی اندراج نہیں۔", "", ltr(SITE.whatsappDisplay));
+    return lines.join("\n");
+  }
+
+  lines.push(
+    "",
+    `کل لیا: ${ltr(formatLedgerPKR(totals.owedAdded))}`,
+    `کل دیا: ${ltr(formatLedgerPKR(totals.owedCleared))}`,
+  );
+
+  const shown = entries.slice(0, STATEMENT_ENTRIES);
+  lines.push(
+    "",
+    "*تفصیل*",
+    ...shown.map((entry) => {
+      const day = dayNameUrdu(entry.happened_on).split("، ").pop() ?? "";
+      const what = entry.description ?? kindWord(entry.kind, "ur");
+      const figure = isMetalKind(entry.kind)
+        ? weightWords(formatTola(Math.abs(Number(entry.weight_g ?? 0))), "ur")
+        : formatLedgerPKR(Number(entry.amount_pkr));
+      return `${day} · ${what} · ${ltr(`${entrySign(entry)} ${figure}`)}`;
+    }),
+  );
+
+  const rest = entries.length - shown.length;
+  if (rest > 0) lines.push(`_… اور ${rest} پرانے اندراج۔_`);
+
+  lines.push("", `پورا حساب ایپ اور ویب سائٹ پر۔ ${ltr(SITE.whatsappDisplay)}`);
 
   return lines.join("\n");
 }

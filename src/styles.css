@@ -97,10 +97,17 @@
   --color-caution-tint: var(--caution-tint);
 
   /* Typography */
-  --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  /*
+   * "AMJ Urdu" second in every stack: the Urdu face, declared only once
+   * somebody chooses Urdu (src/lib/urdu-font.css) and limited by its
+   * unicode-range to Arabic-script characters. Before then it names nothing
+   * and is skipped; after, Latin text and digits still come from the first
+   * face, so an English page is drawn exactly as it always was.
+   */
+  --font-display: "Cormorant Garamond", "AMJ Urdu", Georgia, serif;
+  --font-sans: "Inter", "AMJ Urdu", ui-sans-serif, system-ui, sans-serif;
   /* The header navigation only. */
-  --font-nav: "Montserrat", Arial, sans-serif;
+  --font-nav: "Montserrat", "AMJ Urdu", Arial, sans-serif;
 
   /* Elevation */
   --shadow-lift: 0 18px 40px -24px oklch(0.22 0.006 80 / 0.45);
@@ -309,6 +316,42 @@
   }
 }
 
+/*
+ * Urdu.
+ *
+ * Set by src/lib/i18n.ts as lang="ur" dir="rtl" on <html>. Layout follows dir
+ * through the logical utilities (ms-, pe-, start-, text-start); what is here
+ * is the typography that does not translate.
+ *
+ * Letter-spacing first. The house style tracks its small capitals wide, and
+ * spacing letters apart in a joined script pulls the joins apart with them —
+ * Urdu set with tracking-widest reads as a row of broken letters. Uppercase and
+ * italic mean nothing in Arabic script, and a synthesised slant on Naskh looks
+ * like a printing fault. Anything marked lang="en" inside (the logo, a product
+ * name) keeps the English treatment.
+ */
+:where(:lang(ur)) {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-style: normal !important;
+}
+
+/*
+ * Held invisible while a page the server sent in English is turned to Urdu.
+ * LANG_BOOT_SCRIPT sets the attribute before the body is drawn, applyLang
+ * removes it; if the script never gets that far the page shows anyway.
+ */
+html[data-lang-pending] body {
+  opacity: 0;
+  animation: lang-pending-reveal 0s linear 1.6s forwards;
+}
+
+@keyframes lang-pending-reveal {
+  to {
+    opacity: 1;
+  }
+}
+
 /* ---------- Reusable utilities ---------- */
 
 /* Thin gold hairline divider */
@@ -507,8 +550,7 @@
  */
 @utility piece-card {
   position: relative;
-  background:
-    linear-gradient(to bottom, oklch(1 0 0) 0%, oklch(0.985 0.004 85) 100%);
+  background: linear-gradient(to bottom, oklch(1 0 0) 0%, oklch(0.985 0.004 85) 100%);
   border: 1px solid oklch(0.72 0.1 85 / 0.22);
   transition:
     border-color 400ms ease,

@@ -13,6 +13,7 @@ import { ActionLink } from "@/components/ui/ActionButton";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SITE } from "@/lib/site";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 export const Route = createFileRoute("/our-story")({
   head: () => {
@@ -81,7 +82,7 @@ function OurStoryPage() {
       <AnnouncementBar />
       <Header overHero />
 
-      <main>
+      <EnglishMain>
         {/* Hero */}
         <section className="relative -mt-[var(--header-h)] flex min-h-[70vh] items-end overflow-hidden">
           {/*
@@ -251,7 +252,7 @@ function OurStoryPage() {
             </div>
           </div>
         </section>
-      </main>
+      </EnglishMain>
 
       <Footer />
       <FloatingWhatsApp />

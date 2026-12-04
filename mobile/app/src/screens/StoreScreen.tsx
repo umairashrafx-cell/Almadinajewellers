@@ -4,6 +4,9 @@ import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { SITE, STORES, directionsUrl, openPlaceUrl, whatsappLink } from "@/lib/site";
 
 import { AppLink } from "../components/AppButton";
+import { useSharedT } from "@/lib/strings/shared";
+
+import { useT } from "../lib/strings";
 
 /**
  * Where the shop is, written down on the phone.
@@ -17,13 +20,16 @@ import { AppLink } from "../components/AppButton";
  * line, because a wasted trip is the one thing this screen exists to prevent.
  */
 export function StoreScreen() {
+  const t = useT();
   return (
     <div className="px-4 pt-6 pb-10">
-      <h1 className="font-display text-2xl font-light tracking-wide text-primary">The shop</h1>
+      <h1 className="font-display text-2xl font-light tracking-wide text-primary">
+        {t("store.title")}
+      </h1>
       <div className="hairline mt-5 max-w-24" />
 
       <p className="mt-5 text-sm leading-relaxed text-warmgrey">
-        {SITE.proprietor}, serving Mandi Bahauddin since {SITE.founded}.
+        {t("store.serving", { proprietor: SITE.proprietor, year: SITE.founded })}
       </p>
 
       <div className="mt-7 grid gap-6">
@@ -36,21 +42,30 @@ export function StoreScreen() {
 }
 
 function Branch({ store }: { store: (typeof STORES)[number] }) {
+  const t = useT();
+  const s = useSharedT();
+  const ur = t.lang === "ur";
   return (
     <section className="card-lift overflow-hidden rounded-2xl border border-gold/15 bg-white">
       <header className="border-b border-gold/20 px-5 py-4">
-        <h2 className="font-display text-xl font-light tracking-wide text-primary">{store.name}</h2>
-        <p className="mt-1 text-[11px] tracking-widest text-warmgrey uppercase">{store.city}</p>
+        <h2 className="font-display text-xl font-light tracking-wide text-primary">
+          {ur ? s("shop.marketName") : store.name}
+        </h2>
+        <p className="mt-1 text-[11px] tracking-widest text-warmgrey uppercase">
+          {ur ? s("shop.town") : store.city}
+        </p>
       </header>
 
       <dl className="divide-y divide-gold/15">
-        <Line icon={MapPin} label="Address">
-          {store.address}
+        <Line icon={MapPin} label={t("store.address")}>
+          {ur ? s("shop.address") : store.address}
         </Line>
 
-        <Line icon={Clock} label="Hours">
-          {store.hours}
-          <span className="mt-1 block font-semibold text-ink">{store.closed}</span>
+        <Line icon={Clock} label={t("store.hours")}>
+          {ur ? s("shop.hours") : store.hours}
+          <span className="mt-1 block font-semibold text-ink">
+            {ur ? s("shop.friday") : store.closed}
+          </span>
         </Line>
       </dl>
 
@@ -75,13 +90,15 @@ function Branch({ store }: { store: (typeof STORES)[number] }) {
         {store.phones.map((phone) => (
           <AppLink key={phone} variant="quiet" href={`tel:${phone.replace(/\s/g, "")}`}>
             <Phone className="h-4 w-4 text-gold-deep" aria-hidden />
-            <span className="nums">{phone}</span>
+            <span className="nums" dir="ltr">
+              {phone}
+            </span>
           </AppLink>
         ))}
 
         <AppLink variant="gold" href={directionsUrl(store.mapQuery, store.placeId)}>
           <Navigation className="h-4 w-4" aria-hidden />
-          Directions
+          {t("store.directions")}
         </AppLink>
 
         {/*
@@ -91,7 +108,7 @@ function Branch({ store }: { store: (typeof STORES)[number] }) {
           the shop's enquiries all arrive there.
         */}
         <AppLink
-          href={whatsappLink("Assalam-o-Alaikum, I have a question about your jewellery.")}
+          href={whatsappLink(t("wa.question"))}
           className="bg-[#25D366] text-white hover:bg-[#1fb356] active:bg-[#1fb356]"
         >
           <WhatsAppIcon className="h-4 w-4" aria-hidden />
@@ -102,7 +119,7 @@ function Branch({ store }: { store: (typeof STORES)[number] }) {
           href={openPlaceUrl(store.mapEmbedQuery, store.placeId)}
           className="pt-1 text-center text-[11px] tracking-widest text-warmgrey uppercase underline decoration-gold/40 underline-offset-4"
         >
-          Reviews and photographs
+          {t("store.reviews")}
         </a>
       </div>
     </section>

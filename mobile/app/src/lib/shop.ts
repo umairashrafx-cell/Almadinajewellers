@@ -1,4 +1,5 @@
 import { SITE } from "@/lib/site";
+import { getLang } from "@/lib/i18n";
 
 /**
  * Leaving the app's own screens for the shop's website.
@@ -11,5 +12,13 @@ import { SITE } from "@/lib/site";
  * location.assign, not replace: leaving a way back is the whole point.
  */
 export function openShop(path = "/") {
-  window.location.assign(`${SITE.origin}${path}`);
+  /*
+   * The language goes with the visitor. The website is another origin with its
+   * own storage, so an app set to Urdu would otherwise open the site in
+   * English. A fragment rather than a query, so it never reaches the server or
+   * the CDN's cache key: the site's boot script reads it, stores it, and takes
+   * it back off the address bar.
+   */
+  const lang = path.includes("#") ? "" : `#lang=${getLang()}`;
+  window.location.assign(`${SITE.origin}${path}${lang}`);
 }

@@ -7,6 +7,8 @@ import { fetchAllProducts, searchProducts } from "@/lib/catalogue";
 import { formatGrams, formatPKR } from "@/lib/site";
 import { listedWeightG } from "@/lib/pricing";
 import { sizedImage } from "@/lib/images";
+import { categoryLabel } from "@/lib/strings/page-copy";
+import { useT } from "@/lib/strings/site";
 
 const TRENDING = ["Bridal set", "Kara", "Jhumka", "Ayat pendant", "Solitaire", "Silver"];
 
@@ -18,6 +20,7 @@ const MAX_RESULTS = 8;
  */
 export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [query, setQuery] = useState("");
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Only fetch once the overlay has been opened at least once.
@@ -65,7 +68,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Search the catalogue"
+      aria-label={t("search.dialog")}
       className="fixed inset-0 z-[60] bg-ivory"
     >
       <div className="mx-auto flex h-full max-w-3xl flex-col px-4 py-6 sm:px-6">
@@ -77,14 +80,14 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search for a piece, a category, a karat…"
-            aria-label="Search"
+            placeholder={t("search.placeholder")}
+            aria-label={t("nav.search")}
             className="min-w-0 flex-1 bg-transparent font-display text-2xl font-light text-primary placeholder:text-warmgrey/60 focus-visible:outline-none sm:text-3xl"
           />
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close search"
+            aria-label={t("search.close")}
             className="shrink-0 text-warmgrey transition-colors hover:text-primary"
           >
             <X className="h-6 w-6" strokeWidth={1.4} />
@@ -96,7 +99,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
           {query.trim().length < 2 ? (
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                Trending searches
+                {t("search.trending")}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {TRENDING.map((term) => (
@@ -114,17 +117,15 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
           ) : showEmpty ? (
             <div className="py-12 text-center">
               <p className="font-display text-2xl font-light text-primary">
-                Nothing matches "{query.trim()}"
+                {t("search.nothing", { query: query.trim() })}
               </p>
-              <p className="mt-3 text-sm text-warmgrey">
-                Try a category, or browse the full collections.
-              </p>
+              <p className="mt-3 text-sm text-warmgrey">{t("search.tryCategory")}</p>
               <Link
                 to="/collections"
                 onClick={onClose}
                 className="mt-6 inline-block border-b border-gold pb-1 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold"
               >
-                All collections
+                {t("search.all")}
               </Link>
             </div>
           ) : (
@@ -149,12 +150,13 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                         {product.name}
                       </p>
                       <p className="nums mt-0.5 truncate text-xs text-warmgrey">
-                        {product.karat} · {formatGrams(listedWeightG(product))} · {product.category}
+                        {product.karat} · {formatGrams(listedWeightG(product))} ·{" "}
+                        {categoryLabel(product.category, t.lang)}
                       </p>
                     </div>
                     {product.soldAt ? (
                       <p className="shrink-0 text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                        Sold
+                        {t("search.sold")}
                       </p>
                     ) : (
                       <p className="nums shrink-0 text-sm font-semibold text-ink">

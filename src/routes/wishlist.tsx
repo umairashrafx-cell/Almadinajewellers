@@ -16,6 +16,8 @@ import { useWishlist } from "@/hooks/use-wishlist";
 import { SITE, formatGrams, formatPKR, productUrl, whatsappLink } from "@/lib/site";
 import { listedWeightG } from "@/lib/pricing";
 import type { Product } from "@/data/products";
+import type { Translate } from "@/lib/i18n";
+import { useT, type SiteKey } from "@/lib/strings/site";
 
 export const Route = createFileRoute("/wishlist")({
   head: () => ({
@@ -48,6 +50,7 @@ function WishlistPage() {
   // The list lives in localStorage, so the server render is always empty and
   // the real contents appear on hydration.
   const loading = skus.length > 0 && isPending;
+  const t = useT();
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -61,21 +64,24 @@ function WishlistPage() {
               <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
                 <li>
                   <Link to="/" className="transition-colors hover:text-gold">
-                    Home
+                    {t("crumb.home")}
                   </Link>
                 </li>
-                <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                <ChevronRight
+                  className="h-3 w-3 rtl:-scale-x-100"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 <li aria-current="page" className="text-gold">
-                  Wishlist
+                  {t("wish.crumb")}
                 </li>
               </ol>
             </nav>
             <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              My Wishlist
+              {t("wish.title")}
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">
-              Saved on this device. Send the list to us on WhatsApp and we will come back with
-              current weights, prices and photographs.
+              {t("wish.lead")}
             </p>
           </div>
         </section>
@@ -97,14 +103,16 @@ function WishlistPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gold/30 pb-4">
                 <p className="nums text-xs text-warmgrey">
-                  {products.length} {products.length === 1 ? "piece" : "pieces"} saved
+                  {t(products.length === 1 ? "wish.savedOne" : "wish.saved", {
+                    n: products.length,
+                  })}
                 </p>
                 <ActionLink
-                  href={whatsappLink(wishlistMessage(products))}
+                  href={whatsappLink(wishlistMessage(products, t))}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Send my wishlist on WhatsApp
+                  {t("wish.send")}
                 </ActionLink>
               </div>
 
@@ -116,10 +124,7 @@ function WishlistPage() {
                 ))}
               </div>
 
-              <p className="mt-12 text-xs leading-relaxed text-warmgrey">
-                Tap the heart on any piece to remove it. This list is stored on this device only —
-                it is not sent anywhere until you choose to share it.
-              </p>
+              <p className="mt-12 text-xs leading-relaxed text-warmgrey">{t("wish.note")}</p>
             </>
           )}
         </section>
@@ -132,22 +137,22 @@ function WishlistPage() {
 }
 
 function EmptyWishlist() {
+  const t = useT();
   return (
     <div className="py-20 text-center">
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-gold/50">
         <Heart className="h-6 w-6 text-gold" strokeWidth={1.4} />
       </span>
       <h2 className="mt-8 font-display text-3xl font-light tracking-wide text-primary">
-        Nothing saved yet
+        {t("wish.emptyTitle")}
       </h2>
       <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-warmgrey">
-        Tap the heart on any piece to keep it here while you decide. Useful for narrowing a bridal
-        shortlist before you visit the shop.
+        {t("wish.emptyBody")}
       </p>
       <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-        <ActionLink href="/collections">Browse collections</ActionLink>
+        <ActionLink href="/collections">{t("coll.browse")}</ActionLink>
         <ActionLink variant="outline" href="/new-arrivals">
-          See new arrivals
+          {t("wish.newArrivals")}
         </ActionLink>
       </div>
     </div>
@@ -155,22 +160,16 @@ function EmptyWishlist() {
 }
 
 /** One line per saved piece, so the shop can price the list straight away. */
-function wishlistMessage(products: Product[]): string {
+function wishlistMessage(products: Product[], t: Translate<SiteKey>): string {
   // A sold piece is not quoted a price: there is nothing to price, and a figure
   // beside it reads as an offer. It asks for something like it instead.
   const lines = products.map((p) =>
     p.soldAt
-      ? `• ${p.name} (${p.sku}) — sold; do you have something similar?\n  ${productUrl(p.slug)}`
+      ? `• ${p.name} (${p.sku}) — ${t("wish.msgSold")}\n  ${productUrl(p.slug)}`
       : `• ${p.name} (${p.sku}) — ${p.karat}, ${formatGrams(listedWeightG(p))}, ${formatPKR(
           p.salePricePkr ?? p.pricePkr,
         )}\n  ${productUrl(p.slug)}`,
   );
 
-  return [
-    "Assalam-o-Alaikum, these are the pieces on my wishlist:",
-    "",
-    ...lines,
-    "",
-    "Could you confirm current weights and prices?",
-  ].join("\n");
+  return [t("wish.msgHead"), "", ...lines, "", t("wish.msgTail")].join("\n");
 }

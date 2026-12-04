@@ -16,6 +16,9 @@ import { PIECES_KEY, useCached } from "../lib/cache";
 import { shareText } from "../lib/share";
 import { openShop } from "../lib/shop";
 import { formatWeightGrams, formatWeightTola } from "../lib/weight";
+import { categoryLabel } from "@/lib/strings/page-copy";
+
+import { useT } from "../lib/strings";
 
 /**
  * The catalogue, as far as a phone with no signal can carry it.
@@ -39,6 +42,7 @@ import { formatWeightGrams, formatWeightTola } from "../lib/weight";
  */
 export function PiecesScreen({ collection }: { collection?: string | null }) {
   const pieces = useCached<Product[]>(PIECES_KEY, fetchAllProducts);
+  const t = useT();
 
   const [query, setQuery] = useState("");
 
@@ -120,7 +124,9 @@ export function PiecesScreen({ collection }: { collection?: string | null }) {
         refresh={pieces.refresh}
       />
 
-      <h1 className="font-display text-2xl font-light tracking-wide text-primary">The pieces</h1>
+      <h1 className="font-display text-2xl font-light tracking-wide text-primary">
+        {t("pieces.title")}
+      </h1>
       <div className="hairline mt-5 max-w-24" />
 
       {all.length === 0 ? (
@@ -149,8 +155,7 @@ export function PiecesScreen({ collection }: { collection?: string | null }) {
           )}
 
           <p className="mt-8 text-center text-xs leading-relaxed text-warmgrey">
-            {shown.length} of {all.length} pieces. Every price is worked out against the day&rsquo;s
-            rate and the piece&rsquo;s weight, so it moves with the board.
+            {t("pieces.count", { shown: shown.length, all: all.length })}
           </p>
         </>
       )}
@@ -163,6 +168,7 @@ export function PiecesScreen({ collection }: { collection?: string | null }) {
 }
 
 function Find({ query, setQuery }: { query: string; setQuery: (value: string) => void }) {
+  const t = useT();
   return (
     <label className="card-lift-sm mt-6 flex items-center gap-3 rounded-full border border-gold/20 bg-white px-4 py-3">
       <Search className="h-4 w-4 shrink-0 text-gold-deep" aria-hidden />
@@ -170,8 +176,8 @@ function Find({ query, setQuery }: { query: string; setQuery: (value: string) =>
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search a piece, a SKU, a karat"
-        aria-label="Search the pieces"
+        placeholder={t("pieces.search")}
+        aria-label={t("pieces.searchLabel")}
         className="min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-warmgrey focus:outline-none"
       />
     </label>
@@ -187,6 +193,7 @@ function Filters({
   category: string | null;
   setCategory: (value: string | null) => void;
 }) {
+  const t = useT();
   if (categories.length < 2) return null;
 
   return (
@@ -197,11 +204,11 @@ function Filters({
      */
     <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
       <Chip active={category === null} onClick={() => setCategory(null)}>
-        All
+        {t("pieces.all")}
       </Chip>
       {categories.map((name) => (
         <Chip key={name} active={category === name} onClick={() => setCategory(name)}>
-          {name}
+          {categoryLabel(name, t.lang)}
         </Chip>
       ))}
     </div>
@@ -239,13 +246,14 @@ function Chip({
 
 function Tile({ piece, onOpen }: { piece: Product; onOpen: () => void }) {
   const price = piece.salePricePkr ?? piece.pricePkr;
+  const t = useT();
 
   return (
     <li className="relative">
       <button
         type="button"
         onClick={onOpen}
-        className="tap card-lift flex h-full w-full flex-col overflow-hidden rounded-xl border border-gold/15 bg-white text-left hover:border-gold/40 active:border-gold/40"
+        className="tap card-lift flex h-full w-full flex-col overflow-hidden rounded-xl border border-gold/15 bg-white text-start hover:border-gold/40 active:border-gold/40"
       >
         <span className="relative block aspect-square w-full overflow-hidden bg-champagne/30">
           <img
@@ -258,8 +266,8 @@ function Tile({ piece, onOpen }: { piece: Product; onOpen: () => void }) {
             }}
           />
           {piece.isNew ? (
-            <span className="absolute top-2 left-2 rounded-full bg-primary/90 px-2.5 py-1 text-[9px] font-semibold tracking-widest text-ivory uppercase">
-              New
+            <span className="absolute top-2 start-2 rounded-full bg-primary/90 px-2.5 py-1 text-[9px] font-semibold tracking-widest text-ivory uppercase">
+              {t("pieces.new")}
             </span>
           ) : null}
         </span>
@@ -269,7 +277,9 @@ function Tile({ piece, onOpen }: { piece: Product; onOpen: () => void }) {
             {piece.name}
           </span>
           <span className="mt-1 block text-[10px] tracking-wide text-warmgrey">
-            {piece.karat} · {formatWeightGrams(piece.pricedWeightG ?? piece.grossWeightG)}
+            <bdi>
+              {piece.karat} · {formatWeightGrams(piece.pricedWeightG ?? piece.grossWeightG)}
+            </bdi>
           </span>
           <span className="mt-auto block pt-2 text-sm font-semibold text-ink">
             {formatPKR(price)}
@@ -278,7 +288,7 @@ function Tile({ piece, onOpen }: { piece: Product; onOpen: () => void }) {
         </span>
       </button>
 
-      <Keep piece={piece} className="absolute top-2 right-2" />
+      <Keep piece={piece} className="absolute top-2 end-2" />
     </li>
   );
 }
@@ -297,12 +307,15 @@ function Tile({ piece, onOpen }: { piece: Product; onOpen: () => void }) {
 function Keep({ piece, className }: { piece: Product; className?: string }) {
   const { has, toggle } = useWishlist();
   const saved = has(piece.sku);
+  const t = useT();
 
   return (
     <button
       type="button"
       onClick={() => toggle(piece.sku)}
-      aria-label={saved ? `Remove ${piece.name} from saved pieces` : `Save ${piece.name}`}
+      aria-label={
+        saved ? t("saved.remove", { name: piece.name }) : t("pieces.save", { name: piece.name })
+      }
       aria-pressed={saved}
       className={cn(
         "tap card-lift-sm grid h-11 w-11 place-items-center rounded-full border border-gold/25 bg-white/95 hover:bg-gold active:bg-gold",
@@ -336,12 +349,13 @@ function Detail({
 }) {
   const price = piece.salePricePkr ?? piece.pricePkr;
   const weight = piece.pricedWeightG ?? piece.grossWeightG;
+  const t = useT();
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-ivory">
       <div className="flex items-center justify-between border-b border-gold/20 px-4 py-3">
         <p className="text-[11px] font-semibold tracking-widest text-warmgrey uppercase">
-          {piece.category}
+          {categoryLabel(piece.category, t.lang)}
         </p>
 
         {/*
@@ -355,7 +369,7 @@ function Detail({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("pieces.close")}
             className="tap inline-grid h-11 w-11 place-items-center rounded-full border border-gold/25 bg-white text-gold-deep hover:bg-gold hover:text-primary active:bg-gold active:text-primary"
           >
             <X className="h-5 w-5" aria-hidden />
@@ -378,30 +392,29 @@ function Detail({
         ) : null}
 
         <dl className="card-lift-sm mt-6 divide-y divide-gold/15 rounded-xl border border-gold/15 bg-white px-4 text-sm">
-          <Row label="Karat" value={piece.karat} />
+          <Row label={t("pieces.karat")} value={piece.karat} />
           {/*
             The weight the gold is charged on, to the hundredth of a gram and
             again in tola. The gross weight is not shown: it is not what the
             customer pays for, and the shop asked for it off this card.
           */}
           <Row
-            label="Weight charged"
+            label={t("pieces.weight")}
             value={
               <>
-                <span className="block">{formatWeightGrams(weight)}</span>
+                <span className="block">
+                  <bdi>{formatWeightGrams(weight)}</bdi>
+                </span>
                 <span className="mt-0.5 block text-xs text-warmgrey">
-                  {formatWeightTola(weight)}
+                  <bdi>{formatWeightTola(weight)}</bdi>
                 </span>
               </>
             }
           />
-          {piece.stones ? <Row label="Stones" value={piece.stones} /> : null}
+          {piece.stones ? <Row label={t("pieces.stones")} value={piece.stones} /> : null}
         </dl>
 
-        <p className="mt-5 text-xs leading-relaxed text-warmgrey">
-          The price follows the day&rsquo;s rate. Ask on WhatsApp and the shop will confirm it, the
-          making and anything the photograph does not say.
-        </p>
+        <p className="mt-5 text-xs leading-relaxed text-warmgrey">{t("pieces.priceNote")}</p>
 
         {/*
           WhatsApp leads now. It is what the screen is for — every price on it
@@ -418,16 +431,16 @@ function Detail({
           */}
           <AppLink href={productEnquiryLink(piece.name, piece.sku, productUrl(piece.slug))}>
             <WhatsAppIcon className="h-4 w-4" />
-            Ask about this piece
+            {t("pieces.ask")}
           </AppLink>
 
           <AppButton variant="gold" onClick={() => onShop(`/products/${piece.slug}`)}>
-            See it in the shop
+            {t("pieces.inShop")}
           </AppButton>
 
           <AppButton variant="quiet" onClick={() => void share(piece)}>
             <Share2 className="h-4 w-4" aria-hidden />
-            Share
+            {t("pieces.share")}
           </AppButton>
         </div>
       </div>
@@ -447,6 +460,7 @@ function Detail({
  */
 function Gallery({ piece }: { piece: Product }) {
   const [index, setIndex] = useState(0);
+  const t = useT();
 
   /*
    * Distinct photographs only, and this is the line the whole component turns
@@ -472,7 +486,8 @@ function Gallery({ piece }: { piece: Product }) {
         onScroll={(event) => {
           const strip = event.currentTarget;
           const width = strip.clientWidth;
-          if (width > 0) setIndex(Math.round(strip.scrollLeft / width));
+          // scrollLeft runs negative in a right-to-left strip.
+          if (width > 0) setIndex(Math.round(Math.abs(strip.scrollLeft) / width));
         }}
       >
         {images.map((src, position) => (
@@ -502,7 +517,7 @@ function Gallery({ piece }: { piece: Product }) {
             ))}
           </div>
           <p className="sr-only" aria-live="polite">
-            Photograph {index + 1} of {images.length}
+            {t("pieces.photo", { n: index + 1, total: images.length })}
           </p>
         </>
       ) : null}
@@ -534,7 +549,7 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-6 py-3">
       <dt className="text-[11px] tracking-widest text-warmgrey uppercase">{label}</dt>
-      <dd className="text-right text-ink">{value}</dd>
+      <dd className="text-end text-ink">{value}</dd>
     </div>
   );
 }
@@ -549,11 +564,14 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
  * land, because the skeleton is the size of a real tile.
  */
 function Waiting() {
+  const t = useT();
   return (
     <div className="px-4 pt-6 pb-10" aria-busy="true" aria-live="polite">
-      <p className="sr-only">Fetching the pieces</p>
+      <p className="sr-only">{t("pieces.fetching")}</p>
 
-      <h1 className="font-display text-2xl font-light tracking-wide text-primary">The pieces</h1>
+      <h1 className="font-display text-2xl font-light tracking-wide text-primary">
+        {t("pieces.title")}
+      </h1>
       <div className="hairline mt-5 max-w-24" />
 
       <div className="mt-6 grid animate-pulse grid-cols-2 gap-3">
@@ -599,27 +617,27 @@ function NothingMatches({
   clear: () => void;
 }) {
   const typed = query.trim();
+  const t = useT();
+  const where = category ? categoryLabel(category, t.lang) : "";
 
   return (
     <div className="mt-10 text-center">
       <p className="text-sm leading-relaxed text-warmgrey">
-        {typed && category ? (
-          <>
-            Nothing in {category} matches <q>{typed}</q>.
-          </>
-        ) : typed ? (
-          <>
-            Nothing here matches <q>{typed}</q>.
-          </>
-        ) : (
-          <>Nothing in {category} is on this phone yet.</>
-        )}{" "}
-        The whole catalogue is in the shop, and the search there looks wider.
+        {typed && category
+          ? t.rich("pieces.noMatchIn", { category: where, query: <q>{typed}</q> })
+          : typed
+            ? t.rich("pieces.noMatch", { query: <q>{typed}</q> })
+            : t("pieces.noneIn", { category: where })}{" "}
+        {t("pieces.wider")}
       </p>
 
       <div className="mt-6 grid justify-center gap-3">
         <AppButton variant="gold" onClick={clear}>
-          {typed && category ? "Clear search and filter" : typed ? "Clear the search" : "Show all"}
+          {typed && category
+            ? t("pieces.clearBoth")
+            : typed
+              ? t("pieces.clearSearch")
+              : t("pieces.showAll")}
         </AppButton>
       </div>
     </div>
@@ -627,17 +645,18 @@ function NothingMatches({
 }
 
 function Empty({ refresh }: { refresh: () => void }) {
+  const t = useT();
   return (
     <div className="mt-10 border border-gold/30 bg-champagne/20 px-6 py-10 text-center">
       <h2 className="font-display text-xl font-light tracking-wide text-primary">
-        No pieces on this phone yet
+        {t("pieces.emptyTitle")}
       </h2>
       <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-warmgrey">
-        They arrive the first time the app has a connection, and stay afterwards.
+        {t("pieces.emptyBody")}
       </p>
       <div className="mt-7">
         <AppButton variant="gold" onClick={refresh}>
-          Try again
+          {t("rates.tryAgain")}
         </AppButton>
       </div>
     </div>

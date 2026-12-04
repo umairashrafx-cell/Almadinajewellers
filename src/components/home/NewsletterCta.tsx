@@ -6,6 +6,8 @@ import { ActionButton, ActionLink } from "@/components/ui/ActionButton";
 import { Reveal } from "@/components/ui/Reveal";
 import { newsletterEmail, subscribeNewsletter } from "@/lib/newsletter";
 import { whatsappLink } from "@/lib/site";
+import { problem as fieldProblem } from "@/lib/strings/page-copy";
+import { useT } from "@/lib/strings/site";
 
 /**
  * Newsletter sign-up plus WhatsApp community CTA.
@@ -18,6 +20,7 @@ export function NewsletterCta() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [problem, setProblem] = useState<string | null>(null);
+  const t = useT();
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -25,7 +28,11 @@ export function NewsletterCta() {
 
     const parsed = newsletterEmail.safeParse(email);
     if (!parsed.success) {
-      setProblem(parsed.error.issues[0]?.message ?? "Please check the email address.");
+      setProblem(
+        parsed.error.issues[0]?.message
+          ? fieldProblem(parsed.error.issues[0].message, t.lang)
+          : t("home.checkEmail"),
+      );
       return;
     }
 
@@ -36,7 +43,7 @@ export function NewsletterCta() {
       setEmail("");
     } catch (error) {
       setState("idle");
-      setProblem(error instanceof Error ? error.message : "Please try again in a moment.");
+      setProblem(error instanceof Error ? fieldProblem(error.message, t.lang) : t("home.tryAgain"));
     }
   }
 
@@ -45,11 +52,9 @@ export function NewsletterCta() {
       <div className="mx-auto grid max-w-7xl gap-16 px-4 sm:px-6 lg:grid-cols-2 lg:gap-24 lg:px-8">
         <Reveal>
           <h2 className="font-display text-3xl font-light tracking-wide text-primary sm:text-4xl">
-            New arrivals, first
+            {t("home.newsTitle")}
           </h2>
-          <p className="mt-4 text-sm leading-relaxed text-warmgrey">
-            One quiet email a month. New sets, gold rate notes, nothing else.
-          </p>
+          <p className="mt-4 text-sm leading-relaxed text-warmgrey">{t("home.newsLead")}</p>
 
           {state === "done" ? (
             <p
@@ -59,13 +64,13 @@ export function NewsletterCta() {
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold text-primary">
                 <Check className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </span>
-              Thank you — you&rsquo;re on the list.
+              {t("home.newsDone")}
             </p>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="mt-8">
               <div className="flex flex-col gap-3 sm:flex-row">
                 <label htmlFor="newsletter-email" className="sr-only">
-                  Email address
+                  {t("home.email")}
                 </label>
                 <input
                   id="newsletter-email"
@@ -81,7 +86,7 @@ export function NewsletterCta() {
                   className="w-full border border-gold/50 bg-transparent px-4 py-3.5 text-sm text-ink placeholder:text-warmgrey/70 focus:border-gold"
                 />
                 <ActionButton type="submit" className="shrink-0" disabled={state === "sending"}>
-                  {state === "sending" ? "Adding…" : "Subscribe"}
+                  {state === "sending" ? t("home.adding") : t("home.subscribe")}
                 </ActionButton>
               </div>
               {problem ? (
@@ -90,14 +95,16 @@ export function NewsletterCta() {
                 </p>
               ) : (
                 <p id="newsletter-note" className="mt-3 text-xs leading-relaxed text-ink/70">
-                  Used only for this email. Ask us any time to take you off the list —{" "}
-                  <Link
-                    to="/privacy-policy"
-                    className="underline underline-offset-2 hover:text-primary"
-                  >
-                    privacy policy
-                  </Link>
-                  .
+                  {t.rich("home.newsNote", {
+                    link: (
+                      <Link
+                        to="/privacy-policy"
+                        className="underline underline-offset-2 hover:text-primary"
+                      >
+                        {t("home.privacy")}
+                      </Link>
+                    ),
+                  })}
                 </p>
               )}
             </form>
@@ -106,24 +113,20 @@ export function NewsletterCta() {
 
         <Reveal delay={80} className="border border-gold/40 p-10">
           <p className="text-[11px] uppercase tracking-[0.3em] text-gold-deep">
-            WhatsApp Community
+            {t("home.waCommunity")}
           </p>
           <h2 className="mt-4 font-display text-3xl font-light tracking-wide text-primary">
-            Daily rates and new pieces
+            {t("home.waTitle")}
           </h2>
-          <p className="mt-4 text-sm leading-relaxed text-warmgrey">
-            Join our broadcast list for the morning gold rate and photos of freshly finished work.
-          </p>
+          <p className="mt-4 text-sm leading-relaxed text-warmgrey">{t("home.waLead")}</p>
           <ActionLink
             variant="outline"
             className="mt-8"
-            href={whatsappLink(
-              "Assalam-o-Alaikum, please add me to the Al-Madina Jewellers WhatsApp updates.",
-            )}
+            href={whatsappLink(t("home.waJoinMsg"))}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Join on WhatsApp
+            {t("home.waJoin")}
           </ActionLink>
         </Reveal>
       </div>

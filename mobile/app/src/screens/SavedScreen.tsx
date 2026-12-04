@@ -11,6 +11,7 @@ import { Approx } from "../components/Money";
 import { SAVED_KEY, savedSkus, useCached } from "../lib/cache";
 import { openShop } from "../lib/shop";
 import { formatWeightGrams } from "../lib/weight";
+import { useT } from "../lib/strings";
 
 /**
  * The pieces somebody has kept.
@@ -33,6 +34,7 @@ import { formatWeightGrams } from "../lib/weight";
  */
 export function SavedScreen({ showPieces }: { showPieces: () => void }) {
   const { has, toggle, ready } = useWishlist();
+  const t = useT();
 
   const saved = useCached<Product[]>(SAVED_KEY, async () => {
     const skus = await savedSkus();
@@ -66,7 +68,9 @@ export function SavedScreen({ showPieces }: { showPieces: () => void }) {
         refresh={saved.refresh}
       />
 
-      <h1 className="font-display text-2xl font-light tracking-wide text-primary">Saved pieces</h1>
+      <h1 className="font-display text-2xl font-light tracking-wide text-primary">
+        {t("saved.title")}
+      </h1>
       <div className="hairline mt-5 max-w-24" />
 
       {pieces.length === 0 ? (
@@ -79,8 +83,7 @@ export function SavedScreen({ showPieces }: { showPieces: () => void }) {
             ))}
           </ul>
           <p className="mt-8 text-center text-xs leading-relaxed text-warmgrey">
-            Prices are worked out against the day&rsquo;s rate and the piece&rsquo;s weight. Tap a
-            heart to take a piece off the list.
+            {t("saved.footnote")}
           </p>
         </>
       )}
@@ -104,11 +107,14 @@ export function SavedScreen({ showPieces }: { showPieces: () => void }) {
  * covers anyone who has asked for less, and nothing here moves but opacity.
  */
 function Waiting() {
+  const t = useT();
   return (
     <div className="px-4 pt-6 pb-10" aria-busy="true" aria-live="polite">
-      <p className="sr-only">Fetching your pieces</p>
+      <p className="sr-only">{t("saved.fetching")}</p>
 
-      <h1 className="font-display text-2xl font-light tracking-wide text-primary">Saved pieces</h1>
+      <h1 className="font-display text-2xl font-light tracking-wide text-primary">
+        {t("saved.title")}
+      </h1>
       <div className="hairline mt-5 max-w-24" />
 
       <ul className="mt-7 grid animate-pulse gap-4">
@@ -143,22 +149,22 @@ function Waiting() {
  * choice for anybody who does have signal.
  */
 function Empty({ showPieces }: { showPieces: () => void }) {
+  const t = useT();
   return (
     <div className="card-lift mt-10 rounded-2xl border border-gold/15 bg-white px-6 py-10 text-center">
       <Heart className="mx-auto h-6 w-6 text-gold-deep" aria-hidden />
       <h2 className="mt-5 font-display text-xl font-light tracking-wide text-primary">
-        Nothing saved yet
+        {t("saved.emptyTitle")}
       </h2>
       <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-warmgrey">
-        Tap the heart on a piece — on the Pieces screen or in the shop — and it will be here, with
-        its price at the day&rsquo;s rate, whether or not you have a signal.
+        {t("saved.emptyBody")}
       </p>
       <div className="mt-7 grid gap-3">
         <AppButton variant="gold" onClick={showPieces}>
-          See the pieces
+          {t("saved.seePieces")}
         </AppButton>
         <AppButton variant="quiet" onClick={() => openShop("/collections")}>
-          Browse the whole shop
+          {t("saved.browseShop")}
         </AppButton>
       </div>
     </div>
@@ -168,13 +174,14 @@ function Empty({ showPieces }: { showPieces: () => void }) {
 function Piece({ piece, onRemove }: { piece: Product; onRemove: () => void }) {
   const price = piece.salePricePkr ?? piece.pricePkr;
   const weight = piece.pricedWeightG ?? piece.grossWeightG;
+  const t = useT();
 
   return (
     <li className="relative">
       <button
         type="button"
         onClick={() => openShop(`/products/${piece.slug}`)}
-        className="tap-flat card-lift flex w-full items-center gap-4 rounded-xl border border-gold/15 bg-white p-3 pr-16 text-left hover:border-gold/45 active:border-gold/45 active:bg-champagne/15"
+        className="tap-flat card-lift flex w-full items-center gap-4 rounded-xl border border-gold/15 bg-white p-3 pe-16 text-start hover:border-gold/45 active:border-gold/45 active:bg-champagne/15"
       >
         {/*
           The photograph comes from the shop's storage, so with no connection
@@ -198,7 +205,9 @@ function Piece({ piece, onRemove }: { piece: Product; onRemove: () => void }) {
             {piece.name}
           </span>
           <span className="mt-1 block text-[11px] tracking-wide text-warmgrey">
-            {piece.karat} · {formatWeightGrams(weight)}
+            <bdi>
+              {piece.karat} · {formatWeightGrams(weight)}
+            </bdi>
           </span>
           <span className="mt-2 block text-sm font-semibold text-ink">{formatPKR(price)}</span>
           <Approx pkr={price} className="mt-0.5 text-[11px]" />
@@ -217,8 +226,8 @@ function Piece({ piece, onRemove }: { piece: Product; onRemove: () => void }) {
       <button
         type="button"
         onClick={onRemove}
-        aria-label={`Remove ${piece.name} from saved pieces`}
-        className="tap card-lift-sm absolute top-1/2 right-3 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-gold/25 bg-white hover:border-gold/60 active:border-gold/60 active:bg-champagne/40"
+        aria-label={t("saved.remove", { name: piece.name })}
+        className="tap card-lift-sm absolute top-1/2 end-3 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-gold/25 bg-white hover:border-gold/60 active:border-gold/60 active:bg-champagne/40"
       >
         <Heart className="h-5 w-5 fill-rose text-rose" strokeWidth={1.4} aria-hidden />
       </button>

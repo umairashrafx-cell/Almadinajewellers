@@ -1,3 +1,7 @@
+import { translator, type Lang } from "@/lib/i18n";
+
+import { APP } from "./strings";
+
 /**
  * How old the figures on screen are, in words.
  *
@@ -23,7 +27,8 @@ const DAY = 24 * HOUR;
  * The same decision recheck.ts makes about a clock that moved, for the same
  * reason: an impossible figure must not become a frightening one.
  */
-export function agoPhrase(savedAt: number, now: number): string {
+export function agoPhrase(savedAt: number, now: number, lang: Lang = "en"): string {
+  if (lang === "ur") return agoUrdu(savedAt, now);
   if (!Number.isFinite(savedAt) || !Number.isFinite(now)) return "just now";
 
   const elapsed = now - savedAt;
@@ -49,7 +54,27 @@ export function agoPhrase(savedAt: number, now: number): string {
  * Without a stamp — an app upgraded over a cache written before this existed —
  * it says the shorter true thing rather than guessing an age.
  */
-export function keptNote(savedAt: number | undefined, now: number): string {
+export function keptNote(savedAt: number | undefined, now: number, lang: Lang = "en"): string {
+  if (lang === "ur") {
+    const t = translator(APP, "ur");
+    return savedAt === undefined
+      ? t("kept.note")
+      : t("kept.noteFrom", { ago: agoPhrase(savedAt, now, "ur") });
+  }
   if (savedAt === undefined) return "Kept on this phone.";
   return `Kept on this phone, from ${agoPhrase(savedAt, now)}.`;
+}
+
+/** The same measure in Urdu, where a count does not change the noun's ending. */
+function agoUrdu(savedAt: number, now: number): string {
+  const t = translator(APP, "ur");
+  if (!Number.isFinite(savedAt) || !Number.isFinite(now)) return t("ago.now");
+
+  const elapsed = now - savedAt;
+  if (elapsed < MINUTE) return t("ago.now");
+  if (elapsed < HOUR) return t("ago.minutes", { n: Math.floor(elapsed / MINUTE) });
+  if (elapsed < DAY) return t("ago.hours", { n: Math.floor(elapsed / HOUR) });
+
+  const days = Math.floor(elapsed / DAY);
+  return days === 1 ? t("ago.yesterday") : t("ago.days", { n: days });
 }

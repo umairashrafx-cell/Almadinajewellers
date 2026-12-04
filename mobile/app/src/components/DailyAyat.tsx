@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { TEXT_SOURCE, URDU_TRANSLATOR, ayatToday, reference } from "../lib/ayat";
+import { useT } from "../lib/strings";
 
 /**
  * Today's ayat, the first thing on the home screen.
@@ -53,13 +54,14 @@ export function DailyAyat() {
    * worse than one that is a few hours old.
    */
   const ayat = useMemo(() => ayatToday(), []);
+  const t = useT();
 
   if (!ayat) return null;
 
   return (
     <section className="card-lift rounded-xl border border-gold/15 bg-white px-5 pt-4 pb-3.5">
       <p className="text-[10px] font-semibold tracking-[0.2em] text-warmgrey uppercase">
-        Aaj ki ayat
+        {t("ayat.title")}
       </p>
 
       <p
@@ -73,7 +75,7 @@ export function DailyAyat() {
       <p
         dir="rtl"
         lang="ur"
-        className="font-urdu mt-2.5 text-right text-[14px] leading-[1.95] text-ink"
+        className="font-urdu mt-2.5 text-start text-[14px] leading-[1.95] text-ink"
       >
         {ayat.urdu}
       </p>
@@ -85,7 +87,16 @@ export function DailyAyat() {
         copy in his own house. Tanzil is named because its terms ask for it and
         because the shop should be seen to have taken the text from somewhere.
       */}
-      <p className="mt-3.5 border-t border-gold/15 pt-2.5 text-[10px] leading-relaxed text-warmgrey">
+      {/*
+        The citation stays as tanzil.net gives it, in English and left to
+        right, whichever language the app is in: a surah reference and a
+        translator's name are a source to look up, not a sentence to read.
+      */}
+      <p
+        dir="ltr"
+        lang="en"
+        className="mt-3.5 border-t border-gold/15 pt-2.5 text-start text-[10px] leading-relaxed text-warmgrey"
+      >
         {reference(ayat)}
         <span aria-hidden> &middot; </span>
         Tarjuma: {URDU_TRANSLATOR}

@@ -30,6 +30,7 @@ import { SITE, formatGrams, formatPKR } from "@/lib/site";
 import { listedWeightG } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 import { sizedImage } from "@/lib/images";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -113,7 +114,7 @@ function CartPage() {
       <AnnouncementBar />
       <Header />
 
-      <main>
+      <EnglishMain>
         <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <Breadcrumb current="Your order" />
@@ -203,7 +204,7 @@ function CartPage() {
             </div>
           )}
         </section>
-      </main>
+      </EnglishMain>
 
       <Footer />
       <FloatingWhatsApp />
@@ -399,7 +400,7 @@ function Placed({
       <AnnouncementBar />
       <Header />
 
-      <main className="section-y mx-auto max-w-2xl px-4 text-center sm:px-6 lg:px-8">
+      <EnglishMain className="section-y mx-auto max-w-2xl px-4 text-center sm:px-6 lg:px-8">
         <span className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-gold/50 bg-champagne/30">
           <Check className="h-7 w-7 text-primary" strokeWidth={1.4} />
         </span>
@@ -431,7 +432,7 @@ function Placed({
             Continue browsing
           </ActionLink>
         </div>
-      </main>
+      </EnglishMain>
 
       <Footer />
       <FloatingWhatsApp />

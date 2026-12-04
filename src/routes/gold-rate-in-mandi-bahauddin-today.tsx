@@ -35,6 +35,7 @@ import { CopyTextButton } from "@/components/ui/CopyTextButton";
 import { RomanUrduAnswers } from "@/components/page/RomanUrduAnswers";
 import { RateAlerts } from "@/components/app/RateAlerts";
 import { RATE_ANSWERS } from "@/lib/roman-urdu";
+import { useT } from "@/lib/strings/site";
 
 export const Route = createFileRoute("/gold-rate-in-mandi-bahauddin-today")({
   /*
@@ -99,7 +100,8 @@ function GoldRatePage() {
   const gold = goldOnly(snapshot);
   const board = rateBoard(snapshot);
   // One message behind Copy and WhatsApp, so the two can never differ.
-  const rateText = rateShareMessage(snapshot);
+  const t = useT();
+  const rateText = rateShareMessage(snapshot, t.lang);
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -114,27 +116,32 @@ function GoldRatePage() {
               <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
                 <li>
                   <Link to="/" className="transition-colors hover:text-gold">
-                    Home
+                    {t("crumb.home")}
                   </Link>
                 </li>
-                <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                <ChevronRight
+                  className="h-3 w-3 rtl:-scale-x-100"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 <li aria-current="page" className="text-gold">
-                  Gold Rate
+                  {t("crumb.goldRate")}
                 </li>
               </ol>
             </nav>
 
             <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              Today's Gold Rate in Mandi Bahauddin
+              {t("ratePage.title")}
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">
-              Piece, pathor, jewellery and silver, in Pakistani rupees per gram and per tola. We
-              price every piece against the rate on the day you buy.
+              {t("ratePage.lead")}
             </p>
 
             {/* Large last-updated stamp */}
             <p className="nums mt-8 font-display text-2xl font-light text-gold">
-              {snapshot.date ? `Updated ${formatRateStamp(snapshot)}` : "Indicative rates"}
+              {snapshot.date
+                ? t("home.updated", { stamp: formatRateStamp(snapshot, t.lang) })
+                : t("home.indicative")}
             </p>
           </div>
         </section>
@@ -155,9 +162,7 @@ function GoldRatePage() {
 
           <Reveal delay={80}>
             <p className="mt-8 max-w-2xl text-xs leading-relaxed text-warmgrey">
-              One tola equals {TOLA_IN_GRAMS} grams. Rates are indicative and move through the day.
-              Your final price is confirmed against the rate at the time of purchase, and every
-              piece is weighed in front of you before it is billed.
+              {t("ratePage.tolaNote", { grams: TOLA_IN_GRAMS })}
             </p>
             {/*
               Four actions: the row wraps rather than squeezing each label onto
@@ -171,9 +176,9 @@ function GoldRatePage() {
                 rel="noopener noreferrer"
               >
                 <WhatsAppIcon className="h-4 w-4" />
-                Share today's rate
+                {t("ratePage.share")}
               </ActionLink>
-              <CopyTextButton text={rateText} label="Copy rates" />
+              <CopyTextButton text={rateText} label={t("ratePage.copy")} />
               {/*
                 The same board as a picture, for a status or a broadcast list
                 where nobody reads a table.
@@ -185,18 +190,18 @@ function GoldRatePage() {
               */}
               <ShareCardButton
                 render={() => renderRateCard(snapshot)}
-                title="Today's Gold Rate"
+                title={t("ratePage.cardTitle")}
                 text={`${SITE.origin}/gold-rate-in-mandi-bahauddin-today`}
                 filename={`al-madina-gold-rate-${snapshot.date}.jpg`}
                 className="border border-gold bg-transparent text-ink hover:bg-champagne/50"
               />
               <ActionLink
                 variant="outline"
-                href={whatsappLink("Assalam-o-Alaikum, please confirm today's gold rate.")}
+                href={whatsappLink(t("home.confirmWaMsg"))}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Confirm on WhatsApp
+                {t("home.confirmWa")}
               </ActionLink>
             </div>
 
@@ -231,6 +236,7 @@ function GoldRatePage() {
  * buying rate.
  */
 function Calculator({ snapshot }: { snapshot: RateSnapshot }) {
+  const t = useT();
   return (
     <section
       id="calculator"
@@ -239,17 +245,15 @@ function Calculator({ snapshot }: { snapshot: RateSnapshot }) {
       <div className="mx-auto max-w-6xl">
         <SectionHeading
           strong
-          eyebrow="Gold value calculator"
-          title="What is my gold worth?"
-          description="Enter a weight and choose a purity for the metal value at today's rate."
+          eyebrow={t("ratePage.calcEyebrow")}
+          title={t("ratePage.calcTitle")}
+          description={t("ratePage.calcLead")}
         />
 
         <GoldValueCalculator snapshot={snapshot} side="buy" />
 
         <p className="mx-auto mt-6 max-w-3xl text-center text-[13px] leading-relaxed text-ink/80">
-          This figure is the metal value at today's indicative rate. A finished piece also carries
-          making charges for the workshop's labour, plus the value of any stones. For an exact quote
-          on a specific piece, send us the design on WhatsApp.
+          {t("ratePage.calcNote")}
         </p>
       </div>
     </section>
@@ -273,26 +277,27 @@ function RateHistory({ initial }: { initial: RateSnapshot[] }) {
   });
 
   const history = (data ?? []).filter((s) => s.rates.length > 0);
+  const t = useT();
   if (history.length < 2) return null;
 
   return (
     <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <SectionHeading
-        eyebrow="History"
-        title="Recent Rates"
-        description="Per tola, in Pakistani rupees."
+        eyebrow={t("ratePage.history")}
+        title={t("ratePage.recent")}
+        description={t("ratePage.perTolaPkr")}
         align="left"
       />
 
       <div className="mt-10 overflow-x-auto">
-        <table className="w-full min-w-[520px] text-left">
+        <table className="w-full min-w-[520px] text-start">
           <thead>
             <tr className="border-b border-gold text-[11px] uppercase tracking-[0.2em] text-warmgrey">
               <th scope="col" className="py-4 font-medium">
-                Date
+                {t("ratePage.date")}
               </th>
               {GOLD_KARATS.map((k) => (
-                <th key={k} scope="col" className="py-4 text-right font-medium">
+                <th key={k} scope="col" className="py-4 text-end font-medium">
                   {k}
                 </th>
               ))}
@@ -302,12 +307,12 @@ function RateHistory({ initial }: { initial: RateSnapshot[] }) {
             {history.map((day) => (
               <tr key={day.date} className="border-b border-gold/20">
                 <th scope="row" className="py-4 text-sm font-medium text-ink">
-                  {formatRateDate(day.date)}
+                  {formatRateDate(day.date, t.lang)}
                 </th>
                 {GOLD_KARATS.map((k) => {
                   const rate = rateFor(day, k);
                   return (
-                    <td key={k} className="nums py-4 text-right text-sm text-ink">
+                    <td key={k} className="nums py-4 text-end text-sm text-ink">
                       {rate ? rate.perTola.toLocaleString("en-US") : "—"}
                     </td>
                   );
@@ -322,24 +327,23 @@ function RateHistory({ initial }: { initial: RateSnapshot[] }) {
 }
 
 function RateError() {
+  const t = useT();
   return (
     <div className="min-h-screen bg-ivory">
       <AnnouncementBar />
       <Header />
       <div className="section-y mx-auto max-w-2xl px-4 text-center">
         <h1 className="font-display text-4xl font-light tracking-wide text-primary">
-          Today's rate isn't loading
+          {t("ratePage.errorTitle")}
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-warmgrey">
-          Ask us on WhatsApp and we will send you the current rate straight away.
-        </p>
+        <p className="mt-4 text-sm leading-relaxed text-warmgrey">{t("ratePage.errorBody")}</p>
         <ActionLink
           className="mt-10"
-          href={whatsappLink("Assalam-o-Alaikum, please confirm today's gold rate.")}
+          href={whatsappLink(t("home.confirmWaMsg"))}
           target="_blank"
           rel="noopener noreferrer"
         >
-          Ask on WhatsApp
+          {t("nf.ask")}
         </ActionLink>
       </div>
       <Footer />

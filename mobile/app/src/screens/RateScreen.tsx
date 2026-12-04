@@ -5,6 +5,7 @@ import { GoldRateBoard } from "@/components/rate/GoldRateBoard";
 import { ActionButton, ActionLink } from "@/components/ui/ActionButton";
 import { fetchMarketSnapshot } from "@/lib/markets";
 import type { MarketSnapshot } from "@/lib/markets";
+import { ltr } from "@/lib/i18n";
 import { SITE, whatsappLink } from "@/lib/site";
 import type { RateSnapshot } from "@/lib/rates";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,9 @@ import { useKeepScreenOn } from "../lib/awake";
 import { MARKETS_KEY, useCached } from "../lib/cache";
 import type { Cached } from "../lib/cache";
 import { getSettings, startBoard } from "../lib/settings";
+import { useSharedT } from "@/lib/strings/shared";
+
+import { useT, type AppKey } from "../lib/strings";
 
 /**
  * The board, as the shop sets it.
@@ -71,19 +75,20 @@ type Board = "local" | "international";
  * control that swaps the panel under it, which a screen reader should say out
  * loud rather than leave somebody to discover.
  */
-const BOARDS: ReadonlyArray<{ id: Board; label: string; live?: boolean }> = [
-  { id: "local", label: "Local" },
+const BOARDS: ReadonlyArray<{ id: Board; label: AppKey; live?: boolean }> = [
+  { id: "local", label: "rates.local" },
   // Named for what sets it apart from the shop's own board, at the owner's
   // asking: these figures move while you watch, and the dot says so before
   // the word does, as the dot under "Live from TradingView" does inside.
-  { id: "international", label: "Live International", live: true },
+  { id: "international", label: "rates.international", live: true },
 ];
 
 function Toggle({ board, onChange }: { board: Board; onChange: (next: Board) => void }) {
+  const t = useT();
   return (
     <div
       role="tablist"
-      aria-label="Which rates"
+      aria-label={t("rates.which")}
       className="card-lift-sm grid grid-cols-2 gap-1 rounded-full border border-gold/20 bg-white p-1"
     >
       {BOARDS.map(({ id, label, live }) => (
@@ -106,7 +111,7 @@ function Toggle({ board, onChange }: { board: Board; onChange: (next: Board) => 
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
             </span>
           ) : null}
-          {label}
+          {t(label)}
         </button>
       ))}
     </div>
@@ -116,6 +121,7 @@ function Toggle({ board, onChange }: { board: Board; onChange: (next: Board) => 
 /** The shop's own board, and the offer to be told about tomorrow's. */
 function Local({ snapshot, rates }: { snapshot: RateSnapshot; rates: Cached<RateSnapshot> }) {
   const approx = useApprox();
+  const t = useT();
 
   return (
     <div role="tabpanel" id="rates-panel-local" aria-labelledby="rates-tab-local" className="mt-5">
@@ -153,8 +159,7 @@ function Local({ snapshot, rates }: { snapshot: RateSnapshot; rates: Cached<Rate
       <RateAlerts />
 
       <p className="mt-8 text-center text-xs leading-relaxed text-warmgrey">
-        Rates move through the day. Your price is confirmed against the rate at the time of
-        purchase, and every piece is weighed in front of you before it is billed.
+        {t("rates.footnote")}
       </p>
     </div>
   );
@@ -186,6 +191,15 @@ function International() {
       id="rates-panel-international"
       aria-labelledby="rates-tab-international"
       className="mt-1"
+      /*
+        Kept in English in either language, as one left-to-right island: these
+        are world markets and US releases (CPI, FOMC, payrolls) read the way the
+        sources name them, with tickers and charts drawn by a third party that
+        knows only English. A shop in Urdu mode still reads its own rates in Urdu
+        on the Local tab.
+      */
+      lang="en"
+      dir="ltr"
     >
       <TradingViewTickers />
 
@@ -216,9 +230,10 @@ function International() {
  * who has asked for less, and there is nothing moving here but opacity.
  */
 function Waiting() {
+  const t = useT();
   return (
     <div className="px-4 pt-6 pb-10" aria-busy="true" aria-live="polite">
-      <p className="sr-only">Reading the board</p>
+      <p className="sr-only">{t("rates.reading")}</p>
 
       <div className="animate-pulse">
         <div className="rounded-xl border border-rate-gold/40 bg-rate-emerald/90 px-5 py-6">
@@ -252,32 +267,28 @@ function Waiting() {
  * somebody who wants today's rate badly enough can be told it.
  */
 function NoRatesYet({ refresh, loading }: { refresh: () => void; loading: boolean }) {
+  const t = useT();
+  const s = useSharedT();
   return (
     <div className="grid min-h-[70vh] place-items-center px-6 text-center">
       <div className="max-w-sm">
-        <p className="text-[11px] tracking-widest text-gold uppercase">Al-Madina Jewellers</p>
+        <p className="text-[11px] tracking-widest text-gold uppercase">{s("shop.name")}</p>
         <h1 className="mt-4 font-display text-3xl font-light tracking-wide text-primary">
-          Today&rsquo;s rate has not reached this phone
+          {t("rates.noneTitle")}
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-warmgrey">
-          The board needs a connection the first time. Once it has been seen, it stays on the phone
-          and opens without one.
-        </p>
+        <p className="mt-4 text-sm leading-relaxed text-warmgrey">{t("rates.noneBody")}</p>
 
         <div className="mt-8 grid gap-3">
           <ActionButton onClick={refresh} disabled={loading}>
-            {loading ? "Trying" : "Try again"}
+            {loading ? t("rates.trying") : t("rates.tryAgain")}
           </ActionButton>
           {SITE.phones.map((phone) => (
             <ActionLink key={phone} variant="outline" href={`tel:${phone.replace(/\s/g, "")}`}>
-              Call {phone}
+              {t("rates.call", { phone: t.lang === "ur" ? ltr(phone) : phone })}
             </ActionLink>
           ))}
-          <ActionLink
-            variant="outline"
-            href={whatsappLink("Assalam-o-Alaikum, please tell me today's gold rate.")}
-          >
-            Ask on WhatsApp
+          <ActionLink variant="outline" href={whatsappLink(t("wa.rate"))}>
+            {t("rates.askWhatsApp")}
           </ActionLink>
         </div>
       </div>

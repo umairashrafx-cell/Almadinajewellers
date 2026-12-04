@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { fetchNewArrivals } from "@/lib/catalogue";
 import { SITE } from "@/lib/site";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 export const Route = createFileRoute("/new-arrivals")({
   /*
@@ -60,7 +61,7 @@ function NewArrivalsPage() {
       <AnnouncementBar />
       <Header />
 
-      <main>
+      <EnglishMain>
         <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <nav aria-label="Breadcrumb">
@@ -136,7 +137,7 @@ function NewArrivalsPage() {
             </div>
           )}
         </section>
-      </main>
+      </EnglishMain>
 
       <Footer />
       <FloatingWhatsApp />

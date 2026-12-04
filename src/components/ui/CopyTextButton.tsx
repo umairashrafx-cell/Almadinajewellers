@@ -4,6 +4,7 @@ import { Check, Copy } from "lucide-react";
 import { ActionButton } from "@/components/ui/ActionButton";
 import { TileIcon, shareTile } from "@/components/ui/ShareTile";
 import { cn } from "@/lib/utils";
+import { useSharedT } from "@/lib/strings/shared";
 
 /**
  * Copies a piece of text and says so.
@@ -21,7 +22,7 @@ export function CopyTextButton({
   label,
   className,
   variant = "outline",
-  announce = "Rates copied to the clipboard",
+  announce,
   tile = false,
 }: {
   text: string;
@@ -34,6 +35,8 @@ export function CopyTextButton({
   tile?: boolean;
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const t = useSharedT();
+  const said = announce ?? t("copy.ratesCopied");
   const reset = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(reset.current), []);
@@ -75,9 +78,9 @@ export function CopyTextButton({
     return (
       <button type="button" onClick={copy} className={cn(shareTile, className)}>
         <TileIcon>{icon}</TileIcon>
-        {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : label}
+        {state === "copied" ? t("copy.copied") : state === "failed" ? t("copy.failed") : label}
         <span className="sr-only" aria-live="polite">
-          {state === "copied" ? announce : state === "failed" ? "Could not copy" : ""}
+          {state === "copied" ? said : state === "failed" ? t("copy.couldNot") : ""}
         </span>
       </button>
     );
@@ -86,9 +89,9 @@ export function CopyTextButton({
   return (
     <ActionButton type="button" variant={variant} onClick={copy} className={className}>
       {icon}
-      {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : label}
+      {state === "copied" ? t("copy.copied") : state === "failed" ? t("copy.failed") : label}
       <span className="sr-only" aria-live="polite">
-        {state === "copied" ? announce : state === "failed" ? "Could not copy" : ""}
+        {state === "copied" ? said : state === "failed" ? t("copy.couldNot") : ""}
       </span>
     </ActionButton>
   );

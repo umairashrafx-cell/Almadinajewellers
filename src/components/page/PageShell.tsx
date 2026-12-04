@@ -4,6 +4,7 @@ import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 /**
  * The public page frame: announcement bar, header, the page, footer and the
@@ -18,7 +19,7 @@ export function PageShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-ivory">
       <AnnouncementBar />
       <Header />
-      <main>{children}</main>
+      <EnglishMain>{children}</EnglishMain>
       <Footer />
       <FloatingWhatsApp />
     </div>

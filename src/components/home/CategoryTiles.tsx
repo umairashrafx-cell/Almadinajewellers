@@ -6,6 +6,8 @@ import { categories as fallbackCategories } from "@/data/products";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
 import { CARD_SIZES, CARD_WIDTHS, responsiveImage } from "@/lib/images";
+import { categoryLabel } from "@/lib/strings/page-copy";
+import { useT } from "@/lib/strings/site";
 
 /**
  * Tall image tiles, one per top-level category.
@@ -25,6 +27,7 @@ export function CategoryTiles({ initial }: { initial?: Category[] | undefined })
     initialData: initial,
   });
 
+  const t = useT();
   const tiles = categoryTree(
     data ?? fallbackCategories.map((c, i) => ({ ...c, sortOrder: i, parentSlug: null })),
   );
@@ -32,7 +35,7 @@ export function CategoryTiles({ initial }: { initial?: Category[] | undefined })
   return (
     <section id="categories" className="section-y scroll-mt-24 bg-ivory">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading eyebrow="The House" title="Shop by Category" />
+        <SectionHeading eyebrow={t("home.house")} title={t("home.byCategory")} />
 
         {/*
           Wrapped rather than a grid, so an odd count centres.
@@ -54,7 +57,7 @@ export function CategoryTiles({ initial }: { initial?: Category[] | undefined })
                 to="/collections/$slug"
                 params={{ slug: cat.slug }}
                 className="group relative block aspect-[3/4] overflow-hidden bg-muted"
-                aria-label={`Browse ${cat.name}`}
+                aria-label={t("home.browse", { name: categoryLabel(cat.name, t.lang) })}
               >
                 <img
                   {...responsiveImage(cat.image, CARD_WIDTHS, CARD_SIZES)}
@@ -80,7 +83,7 @@ export function CategoryTiles({ initial }: { initial?: Category[] | undefined })
                 <span className="pointer-events-none absolute inset-3 border border-gold/0 transition-colors duration-500 group-hover:border-gold/45 sm:inset-4" />
                 <span className="absolute inset-x-0 bottom-0 p-5 text-center">
                   <span className="block font-display text-xl tracking-wide text-ivory drop-shadow-[0_1px_8px_oklch(0.16_0.035_160/0.7)] sm:text-2xl">
-                    {cat.name}
+                    {categoryLabel(cat.name, t.lang)}
                   </span>
                   <span className="mx-auto mt-3 block h-px w-8 bg-gold transition-all duration-500 group-hover:w-16" />
                 </span>

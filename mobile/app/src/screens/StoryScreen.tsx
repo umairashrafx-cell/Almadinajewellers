@@ -2,10 +2,12 @@ import { ArrowRight } from "lucide-react";
 
 import workshopImage from "@/assets/story-workshop.webp";
 import banglesImage from "@/assets/cat-bangles.webp";
-import { GENERATIONS, STANDARDS } from "@/lib/page-copy";
 import { SITE } from "@/lib/site";
 
 import { AppButton } from "../components/AppButton";
+import { pageCopy } from "@/lib/strings/page-copy";
+
+import { useT } from "../lib/strings";
 
 /**
  * Who the shop is, in the app.
@@ -37,11 +39,12 @@ export function StoryScreen({ showStore }: { showStore: () => void }) {
 }
 
 function Hero() {
+  const t = useT();
   return (
     <section className="relative overflow-hidden bg-primary">
       <img
         src={workshopImage}
-        alt="Goldsmith working at the bench in the Al-Madina workshop"
+        alt={t("story.heroAlt")}
         /*
           Biased up from centre, as on the website and for the same reason: a
           centred crop of a landscape frame cuts the goldsmith's cap off and
@@ -56,15 +59,15 @@ function Hero() {
 
       <div className="relative px-4 pt-24 pb-6">
         <p className="text-[10px] font-semibold tracking-[0.3em] text-gold uppercase">
-          Since {SITE.founded} &middot; Sarafa Market
+          {t("story.since", { year: SITE.founded })}
         </p>
         <h1 className="font-display mt-3 text-3xl leading-tight text-ivory">
-          Three generations.
+          {t("story.heroTop")}
           <br />
-          One standard.
+          {t("story.heroBottom")}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-ivory/75">
-          A family jewellery house in Mandi Bahauddin, founded by {SITE.founder}.
+          {t("story.heroBody", { founder: SITE.founder })}
         </p>
       </div>
     </section>
@@ -73,16 +76,18 @@ function Hero() {
 
 /** The three generations, on a rule, in order. */
 function Generations() {
+  const t = useT();
+  const { generations } = pageCopy(t.lang);
   return (
     <section className="mt-8">
-      <h2 className="font-display text-lg text-primary">How the shop was built</h2>
+      <h2 className="font-display text-lg text-primary">{t("story.built")}</h2>
 
-      <ol className="mt-5 space-y-7 border-l border-gold/40 pl-6">
-        {GENERATIONS.map((generation) => (
+      <ol className="mt-5 space-y-7 border-s border-gold/40 ps-6">
+        {generations.map((generation) => (
           <li key={generation.era} className="relative">
             <span
               aria-hidden
-              className="absolute top-1.5 -left-[27px] h-2.5 w-2.5 rounded-full bg-gold"
+              className="absolute top-1.5 -start-[27px] h-2.5 w-2.5 rounded-full bg-gold"
             />
             <p className="text-[10px] font-semibold tracking-[0.25em] text-gold-deep uppercase">
               {generation.era}
@@ -99,36 +104,27 @@ function Generations() {
 }
 
 function Workshop() {
+  const t = useT();
   return (
     <section className="mt-9">
       <img
         src={banglesImage}
-        alt="Hand-finished gold karay on the workbench"
+        alt={t("story.benchAlt")}
         loading="lazy"
         className="card-lift aspect-[5/3] w-full rounded-2xl object-cover"
       />
 
       <p className="mt-5 text-[10px] font-semibold tracking-[0.25em] text-gold-deep uppercase">
-        The workshop
+        {t("story.workshop")}
       </p>
       <h2 className="font-display mt-2 text-xl leading-snug text-primary">
-        Made by hand, a few pieces at a time
+        {t("story.workshopTitle")}
       </h2>
 
       <div className="mt-3 space-y-3 text-[13px] leading-relaxed text-warmgrey">
-        <p>
-          Work starts with the metal being weighed and alloyed to the karat the customer has asked
-          for. From there it is drawn, formed, soldered and filed at the bench &mdash; the slow
-          part, and the part that decides whether a piece still looks right in twenty years.
-        </p>
-        <p>
-          Stones are set last, by hand, under a loupe. Every piece is polished, checked for sharp
-          edges and weak clasps, then hallmarked before it goes into the tray.
-        </p>
-        <p>
-          Bridal work is made to order and is ready within ten days. We send photographs through the
-          making so nothing is a surprise at the end.
-        </p>
+        <p>{t("story.workshop1")}</p>
+        <p>{t("story.workshop2")}</p>
+        <p>{t("story.workshop3")}</p>
       </div>
     </section>
   );
@@ -136,15 +132,15 @@ function Workshop() {
 
 /** The four promises, each on its own card. */
 function Standards() {
+  const t = useT();
+  const { standards } = pageCopy(t.lang);
   return (
     <section className="mt-9">
-      <h2 className="font-display text-lg text-primary">What we stand behind</h2>
-      <p className="mt-1.5 text-[13px] leading-relaxed text-warmgrey">
-        Four things a customer can hold us to, on every piece, every time.
-      </p>
+      <h2 className="font-display text-lg text-primary">{t("story.standards")}</h2>
+      <p className="mt-1.5 text-[13px] leading-relaxed text-warmgrey">{t("story.standardsBody")}</p>
 
       <ul className="mt-4 space-y-2.5">
-        {STANDARDS.map((standard) => (
+        {standards.map((standard) => (
           <li
             key={standard.title}
             className="card-lift-sm rounded-xl border border-gold/15 bg-white px-4 py-3.5"
@@ -159,17 +155,15 @@ function Standards() {
 }
 
 function Visit({ onStore }: { onStore: () => void }) {
+  const t = useT();
   return (
     <section className="card-lift mt-9 rounded-2xl bg-primary px-5 py-6">
-      <h2 className="font-display text-xl text-ivory">Come and see the work</h2>
-      <p className="mt-2.5 text-[13px] leading-relaxed text-ivory/75">
-        The full range is on the tray at the counter, and the scale is on the table. We are open
-        Saturday to Thursday, 11:00am to 8:00pm, and closed on Friday.
-      </p>
+      <h2 className="font-display text-xl text-ivory">{t("story.visit")}</h2>
+      <p className="mt-2.5 text-[13px] leading-relaxed text-ivory/75">{t("story.visitBody")}</p>
 
       <AppButton variant="gold" onClick={onStore} className="mt-5">
-        Find the shop
-        <ArrowRight className="h-4 w-4" aria-hidden />
+        {t("story.find")}
+        <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
       </AppButton>
     </section>
   );

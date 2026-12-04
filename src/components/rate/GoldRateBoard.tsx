@@ -14,6 +14,7 @@ import { RateCard } from "@/components/rate/RateCard";
 import { TrustFeature } from "@/components/rate/TrustFeature";
 import { formatRateStamp, rateAgeNote, rateCards, type RateSnapshot } from "@/lib/rates";
 import { SITE } from "@/lib/site";
+import { useSharedT } from "@/lib/strings/shared";
 
 /**
  * The day's board, as a section of the site.
@@ -50,8 +51,9 @@ export function GoldRateBoard({
   showFooter?: boolean | undefined;
   approx?: ((pkr: number) => string | null) | undefined;
 }) {
+  const t = useSharedT();
   const cards = rateCards(snapshot);
-  const ageNote = rateAgeNote(snapshot);
+  const ageNote = rateAgeNote(snapshot, undefined, t.lang);
 
   return (
     <section
@@ -68,7 +70,7 @@ export function GoldRateBoard({
             */}
             <img
               src={logoOnLight}
-              alt={SITE.name}
+              alt={t("shop.name")}
               width={620}
               height={588}
               className="mx-auto h-28 w-auto sm:h-32"
@@ -80,10 +82,10 @@ export function GoldRateBoard({
               The separators are drawn by CSS so they cannot be read aloud.
             */}
             <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-rate-ink/80 sm:text-[11px]">
-              {["Trust", "Purity", "Timeless Beauty"].map((word) => (
+              {[t("board.trust"), t("board.purity"), t("board.beauty")].map((word) => (
                 <li
                   key={word}
-                  className="before:mr-3 before:text-rate-gold-deep before:content-['◆'] first:before:hidden"
+                  className="before:me-3 before:text-rate-gold-deep before:content-['◆'] first:before:hidden"
                 >
                   {word}
                 </li>
@@ -99,7 +101,7 @@ export function GoldRateBoard({
           }`}
         >
           <TrendingUp
-            className="absolute left-5 top-1/2 hidden h-12 w-12 -translate-y-1/2 text-rate-gold/90 sm:block"
+            className="absolute start-5 top-1/2 hidden h-12 w-12 -translate-y-1/2 text-rate-gold/90 sm:block"
             strokeWidth={1.6}
             aria-hidden="true"
           />
@@ -108,10 +110,12 @@ export function GoldRateBoard({
             id="gold-rate-board-heading"
             className="font-display text-3xl font-light leading-tight text-rate-ivory sm:text-4xl"
           >
-            Today&rsquo;s <span className="font-semibold text-rate-gold-light">Gold</span> Rate
+            {t("board.title.before")}
+            <span className="font-semibold text-rate-gold-light">{t("board.title.gold")}</span>
+            {t("board.title.after")}
           </h2>
           <p className="mt-1.5 text-xs font-semibold uppercase tracking-[0.26em] text-rate-ivory/85 sm:text-sm">
-            Mandi Bahauddin
+            {t("shop.town")}
           </p>
         </div>
 
@@ -132,7 +136,7 @@ export function GoldRateBoard({
             className="nums inline-flex items-center gap-2 rounded-full border border-rate-gold/50 bg-gradient-to-b from-rate-gold-light to-rate-gold px-4 py-2 text-xs font-medium text-rate-ink shadow-[0_4px_12px_rgb(22_61_52/0.14)] sm:text-sm"
           >
             <CalendarDays className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-            {formatRateStamp(snapshot)}
+            {formatRateStamp(snapshot, t.lang)}
           </time>
         </p>
 
@@ -175,24 +179,22 @@ export function GoldRateBoard({
             aria-hidden="true"
           />
 
-          <p className="mt-5 text-xs text-rate-ink/80 sm:text-sm">
-            Rates are indicative · Per tola, in Pakistani rupees
-          </p>
+          <p className="mt-5 text-xs text-rate-ink/80 sm:text-sm">{t("board.indicative")}</p>
 
           <p className="mt-3 font-display text-xl italic text-rate-gold-deep sm:text-2xl">
-            {SITE.tagline}
+            {t("shop.tagline")}
           </p>
         </div>
 
         <ul className="mt-8 grid gap-4 border-t border-rate-gold/25 pt-6 sm:grid-cols-3 sm:gap-6">
-          <TrustFeature icon={BadgeCheck}>Hallmarked gold</TrustFeature>
-          <TrustFeature icon={Gem}>Since {SITE.founded}</TrustFeature>
-          <TrustFeature icon={RefreshCcw}>Lifetime buy-back</TrustFeature>
+          <TrustFeature icon={BadgeCheck}>{t("board.hallmarked")}</TrustFeature>
+          <TrustFeature icon={Gem}>{t("shop.since", { year: SITE.founded })}</TrustFeature>
+          <TrustFeature icon={RefreshCcw}>{t("board.buyback")}</TrustFeature>
         </ul>
       </div>
 
       {showFooter ? (
-        <footer className="flex flex-col items-center gap-3 border-t-2 border-rate-gold/70 bg-gradient-to-br from-rate-emerald to-rate-forest px-5 py-5 text-center text-rate-ivory sm:flex-row sm:justify-center sm:gap-8 sm:text-left">
+        <footer className="flex flex-col items-center gap-3 border-t-2 border-rate-gold/70 bg-gradient-to-br from-rate-emerald to-rate-forest px-5 py-5 text-center text-rate-ivory sm:flex-row sm:justify-center sm:gap-8 sm:text-start">
           <a
             href={SITE.origin}
             className="inline-flex items-center gap-2 text-sm font-medium transition-colors hover:text-rate-gold-light"
@@ -213,7 +215,7 @@ export function GoldRateBoard({
               strokeWidth={1.7}
               aria-hidden="true"
             />
-            Sarafa Market, Mandi Bahauddin
+            {t("shop.market")}
           </p>
         </footer>
       ) : null}

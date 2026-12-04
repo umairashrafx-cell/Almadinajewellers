@@ -1,6 +1,7 @@
 import { RefreshCcw, WifiOff } from "lucide-react";
 
 import { keptNote } from "../lib/kept";
+import { useT } from "../lib/strings";
 
 /**
  * The line that admits the figures came off the phone, not the network.
@@ -36,13 +37,14 @@ export function Kept({
   savedAt?: number | undefined;
   refresh: () => void;
 }) {
+  const t = useT();
   if (!stale) return null;
 
   if (loading) {
     return (
       <p className="mb-5 flex items-center gap-2 text-[11px] tracking-widest text-warmgrey uppercase">
         <RefreshCcw className="h-3.5 w-3.5 shrink-0 animate-spin text-gold-deep" aria-hidden />
-        Checking for today&rsquo;s figures
+        {t("kept.checking")}
       </p>
     );
   }
@@ -51,7 +53,9 @@ export function Kept({
     <div className="card-lift-sm mb-5 flex items-center justify-between gap-3 rounded-xl border border-gold/30 bg-champagne/25 px-4 py-3">
       <p className="flex items-center gap-2 text-xs leading-relaxed text-ink">
         <WifiOff className="h-4 w-4 shrink-0 text-gold-deep" aria-hidden />
-        <span>{keptNote(savedAt, Date.now())} Connect to check for today&rsquo;s figures.</span>
+        <span>
+          {keptNote(savedAt, Date.now(), t.lang)} {t("kept.connect")}
+        </span>
       </p>
 
       {/*
@@ -61,7 +65,7 @@ export function Kept({
       <button
         type="button"
         onClick={refresh}
-        aria-label="Check again"
+        aria-label={t("kept.checkAgain")}
         className="tap inline-grid h-11 w-11 shrink-0 place-items-center rounded-full border border-gold/40 text-gold-deep hover:bg-gold hover:text-primary active:bg-gold active:text-primary"
       >
         <RefreshCcw className="h-4 w-4" aria-hidden />

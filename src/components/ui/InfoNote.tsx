@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ChevronDown, Info } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useSharedT } from "@/lib/strings/shared";
 
 /**
  * The small print, folded away.
@@ -22,7 +23,7 @@ import { cn } from "@/lib/utils";
  */
 export function InfoNote({
   children,
-  label = "About this data",
+  label,
   align = "start",
   size = "sm",
   className,
@@ -34,6 +35,7 @@ export function InfoNote({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const t = useSharedT();
   const id = useId();
 
   return (
@@ -49,7 +51,7 @@ export function InfoNote({
         )}
       >
         <Info className="h-3.5 w-3.5" aria-hidden />
-        {label}
+        {label ?? t("info.about")}
         <ChevronDown
           className={cn("h-3 w-3 transition-transform", open && "rotate-180")}
           aria-hidden

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { SITE, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/strings/site";
 
 /**
  * How far the page must have moved before the button joins it, in pixels.
@@ -54,6 +55,7 @@ const SHOW_AFTER_PX = 120;
  */
 export function FloatingWhatsApp() {
   const [moved, setMoved] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     const read = () => {
@@ -87,12 +89,12 @@ export function FloatingWhatsApp() {
 
   return (
     <a
-      href={whatsappLink(`Assalam-o-Alaikum, I would like to know more about ${SITE.name}.`)}
+      href={whatsappLink(t("wa.knowMore", { shop: t.lang === "ur" ? t("shop.name") : SITE.name }))}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Chat with us on WhatsApp"
+      aria-label={t("wa.chat")}
       className={cn(
-        "pulse-gold fixed right-6 bottom-6 z-50 grid h-14 w-14 place-items-center rounded-full bg-gold text-primary shadow-[var(--shadow-lift)] transition-[transform,opacity] duration-300 hover:scale-105",
+        "pulse-gold fixed end-6 bottom-6 z-50 grid h-14 w-14 place-items-center rounded-full bg-gold text-primary shadow-[var(--shadow-lift)] transition-[transform,opacity] duration-300 hover:scale-105",
         /*
          * invisible rather than opacity alone, so a keyboard cannot land on a
          * circle nobody can see and a screen reader is not offered a third

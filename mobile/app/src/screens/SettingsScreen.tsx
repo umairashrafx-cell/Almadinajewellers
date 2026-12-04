@@ -1,4 +1,4 @@
-import { Banknote, Bell, Check, DoorOpen, Palette, type LucideIcon } from "lucide-react";
+import { Banknote, Bell, Check, DoorOpen, Languages, Palette, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import {
@@ -20,6 +20,9 @@ import {
   type Start,
   type Theme,
 } from "../lib/settings";
+import { dateLocale, setLang, type Lang, type Translate } from "@/lib/i18n";
+
+import { useT, type AppKey } from "../lib/strings";
 
 /**
  * The app, the way one customer wants it.
@@ -36,12 +39,16 @@ import {
  * changes are lost to the back button.
  */
 export function SettingsScreen() {
+  const t = useT();
   return (
     <div className="px-4 pt-6 pb-10">
-      <h1 className="font-display text-2xl font-light tracking-wide text-primary">Settings</h1>
+      <h1 className="font-display text-2xl font-light tracking-wide text-primary">
+        {t("settings.title")}
+      </h1>
       <div className="hairline mt-5 max-w-24" />
 
       <div className="mt-7 grid gap-6">
+        <Language />
         <Notifications />
         <StartScreen />
         <Appearance />
@@ -99,7 +106,7 @@ function Note({ children, tone = "quiet" }: { children: ReactNode; tone?: "quiet
   );
 }
 
-type Choice<T extends string> = { id: T; label: string; detail?: string };
+type Choice<T extends string> = { id: T; label: string; detail?: string; lang?: string };
 
 /**
  * One of several, as a list of rows.
@@ -148,7 +155,7 @@ function Choices<T extends string>({
               if (!chosen) onChange(choice.id);
             }}
             className={cn(
-              "flex w-full items-center gap-3.5 rounded-xl px-2.5 text-left transition-colors active:bg-champagne/40 disabled:opacity-60",
+              "flex w-full items-center gap-3.5 rounded-xl px-2.5 text-start transition-colors active:bg-champagne/40 disabled:opacity-60",
               compact && !choice.detail ? "min-h-11 py-2" : "min-h-14 py-3",
             )}
           >
@@ -163,7 +170,9 @@ function Choices<T extends string>({
             </span>
 
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-ink">{choice.label}</span>
+              <span className="block text-sm font-medium text-ink" lang={choice.lang}>
+                {choice.label}
+              </span>
               {choice.detail ? (
                 <span className="mt-0.5 block text-xs leading-relaxed text-warmgrey">
                   {choice.detail}
@@ -199,7 +208,7 @@ function Switch({
         aria-checked={on}
         disabled={disabled}
         onClick={() => onChange(!on)}
-        className="flex min-h-14 w-full items-center gap-3.5 rounded-xl px-2.5 py-3 text-left transition-colors active:bg-champagne/40 disabled:opacity-60"
+        className="flex min-h-14 w-full items-center gap-3.5 rounded-xl px-2.5 py-3 text-start transition-colors active:bg-champagne/40 disabled:opacity-60"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-ink">{label}</span>
@@ -215,8 +224,8 @@ function Switch({
         >
           <span
             className={cn(
-              "switch-thumb absolute top-0.5 left-0.5 h-[22px] w-[22px] rounded-full transition-transform",
-              on && "translate-x-5",
+              "switch-thumb absolute top-0.5 start-0.5 h-[22px] w-[22px] rounded-full transition-transform",
+              on && "translate-x-5 rtl:-translate-x-5",
             )}
           />
         </span>
@@ -229,19 +238,45 @@ function Switch({
 // Notifications
 // ---------------------------------------------------------------------------
 
-const RATE_CHOICES: ReadonlyArray<Choice<RateAlertMode>> = [
-  {
-    id: "every",
-    label: "Every change",
-    detail: "The morning's rates, and again whenever the shop changes a gold rate during the day.",
-  },
-  {
-    id: "daily",
-    label: "Once a day",
-    detail: "One notification the morning the shop sets the board, with the 24K and 22K rates.",
-  },
-  { id: "off", label: "Off", detail: "No rate notifications." },
-];
+function rateChoices(t: Translate<AppKey>): ReadonlyArray<Choice<RateAlertMode>> {
+  return [
+    { id: "every", label: t("settings.every"), detail: t("settings.everyDetail") },
+    { id: "daily", label: t("settings.daily"), detail: t("settings.dailyDetail") },
+    { id: "off", label: t("settings.off"), detail: t("settings.offDetail") },
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Language
+// ---------------------------------------------------------------------------
+
+/**
+ * English or Urdu, first on the screen.
+ *
+ * Each choice is written in its own language, so somebody who cannot read the
+ * one the app is in can still find theirs. It takes effect as it is tapped,
+ * like everything else here: the whole app turns, right-to-left in Urdu.
+ */
+function Language() {
+  const t = useT();
+  const choices: ReadonlyArray<Choice<Lang>> = [
+    { id: "en", label: "English", lang: "en" },
+    { id: "ur", label: "اردو", lang: "ur" },
+  ];
+
+  return (
+    <Section icon={Languages} title={t("settings.language")}>
+      <GroupLabel id="settings-language">{t("settings.languageLabel")}</GroupLabel>
+      <Choices
+        labelledBy="settings-language"
+        choices={choices}
+        value={t.lang}
+        onChange={(next) => setLang(next)}
+      />
+      <Note>{t("settings.languageNote")}</Note>
+    </Section>
+  );
+}
 
 /**
  * What the shop may send this phone.
@@ -261,6 +296,7 @@ function Notifications() {
   const [status, setStatus] = useState<PushStatus>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const t = useT();
 
   const check = () => {
     void pushStatus()
@@ -302,35 +338,29 @@ function Notifications() {
   };
 
   return (
-    <Section icon={Bell} title="Notifications">
+    <Section icon={Bell} title={t("settings.notifications")}>
       {status === undefined ? (
         <p className="px-5 py-5 text-sm text-warmgrey" aria-live="polite">
-          Checking this phone&hellip;
+          {t("settings.checking")}
         </p>
       ) : status.state === "unsupported" ? (
         <p className="px-5 py-5 text-sm leading-relaxed text-warmgrey">
-          Notifications are not available here. They need the app as installed from Google Play, on
-          a phone with Google Play services.
+          {t("settings.unsupported")}
         </p>
       ) : status.state === "blocked" ? (
         <div className="px-5 py-5">
-          <p className="text-sm leading-relaxed text-ink">
-            Notifications are turned off for this app on your phone.
-          </p>
-          <p className="mt-2 text-xs leading-relaxed text-warmgrey">
-            Open the phone&rsquo;s Settings → Apps → Al-Madina Jewellers → Notifications and allow
-            them, then come back here.
-          </p>
+          <p className="text-sm leading-relaxed text-ink">{t("settings.blocked")}</p>
+          <p className="mt-2 text-xs leading-relaxed text-warmgrey">{t("settings.blockedHow")}</p>
           <AppButton variant="quiet" className="mt-4" onClick={check}>
-            I have allowed them
+            {t("settings.allowed")}
           </AppButton>
         </div>
       ) : (
         <>
-          <GroupLabel id="settings-rate-alerts">Gold rate</GroupLabel>
+          <GroupLabel id="settings-rate-alerts">{t("settings.goldRate")}</GroupLabel>
           <Choices
             labelledBy="settings-rate-alerts"
-            choices={RATE_CHOICES}
+            choices={rateChoices(t)}
             value={status.prefs.rate}
             disabled={busy}
             onChange={(rate) => void change({ ...status.prefs, rate })}
@@ -339,24 +369,17 @@ function Notifications() {
           <div className="mx-5 border-t border-gold/15" />
 
           <Switch
-            label="New pieces"
-            detail="When the shop adds new pieces to its cases. Never more than once a day."
+            label={t("settings.newPieces")}
+            detail={t("settings.newPiecesDetail")}
             on={status.prefs.pieces}
             disabled={busy}
             onChange={(pieces) => void change({ ...status.prefs, pieces })}
           />
 
           {failed ? (
-            <Note tone="problem">
-              That could not be saved just now, so nothing has changed. Check the connection and try
-              again.
-            </Note>
+            <Note tone="problem">{t("settings.saveFailed")}</Note>
           ) : (
-            <Note>
-              {busy
-                ? "Telling the shop…"
-                : "Nothing else is ever sent — no offers. The shop keeps this phone’s notification address and nothing about you."}
-            </Note>
+            <Note>{busy ? t("settings.telling") : t("settings.nothingElse")}</Note>
           )}
         </>
       )}
@@ -368,23 +391,17 @@ function Notifications() {
 // Start screen
 // ---------------------------------------------------------------------------
 
-const START_CHOICES: ReadonlyArray<Choice<Start>> = [
-  {
-    id: "home",
-    label: "Home",
-    detail: "The front page: today's rate, the collections and the shop.",
-  },
-  {
-    id: "rate-local",
-    label: "Gold rate · Local",
-    detail: "The shop's own board, straight away.",
-  },
-  {
-    id: "rate-international",
-    label: "Gold rate · Live International",
-    detail: "World gold and silver, the economic calendar and the US interest rate.",
-  },
-];
+function startChoices(t: Translate<AppKey>): ReadonlyArray<Choice<Start>> {
+  return [
+    { id: "home", label: t("settings.startHome"), detail: t("settings.startHomeDetail") },
+    { id: "rate-local", label: t("settings.startLocal"), detail: t("settings.startLocalDetail") },
+    {
+      id: "rate-international",
+      label: t("settings.startIntl"),
+      detail: t("settings.startIntlDetail"),
+    },
+  ];
+}
 
 /**
  * Which screen the app opens on.
@@ -396,17 +413,18 @@ const START_CHOICES: ReadonlyArray<Choice<Start>> = [
  */
 function StartScreen() {
   const { start } = useSettings();
+  const t = useT();
 
   return (
-    <Section icon={DoorOpen} title="Start screen">
-      <GroupLabel id="settings-start">When the app opens, show</GroupLabel>
+    <Section icon={DoorOpen} title={t("settings.start")}>
+      <GroupLabel id="settings-start">{t("settings.startLabel")}</GroupLabel>
       <Choices
         labelledBy="settings-start"
-        choices={START_CHOICES}
+        choices={startChoices(t)}
         value={start}
         onChange={(next) => updateSettings({ start: next })}
       />
-      <Note>Takes effect the next time you open the app.</Note>
+      <Note>{t("settings.startNote")}</Note>
     </Section>
   );
 }
@@ -415,28 +433,28 @@ function StartScreen() {
 // Appearance
 // ---------------------------------------------------------------------------
 
-const THEME_CHOICES: ReadonlyArray<Choice<Theme>> = [
-  { id: "light", label: "Light" },
-  { id: "dark", label: "Dark" },
-  { id: "phone", label: "Same as the phone", detail: "Follows the phone’s own light or dark." },
-];
+function themeChoices(t: Translate<AppKey>): ReadonlyArray<Choice<Theme>> {
+  return [
+    { id: "light", label: t("settings.light") },
+    { id: "dark", label: t("settings.dark") },
+    { id: "phone", label: t("settings.phone"), detail: t("settings.phoneDetail") },
+  ];
+}
 
 function Appearance() {
   const { theme } = useSettings();
+  const t = useT();
 
   return (
-    <Section icon={Palette} title="Appearance">
-      <GroupLabel id="settings-theme">Theme</GroupLabel>
+    <Section icon={Palette} title={t("settings.appearance")}>
+      <GroupLabel id="settings-theme">{t("settings.theme")}</GroupLabel>
       <Choices
         labelledBy="settings-theme"
-        choices={THEME_CHOICES}
+        choices={themeChoices(t)}
         value={theme}
         onChange={(next) => updateSettings({ theme: next })}
       />
-      <Note>
-        This is for the app&rsquo;s own screens. Pages of the website, opened from the menu, keep
-        the website&rsquo;s own light appearance.
-      </Note>
+      <Note>{t("settings.themeNote")}</Note>
     </Section>
   );
 }
@@ -450,27 +468,25 @@ function Appearance() {
  * the dollar, then the Gulf, where most of the town's family abroad earns,
  * then Britain and Europe, then the rest.
  */
-const FOREIGN: ReadonlyArray<{ id: Foreign; name: string }> = [
-  { id: "USD", name: "US dollar" },
-  { id: "SAR", name: "Saudi riyal" },
-  { id: "AED", name: "UAE dirham" },
-  { id: "QAR", name: "Qatari riyal" },
-  { id: "KWD", name: "Kuwaiti dinar" },
-  { id: "OMR", name: "Omani rial" },
-  { id: "GBP", name: "British pound" },
-  { id: "EUR", name: "Euro" },
-  { id: "CAD", name: "Canadian dollar" },
-  { id: "AUD", name: "Australian dollar" },
+const FOREIGN: readonly Foreign[] = [
+  "USD",
+  "SAR",
+  "AED",
+  "QAR",
+  "KWD",
+  "OMR",
+  "GBP",
+  "EUR",
+  "CAD",
+  "AUD",
 ];
 
-const CURRENCY_CHOICES: ReadonlyArray<Choice<Currency>> = [
-  {
-    id: "PKR",
-    label: "Pakistani rupees only",
-    detail: "What the shop prices and bills in.",
-  },
-  ...FOREIGN.map(({ id, name }) => ({ id, label: `Rupees, with ${name} · ${id}` })),
-];
+function currencyChoices(t: Translate<AppKey>): ReadonlyArray<Choice<Currency>> {
+  return [
+    { id: "PKR", label: t("settings.pkrOnly"), detail: t("settings.pkrDetail") },
+    ...FOREIGN.map((id) => ({ id, label: t("settings.with", { name: t(`cur.${id}`), code: id }) })),
+  ];
+}
 
 /**
  * Which money the figures are read in.
@@ -493,13 +509,15 @@ const CURRENCY_CHOICES: ReadonlyArray<Choice<Currency>> = [
 function Money() {
   const { currency } = useSettings();
   const rate = useRate();
+  const t = useT();
+  const taken = (iso: string) => takenAt(iso, t.lang);
 
   return (
-    <Section icon={Banknote} title="Currency">
-      <GroupLabel id="settings-currency">Show prices in</GroupLabel>
+    <Section icon={Banknote} title={t("settings.currency")}>
+      <GroupLabel id="settings-currency">{t("settings.showIn")}</GroupLabel>
       <Choices
         labelledBy="settings-currency"
-        choices={CURRENCY_CHOICES}
+        choices={currencyChoices(t)}
         value={currency}
         compact
         onChange={(next) => updateSettings({ currency: next })}
@@ -507,30 +525,25 @@ function Money() {
 
       {currency === "PKR" ? null : rate ? (
         <Note>
-          {rate.code === "USD" ? (
-            <>
-              Converted at{" "}
-              <span className="nums font-semibold text-ink">Rs. {paisa(rate.pkr)}</span> to the
-              dollar — the interbank rate, taken {taken(rate.dollar.at)}.
-            </>
-          ) : (
-            <>
-              Converted at{" "}
-              <span className="nums font-semibold text-ink">
-                Rs. {paisa(rate.pkr)} to 1 {rate.code}
-              </span>{" "}
-              — the interbank dollar (Rs. {paisa(rate.dollar.pkr)}, taken {taken(rate.dollar.at)})
-              crossed at the reference rate for {onDay(rate.day)}.
-            </>
-          )}{" "}
-          A money changer&rsquo;s rate differs, and the shop bills in rupees: the second figure is a
-          guide, not a quotation.
+          {rate.code === "USD"
+            ? t.rich("settings.usdNote", {
+                rate: <span className="nums font-semibold text-ink">Rs. {paisa(rate.pkr)}</span>,
+                taken: taken(rate.dollar.at),
+              })
+            : t.rich("settings.crossNote", {
+                rate: (
+                  <span className="nums font-semibold text-ink">
+                    {t("settings.crossRate", { rate: paisa(rate.pkr), code: rate.code })}
+                  </span>
+                ),
+                dollar: paisa(rate.dollar.pkr),
+                taken: taken(rate.dollar.at),
+                day: onDay(rate.day, t),
+              })}{" "}
+          {t("settings.guide")}
         </Note>
       ) : (
-        <Note>
-          No recent rate for {currency} has reached this phone, so prices are in rupees only for
-          now. It needs a connection, and then it keeps.
-        </Note>
+        <Note>{t("settings.noRate", { code: currency })}</Note>
       )}
     </Section>
   );
@@ -542,9 +555,9 @@ function paisa(pkr: number): string {
 }
 
 /** The day of a cross, as a date and nothing else: it is a day's rate. */
-function onDay(day: string | undefined): string {
-  if (!day) return "the day";
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", {
+function onDay(day: string | undefined, t: Translate<AppKey>): string {
+  if (!day) return t("settings.theDay");
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString(dateLocale(t.lang), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -558,8 +571,8 @@ function onDay(day: string | undefined): string {
  * Android's WebView reads `hour12: true` as the clock that runs 0 to 11 and
  * says "0:27 pm" for twenty-seven minutes past noon.
  */
-function taken(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", {
+function takenAt(iso: string, lang: Lang): string {
+  return new Date(iso).toLocaleString(dateLocale(lang), {
     day: "numeric",
     month: "short",
     hour: "numeric",

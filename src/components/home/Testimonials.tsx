@@ -5,6 +5,7 @@ import { Star } from "lucide-react";
 import { Reveal } from "@/components/ui/Reveal";
 import { fetchFeaturedReviews, type FeaturedReview } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/strings/site";
 
 /** Longest quote shown in full; longer reviews are cut at a word and link to the piece. */
 const MAX_QUOTE = 220;
@@ -31,6 +32,7 @@ export function Testimonials() {
     staleTime: 10 * 60 * 1000,
   });
 
+  const t = useT();
   if (!reviews || reviews.length === 0) return null;
 
   return (
@@ -40,7 +42,7 @@ export function Testimonials() {
           id="testimonials-heading"
           className="text-center font-sans text-[11px] font-normal uppercase tracking-[0.3em] text-primary/80"
         >
-          In Their Words
+          {t("home.inTheirWords")}
         </h2>
         {/*
           The ornament, as under every other section heading. On champagne it
@@ -71,10 +73,11 @@ export function Testimonials() {
 
 function ReviewQuote({ review, delay }: { review: FeaturedReview; delay: number }) {
   const { quote, cut } = shorten(review.body);
+  const t = useT();
 
   return (
     <Reveal delay={delay} as="article" className="text-center">
-      <p className="flex justify-center gap-1" aria-label={`Rated ${review.rating} out of 5`}>
+      <p className="flex justify-center gap-1" aria-label={t("home.rated", { n: review.rating })}>
         {Array.from({ length: 5 }).map((_, i) => (
           <Star
             key={i}
@@ -94,7 +97,7 @@ function ReviewQuote({ review, delay }: { review: FeaturedReview; delay: number 
       <p className="mt-4 text-[11px] uppercase tracking-[0.25em] text-primary/80">
         {review.name}
         {review.city ? ` · ${review.city}` : ""}
-        {review.verified_purchase ? " · Verified purchase" : ""}
+        {review.verified_purchase ? t("home.verified") : ""}
       </p>
       {review.product ? (
         <Link
@@ -110,7 +113,7 @@ function ReviewQuote({ review, delay }: { review: FeaturedReview; delay: number 
           */
           className="tap-44 mt-2 inline-block text-xs text-primary/80 underline-offset-4 transition-colors hover:text-primary hover:underline"
         >
-          {cut ? "Read the full review on " : "On "}
+          {cut ? t("home.readFull") : t("home.on")}
           {review.product.name}
         </Link>
       ) : null}

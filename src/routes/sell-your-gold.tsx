@@ -55,6 +55,7 @@ import { RomanUrduAnswers } from "@/components/page/RomanUrduAnswers";
 import { SELL_ANSWERS } from "@/lib/roman-urdu";
 import { SITE, STORES, directionsUrl, openPlaceUrl, reviewUrl, whatsappLink } from "@/lib/site";
 import { STORE_SCHEMA_ID, storeSchemaNode } from "@/lib/store-schema";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 /**
  * Selling gold to the shop.
@@ -278,7 +279,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
       <BreadcrumbSchema trail={[{ name: "Sell Your Gold", path: PATH }]} />
       <PageSchema />
 
-      <main>
+      <EnglishMain>
         {/* Hero: what we do on the left, today's figure on the right. */}
         <section className="relative overflow-hidden bg-primary px-4 pb-16 pt-10 sm:px-6 lg:px-8 lg:pb-24 lg:pt-14">
           <div
@@ -865,7 +866,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
         </section>
 
         <RomanUrduAnswers answers={SELL_ANSWERS} />
-      </main>
+      </EnglishMain>
 
       <Footer />
 

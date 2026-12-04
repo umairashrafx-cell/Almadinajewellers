@@ -32,6 +32,17 @@ import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
 import { shareImage, shareText } from "../lib/share";
+import type { Lang } from "@/lib/i18n";
+import {
+  dayNameUrdu,
+  kindWord,
+  ledgerProblem,
+  metalWord,
+  pieceWord,
+  weightWords,
+} from "@/lib/strings/ledger";
+
+import { useT } from "../lib/strings";
 
 /**
  * The customer's own page of the shop's book, on their phone.
@@ -51,12 +62,13 @@ import { shareImage, shareText } from "../lib/share";
  */
 export function AccountScreen() {
   const { status, customer, error, refresh } = useCustomerSession();
+  const t = useT();
 
   return (
     <div className="px-4 pt-6 pb-10">
       {status === "loading" ? (
         <p className="py-16 text-center text-sm tracking-widest text-warmgrey uppercase">
-          Checking…
+          {t("acct.checking")}
         </p>
       ) : status === "signed-out" ? (
         <SignIn onSignedIn={refresh} />
@@ -78,6 +90,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [fault, setFault] = useState<string | null>(null);
+  const t = useT();
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -87,7 +100,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       await signInCustomer(phone, pin);
       onSignedIn();
     } catch (e) {
-      setFault(e instanceof Error ? e.message : "Sign in nahi ho saka.");
+      setFault(e instanceof Error ? ledgerProblem(e.message, t.lang) : t("acct.signInFailed"));
     } finally {
       setBusy(false);
     }
@@ -95,13 +108,15 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <div className="mx-auto max-w-sm">
-      <h1 className="font-display text-2xl font-light tracking-wide text-primary">Mera hisaab</h1>
-      <p className="mt-1.5 text-sm text-warmgrey">Liya, diya aur balance.</p>
+      <h1 className="font-display text-2xl font-light tracking-wide text-primary">
+        {t("acct.title")}
+      </h1>
+      <p className="mt-1.5 text-sm text-warmgrey">{t("acct.lead")}</p>
 
       <form onSubmit={submit} noValidate className="mt-7 space-y-4">
         <div>
           <label htmlFor="app-phone" className="block text-sm font-medium text-ink">
-            Mobile number
+            {t("acct.mobile")}
           </label>
           <input
             id="app-phone"
@@ -138,7 +153,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         ) : null}
 
         <AppButton type="submit" disabled={busy}>
-          {busy ? "Dekh rahe hain…" : "Sign in"}
+          {busy ? t("acct.signingIn") : t("acct.signIn")}
         </AppButton>
       </form>
 
@@ -149,21 +164,25 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
           actually answers, and somebody locked out of their PIN will message
           rather than ring. */}
       <p className="mt-7 text-sm leading-relaxed text-warmgrey">
-        Account dukaan se khulta hai. PIN bhool gaye to dukaan par raabta karein —{" "}
-        <span className="nums">{SITE.whatsappDisplay}</span>.
+        {t("acct.opensAtShop")}{" "}
+        <span className="nums" dir="ltr">
+          {SITE.whatsappDisplay}
+        </span>
+        {t.lang === "ur" ? "۔" : "."}
       </p>
     </div>
   );
 }
 
 function NoLedger({ message }: { message: string | null }) {
+  const t = useT();
   return (
     <div className="mx-auto max-w-sm py-10 text-center">
       <p className="text-sm leading-relaxed text-warmgrey">
-        {message ?? "Is sign-in ke saath koi customer account nahi hai."}
+        {message ? ledgerProblem(message, t.lang) : t("acct.noLedger")}
       </p>
       <AppButton variant="quiet" className="mt-6" onClick={() => void signOutCustomer()}>
-        Sign out
+        {t("acct.signOut")}
       </AppButton>
     </div>
   );
@@ -174,12 +193,14 @@ function NoLedger({ message }: { message: string | null }) {
 // ---------------------------------------------------------------------------
 
 /** The piece on an entry, short enough for a phone's second line. */
-function pieceOf(entry: LedgerEntry): string | null {
+function pieceOf(entry: LedgerEntry, lang: Lang): string | null {
   const weight = entry.weight_g === null ? null : Number(entry.weight_g);
   const parts = [
-    entry.gold_category,
-    entry.purity,
-    weight !== null && Number.isFinite(weight) && weight > 0 ? formatTola(weight) : null,
+    entry.gold_category ? pieceWord(entry.gold_category, lang) : null,
+    entry.purity ? pieceWord(entry.purity, lang) : null,
+    weight !== null && Number.isFinite(weight) && weight > 0
+      ? weightWords(formatTola(weight), lang)
+      : null,
   ].filter((part): part is string => Boolean(part));
   return parts.length > 0 ? parts.join(" \u00b7 ") : null;
 }
@@ -187,6 +208,7 @@ function pieceOf(entry: LedgerEntry): string | null {
 function Ledger({ customer }: { customer: CustomerRecord }) {
   const [entries, setEntries] = useState<LedgerEntry[] | null>(null);
   const [fault, setFault] = useState<string | null>(null);
+  const t = useT();
 
   useEffect(() => {
     let cancelled = false;
@@ -196,7 +218,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
         if (!cancelled) setEntries(rows);
       })
       .catch((e: unknown) => {
-        if (!cancelled) setFault(e instanceof Error ? e.message : "Hisaab nahi aaya.");
+        if (!cancelled) setFault(e instanceof Error ? e.message : t("acct.ledgerFailed"));
       });
 
     return () => {
@@ -209,7 +231,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
       <div className="mx-auto max-w-sm py-10 text-center">
         <p className="text-sm font-medium text-destructive">{fault}</p>
         <AppButton variant="quiet" className="mt-6" onClick={() => void signOutCustomer()}>
-          Sign out
+          {t("acct.signOut")}
         </AppButton>
       </div>
     );
@@ -218,7 +240,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
   if (!entries) {
     return (
       <p className="py-16 text-center text-sm tracking-widest text-warmgrey uppercase">
-        Hisaab aa raha hai…
+        {t("acct.loading")}
       </p>
     );
   }
@@ -239,12 +261,14 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           <h1 className="truncate font-display text-xl font-light tracking-wide text-primary">
             {customer.name}
           </h1>
-          <p className="nums text-xs text-warmgrey">+{customer.phone}</p>
+          <p className="nums text-xs text-warmgrey" dir="ltr">
+            +{customer.phone}
+          </p>
         </div>
         <button
           type="button"
           onClick={() => void signOutCustomer()}
-          aria-label="Sign out"
+          aria-label={t("acct.signOut")}
           className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-full text-warmgrey active:bg-champagne/50"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -254,10 +278,13 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
       {/* The balance. The reason the screen exists, so it is the first thing
           on it and the largest. */}
       <div className="card-lift-sm mt-5 overflow-hidden rounded-2xl bg-white">
-        <div className="h-1 bg-gradient-to-r from-gold via-champagne to-gold" aria-hidden="true" />
+        <div
+          className="h-1 bg-gradient-to-r from-gold via-champagne to-gold rtl:bg-gradient-to-l"
+          aria-hidden="true"
+        />
         <div className="p-5">
           <p className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-            {standing === "credit" ? "Aap ka jama" : "Baqaya"}
+            {standing === "credit" ? t("acct.yourCredit") : t("acct.balance")}
           </p>
           <p
             className={cn(
@@ -270,19 +297,19 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           </p>
           <p className="mt-1.5 text-sm font-medium text-ink/70">
             {standing === "owes"
-              ? "Aap ke zimme"
+              ? t("acct.owes")
               : standing === "credit"
-                ? "Dukaan ke paas"
+                ? t("acct.credit")
                 : standing === "clear"
-                  ? "Hisaab barabar"
-                  : "Dukaan se raabta karein"}
+                  ? t("acct.clear")
+                  : t("acct.ask")}
           </p>
 
           {entries.length > 0 ? (
             <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-gold/20 pt-4">
               <div>
                 <dt className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-                  Kul liya
+                  {t("acct.totalTaken")}
                 </dt>
                 <dd className="nums mt-0.5 font-display text-xl font-light text-primary">
                   {formatLedgerPKR(totals.owedAdded)}
@@ -290,7 +317,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
               </div>
               <div>
                 <dt className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-                  Kul diya
+                  {t("acct.totalGiven")}
                 </dt>
                 <dd className="nums mt-0.5 font-display text-xl font-light text-settled">
                   {formatLedgerPKR(totals.owedCleared)}
@@ -319,7 +346,9 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
             )}
           >
             <p className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-              {METAL_WORDS[metal].urdu} {standing === "held" ? "dukaan ke paas" : "zyada nikla"}
+              {t(standing === "held" ? "acct.metalHeld" : "acct.metalOver", {
+                metal: metalWord(metal, t.lang),
+              })}
             </p>
             <p
               className={cn(
@@ -327,20 +356,20 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                 metal === "gold" ? "text-gold-deep" : "text-ink",
               )}
             >
-              {formatGoldWeight(grams)}
+              {weightWords(formatGoldWeight(grams), t.lang)}
             </p>
           </div>
         ),
       )}
 
       <h2 className="mt-7 mb-2.5 text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-        Hisaab
+        {t("acct.hisaab")}
       </h2>
 
       {entries.length === 0 ? (
         <div className="rounded-2xl border border-gold/25 bg-white p-6 text-center">
           <Wallet className="mx-auto h-5 w-5 text-warmgrey" aria-hidden="true" />
-          <p className="mt-2.5 text-sm text-warmgrey">Abhi koi entry nahi.</p>
+          <p className="mt-2.5 text-sm text-warmgrey">{t("acct.empty")}</p>
         </div>
       ) : (
         <ul className="overflow-hidden rounded-2xl border border-gold/25 bg-white">
@@ -353,21 +382,22 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-ink">
-                    {entry.description ?? LEDGER_KIND_INFO[entry.kind].urdu}
+                    {entry.description ?? kindWord(entry.kind, t.lang)}
                   </span>
                   {/* The kind is named once: under the description, or in
                       place of it when the shop filed none. */}
                   <span className="nums block truncate text-[11px] text-warmgrey">
                     {[
-                      dayName(entry.happened_on),
-                      entry.description ? LEDGER_KIND_INFO[entry.kind].urdu : null,
-                      pieceOf(entry),
+                      t.lang === "ur" ? dayNameUrdu(entry.happened_on) : dayName(entry.happened_on),
+                      entry.description ? kindWord(entry.kind, t.lang) : null,
+                      pieceOf(entry, t.lang),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
                 </span>
                 <span
+                  dir="ltr"
                   className={cn(
                     "nums shrink-0 text-sm font-semibold",
                     up ? "text-primary" : "text-settled",
@@ -376,7 +406,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                   {/* Metal, not money, on a metal kind: "Rs. 0" would say
                       nothing true about it. */}
                   {isMetalKind(entry.kind)
-                    ? `${up ? "−" : "+"} ${formatTola(Number(entry.weight_g ?? 0))}`
+                    ? `${up ? "−" : "+"} ${weightWords(formatTola(Number(entry.weight_g ?? 0)), t.lang)}`
                     : `${up ? "+" : "−"} ${formatLedgerPKR(Number(entry.amount_pkr))}`}
                 </span>
               </li>
@@ -405,6 +435,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
 function SendStatement({ name, entries }: { name: string; entries: LedgerEntry[] }) {
   const [busy, setBusy] = useState<"text" | "jpg" | "pdf" | null>(null);
   const [fault, setFault] = useState<string | null>(null);
+  const t = useT();
 
   if (entries.length === 0) return null;
 
@@ -417,7 +448,10 @@ function SendStatement({ name, entries }: { name: string; entries: LedgerEntry[]
 
     try {
       if (kind === "text") {
-        await shareText({ title: "Hisaab", text: statementShareMessage({ name, entries, at }) });
+        await shareText({
+          title: t("acct.hisaab"),
+          text: statementShareMessage({ name, entries, at }, t.lang),
+        });
         return;
       }
 
@@ -434,12 +468,12 @@ function SendStatement({ name, entries }: { name: string; entries: LedgerEntry[]
       await shareImage({
         blob,
         filename: statementFileName(name, at, kind),
-        title: "Hisaab",
+        title: t("acct.hisaab"),
         // No figures in the caption: they are all in the file.
         text: SITE.name,
       });
     } catch (e) {
-      setFault(e instanceof Error ? e.message : "Bheja nahi ja saka.");
+      setFault(e instanceof Error ? e.message : t("acct.sendFailed"));
     } finally {
       setBusy(null);
     }
@@ -449,7 +483,7 @@ function SendStatement({ name, entries }: { name: string; entries: LedgerEntry[]
     <div className="mt-4 space-y-2">
       <AppButton variant="quiet" disabled={busy !== null} onClick={() => void send("text")}>
         <Share2 className="h-4 w-4" aria-hidden="true" />
-        {busy === "text" ? "Bhej rahe hain\u2026" : "Statement bhejein"}
+        {busy === "text" ? t("acct.sending") : t("acct.sendStatement")}
       </AppButton>
 
       {/* The same statement to keep rather than to read in a chat. */}
@@ -465,7 +499,7 @@ function SendStatement({ name, entries }: { name: string; entries: LedgerEntry[]
           ) : (
             <ImageDown className="h-4 w-4" aria-hidden="true" />
           )}
-          {busy === "jpg" ? "Ban raha hai\u2026" : "Tasveer"}
+          {busy === "jpg" ? t("acct.making") : t("acct.picture")}
         </AppButton>
         <AppButton
           variant="quiet"
@@ -478,7 +512,7 @@ function SendStatement({ name, entries }: { name: string; entries: LedgerEntry[]
           ) : (
             <FileText className="h-4 w-4" aria-hidden="true" />
           )}
-          {busy === "pdf" ? "Ban raha hai\u2026" : "PDF"}
+          {busy === "pdf" ? t("acct.making") : "PDF"}
         </AppButton>
       </div>
 
@@ -498,12 +532,13 @@ function ChangePin() {
   const [busy, setBusy] = useState(false);
   const [fault, setFault] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const t = useT();
 
   if (!open) {
     return (
       <AppButton variant="quiet" className="mt-6" onClick={() => setOpen(true)}>
         <KeyRound className="h-4 w-4" aria-hidden="true" />
-        PIN badlein
+        {t("acct.changePin")}
       </AppButton>
     );
   }
@@ -513,11 +548,11 @@ function ChangePin() {
     setFault(null);
 
     if (!isValidPin(pin)) {
-      setFault(`PIN ${PIN_LENGTH} hindson ka hona chahiye.`);
+      setFault(t("acct.pinLength", { n: PIN_LENGTH }));
       return;
     }
     if (pin !== again) {
-      setFault("Dono PIN aik jaise nahi hain.");
+      setFault(t("acct.pinMismatch"));
       return;
     }
 
@@ -528,7 +563,7 @@ function ChangePin() {
       setPin("");
       setAgain("");
     } catch (e) {
-      setFault(e instanceof Error ? e.message : "PIN tabdeel nahi hua.");
+      setFault(e instanceof Error ? e.message : t("acct.pinFailed"));
     } finally {
       setBusy(false);
     }
@@ -537,7 +572,7 @@ function ChangePin() {
   if (done) {
     return (
       <p role="status" className="mt-6 text-center text-sm font-medium text-settled">
-        PIN tabdeel ho gaya.
+        {t("acct.pinChanged")}
       </p>
     );
   }
@@ -548,7 +583,7 @@ function ChangePin() {
   return (
     <form onSubmit={submit} className="mt-6 rounded-2xl border border-gold/25 bg-white p-4">
       <label htmlFor="app-new-pin" className="block text-sm font-medium text-ink">
-        Naya PIN
+        {t("acct.newPin")}
       </label>
       <input
         id="app-new-pin"
@@ -561,7 +596,7 @@ function ChangePin() {
       />
 
       <label htmlFor="app-new-pin-again" className="mt-3 block text-sm font-medium text-ink">
-        Dobara
+        {t("acct.again")}
       </label>
       <input
         id="app-new-pin-again"
@@ -581,10 +616,10 @@ function ChangePin() {
 
       <div className="mt-4 flex gap-2">
         <AppButton type="submit" disabled={busy}>
-          {busy ? "…" : "Save"}
+          {busy ? "…" : t("acct.save")}
         </AppButton>
         <AppButton type="button" variant="quiet" onClick={() => setOpen(false)}>
-          Band
+          {t("acct.close")}
         </AppButton>
       </div>
     </form>

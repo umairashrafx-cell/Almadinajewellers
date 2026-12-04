@@ -12,6 +12,10 @@ import { AppButton } from "../components/AppButton";
 import { DailyAyat } from "../components/DailyAyat";
 import { Approx } from "../components/Money";
 import { PIECES_KEY, useCached, type Cached } from "../lib/cache";
+import { categoryLabel } from "@/lib/strings/page-copy";
+import { useSharedT } from "@/lib/strings/shared";
+
+import { useT } from "../lib/strings";
 
 /**
  * The front door.
@@ -78,6 +82,8 @@ export function HomeScreen({ rates, showRates, showPieces, showCollection }: Pro
  * large.
  */
 function Hero({ onExplore }: { onExplore: () => void }) {
+  const t = useT();
+  const s = useSharedT();
   return (
     <section className="card-lift relative mt-8 overflow-hidden rounded-2xl bg-primary">
       <img
@@ -98,18 +104,18 @@ function Hero({ onExplore }: { onExplore: () => void }) {
 
       <div className="relative px-5 pt-28 pb-6">
         <p className="text-[10px] font-semibold tracking-[0.3em] text-gold uppercase">
-          Since {SITE.founded} &middot; Mandi Bahauddin
+          {t("home.since", { year: SITE.founded })}
         </p>
         <h1 className="font-display mt-3 text-3xl leading-tight text-ivory">
-          Timeless gold,
+          {t("home.heroTop")}
           <br />
-          weighed honestly
+          {t("home.heroBottom")}
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-ivory/75">{SITE.tagline}.</p>
+        <p className="mt-3 text-sm leading-relaxed text-ivory/75">{s("shop.tagline")}.</p>
 
         <AppButton variant="gold" onClick={onExplore} className="mt-6">
-          Explore the collection
-          <ArrowRight className="h-4 w-4" aria-hidden />
+          {t("home.explore")}
+          <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
         </AppButton>
       </div>
     </section>
@@ -128,6 +134,7 @@ function Hero({ onExplore }: { onExplore: () => void }) {
 function TodaysRate({ rates, onOpen }: { rates: Cached<RateSnapshot>; onOpen: () => void }) {
   const snapshot = rates.data;
   const jewellery = rateFor(snapshot, "22K");
+  const t = useT();
 
   return (
     <section className="card-lift mt-5 overflow-hidden rounded-2xl border border-gold/25 bg-white">
@@ -153,7 +160,7 @@ function TodaysRate({ rates, onOpen }: { rates: Cached<RateSnapshot>; onOpen: ()
       <div className="bg-gradient-to-b from-champagne/45 to-transparent px-5 pt-5 pb-6">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[10px] font-semibold tracking-[0.2em] text-warmgrey uppercase">
-            Today&rsquo;s gold rate
+            {t("home.todaysRate")}
           </p>
 
           {/*
@@ -170,7 +177,7 @@ function TodaysRate({ rates, onOpen }: { rates: Cached<RateSnapshot>; onOpen: ()
                 rates.stale ? "border border-gold/30 text-warmgrey" : "bg-gold text-primary",
               )}
             >
-              {rates.stale ? "Kept" : "Live"}
+              {rates.stale ? t("home.kept") : t("home.live")}
             </span>
           ) : null}
         </div>
@@ -179,7 +186,7 @@ function TodaysRate({ rates, onOpen }: { rates: Cached<RateSnapshot>; onOpen: ()
           {jewellery ? formatPKR(jewellery.perTola) : "—"}
         </p>
 
-        <p className="mt-2.5 text-xs text-warmgrey">22K Jewellery, per tola</p>
+        <p className="mt-2.5 text-xs text-warmgrey">{t("home.perTola")}</p>
         {jewellery ? <Approx pkr={jewellery.perTola} className="mt-1 text-xs" /> : null}
       </div>
 
@@ -190,8 +197,8 @@ function TodaysRate({ rates, onOpen }: { rates: Cached<RateSnapshot>; onOpen: ()
       */}
       <p className="border-t border-gold/15 px-5 py-3 text-[11px] leading-relaxed text-warmgrey">
         {snapshot
-          ? `Published ${formatRateStamp(snapshot)}`
-          : "The board has not reached this phone yet."}
+          ? t("home.published", { when: formatRateStamp(snapshot, t.lang) })
+          : t("home.notYet")}
       </p>
 
       {/*
@@ -203,10 +210,10 @@ function TodaysRate({ rates, onOpen }: { rates: Cached<RateSnapshot>; onOpen: ()
       <button
         type="button"
         onClick={onOpen}
-        className="tap-flat flex w-full items-center justify-between gap-2 border-t border-gold/15 px-5 py-4 text-left text-xs font-semibold tracking-wide text-gold-deep uppercase active:bg-champagne/30"
+        className="tap-flat flex w-full items-center justify-between gap-2 border-t border-gold/15 px-5 py-4 text-start text-xs font-semibold tracking-wide text-gold-deep uppercase active:bg-champagne/30"
       >
-        See the full board
-        <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+        {t("home.fullBoard")}
+        <ChevronRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden />
       </button>
     </section>
   );
@@ -248,18 +255,19 @@ function Collections({
     return [...held.values()];
   }, [pieces.data]);
 
+  const t = useT();
   if (collections.length === 0) return null;
 
   return (
     <section className="mt-8">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-lg text-primary">Collections</h2>
+        <h2 className="font-display text-lg text-primary">{t("home.collections")}</h2>
         <button
           type="button"
           onClick={onAll}
-          className="tap -mr-2 rounded-full px-2 py-2 text-[11px] font-semibold tracking-widest text-gold-deep uppercase active:bg-champagne/40"
+          className="tap -me-2 rounded-full px-2 py-2 text-[11px] font-semibold tracking-widest text-gold-deep uppercase active:bg-champagne/40"
         >
-          See all
+          {t("home.seeAll")}
         </button>
       </div>
 
@@ -285,10 +293,10 @@ function Collections({
                 below every other count in the rail.
               */}
               <span className="flex min-h-[28px] items-start text-[11px] leading-tight font-semibold text-ink">
-                {name}
+                {categoryLabel(name, t.lang)}
               </span>
               <span className="nums text-[10px] leading-none text-warmgrey">
-                {count} {count === 1 ? "piece" : "pieces"}
+                {t(count === 1 ? "home.piece" : "home.pieces", { n: count })}
               </span>
             </button>
           </li>

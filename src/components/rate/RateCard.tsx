@@ -1,5 +1,6 @@
 import type { RateCardData } from "@/lib/rates";
 import { MetalIcon } from "@/components/rate/MetalIcon";
+import { metalLabel, useSharedT } from "@/lib/strings/shared";
 
 /**
  * One metal, one rate.
@@ -24,6 +25,7 @@ export function RateCard({
   rate: RateCardData;
   approx?: ((pkr: number) => string | null) | undefined;
 }) {
+  const t = useSharedT();
   const inOtherMoney = approx?.(rate.perTola) ?? null;
 
   return (
@@ -56,7 +58,7 @@ export function RateCard({
       */}
       <div className="min-w-0">
         <h3 className="font-display text-[22px] font-semibold leading-tight tracking-[0.01em] text-rate-emerald sm:text-[26px]">
-          {rate.label}
+          {metalLabel(rate.karat, rate.label, t.lang)}
         </h3>
         <p className="nums mt-1 text-sm text-rate-ink/80">{rate.purity}</p>
       </div>
@@ -66,16 +68,18 @@ export function RateCard({
         the price sits under the name rather than beside it, and a vertical line
         across a stacked card divides nothing.
       */}
-      <div className="col-span-2 flex items-center gap-4 border-t border-rate-gold/25 pt-3 sm:col-span-1 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-        <div className="ml-auto text-right">
+      <div className="col-span-2 flex items-center gap-4 border-t border-rate-gold/25 pt-3 sm:col-span-1 sm:border-s sm:border-t-0 sm:ps-6 sm:pt-0">
+        <div className="ms-auto text-end">
           <p className="nums text-2xl font-bold leading-none tracking-tight text-rate-emerald sm:text-[32px]">
             {rate.perTola.toLocaleString("en-US")}
           </p>
           <p className="nums mt-1.5 text-xs text-rate-ink/80 sm:text-sm">
-            {rate.perGram.toLocaleString("en-US")} per gram
+            {t("board.perGram", { amount: rate.perGram.toLocaleString("en-US") })}
           </p>
           {inOtherMoney ? (
-            <p className="nums mt-1 text-xs text-rate-ink/70">{inOtherMoney} a tola</p>
+            <p className="nums mt-1 text-xs text-rate-ink/70">
+              {t("board.aTola", { amount: inOtherMoney })}
+            </p>
           ) : null}
         </div>
       </div>

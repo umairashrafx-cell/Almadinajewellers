@@ -8,11 +8,14 @@ import {
   submitContactEnquiry,
   type ContactEnquiry,
 } from "@/lib/enquiries";
-import { CONTACT_FAQS } from "@/lib/page-copy";
+import { ltr } from "@/lib/i18n";
 import { SITE, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import { AppButton, AppLink } from "../components/AppButton";
+import { label, pageCopy, problem } from "@/lib/strings/page-copy";
+
+import { useT } from "../lib/strings";
 
 /**
  * Reaching the shop, in the app.
@@ -34,18 +37,17 @@ import { AppButton, AppLink } from "../components/AppButton";
  * shop's opening hours is a second thing to get wrong at Eid.
  */
 export function ContactScreen({ showStore }: { showStore: () => void }) {
+  const t = useT();
   return (
     <div className="px-4 pt-5 pb-10">
       <header>
         <p className="text-[10px] font-semibold tracking-[0.3em] text-gold-deep uppercase">
-          Contact
+          {t("contact.eyebrow")}
         </p>
         <h1 className="font-display mt-2.5 text-2xl leading-tight text-primary">
-          Talk to the shop
+          {t("contact.title")}
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-warmgrey">
-          WhatsApp is the fastest way to reach us. Or send the form below and we will call you back.
-        </p>
+        <p className="mt-3 text-sm leading-relaxed text-warmgrey">{t("contact.lead")}</p>
       </header>
 
       <Channels />
@@ -57,7 +59,7 @@ export function ContactScreen({ showStore }: { showStore: () => void }) {
         onClick={showStore}
         className="mt-6 w-full text-center text-xs font-semibold tracking-wide text-gold-deep uppercase"
       >
-        Address, hours and directions
+        {t("contact.addressHours")}
       </button>
     </div>
   );
@@ -65,15 +67,19 @@ export function ContactScreen({ showStore }: { showStore: () => void }) {
 
 /** The two that reach a person now. */
 function Channels() {
+  const t = useT();
   return (
     <section className="mt-6 space-y-2.5">
       <AppLink
-        href={whatsappLink("Assalam-o-Alaikum, I have a question about your jewellery.")}
+        href={whatsappLink(t("wa.question"))}
         className="bg-[#25D366] text-white"
         variant="quiet"
       >
         <WhatsAppIcon className="h-4 w-4" aria-hidden />
-        WhatsApp {SITE.whatsappDisplay}
+        {/* An isolate, or "+92 54 …" reads "… 54 92+" inside the Urdu label. */}
+        {t("contact.whatsapp", {
+          number: t.lang === "ur" ? ltr(SITE.whatsappDisplay) : SITE.whatsappDisplay,
+        })}
       </AppLink>
 
       {/*
@@ -83,7 +89,9 @@ function Channels() {
       {SITE.phones.map((number) => (
         <AppLink key={number} href={`tel:${number.replace(/\s+/g, "")}`} variant="quiet">
           <Phone className="h-4 w-4 text-gold-deep" aria-hidden />
-          <span className="nums">{number}</span>
+          <span className="nums" dir="ltr">
+            {number}
+          </span>
         </AppLink>
       ))}
     </section>
@@ -142,6 +150,7 @@ function Form() {
   const [failure, setFailure] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const t = useT();
 
   function set<K extends keyof Fields>(key: K, value: string) {
     setFields((current) => ({ ...current, [key]: value }));
@@ -164,7 +173,7 @@ function Form() {
       const found: Partial<Record<keyof Fields, string>> = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0] as keyof Fields | undefined;
-        if (key && !found[key]) found[key] = issue.message;
+        if (key && !found[key]) found[key] = problem(issue.message, t.lang);
       }
       setProblems(found);
       return;
@@ -175,11 +184,7 @@ function Form() {
       await submitContactEnquiry(parsed.data satisfies ContactEnquiry);
       setSent(true);
     } catch (error) {
-      setFailure(
-        error instanceof Error
-          ? error.message
-          : "That did not send. Please try again, or message us on WhatsApp.",
-      );
+      setFailure(error instanceof Error ? problem(error.message, t.lang) : t("contact.failed"));
     } finally {
       setSending(false);
     }
@@ -191,10 +196,8 @@ function Form() {
         <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-champagne/60">
           <Check className="h-5 w-5 text-primary" aria-hidden />
         </span>
-        <h2 className="font-display mt-3 text-lg text-primary">We have it</h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-warmgrey">
-          Somebody from the shop will call you back. If it is urgent, WhatsApp is faster.
-        </p>
+        <h2 className="font-display mt-3 text-lg text-primary">{t("contact.sentTitle")}</h2>
+        <p className="mt-2 text-[13px] leading-relaxed text-warmgrey">{t("contact.sentBody")}</p>
       </section>
     );
   }
@@ -202,9 +205,9 @@ function Form() {
   return (
     <form onSubmit={onSubmit} noValidate>
       <section className="card-lift mt-6 rounded-xl border border-gold/15 bg-ivory p-5">
-        <h2 className="font-display mb-4 text-lg text-primary">Ask us to call you</h2>
+        <h2 className="font-display mb-4 text-lg text-primary">{t("contact.formTitle")}</h2>
 
-        <Field label="Your name" htmlFor="contact-name" problem={problems.name}>
+        <Field label={t("contact.name")} htmlFor="contact-name" problem={problems.name}>
           <input
             id="contact-name"
             value={fields.name}
@@ -214,7 +217,7 @@ function Form() {
           />
         </Field>
 
-        <Field label="Phone" htmlFor="contact-phone" problem={problems.phone}>
+        <Field label={t("contact.phone")} htmlFor="contact-phone" problem={problems.phone}>
           <input
             id="contact-phone"
             value={fields.phone}
@@ -227,10 +230,10 @@ function Form() {
         </Field>
 
         <Field
-          label="Email (optional)"
+          label={t("contact.email")}
           htmlFor="contact-email"
           problem={problems.email}
-          note="Only if you would rather be written to than called."
+          note={t("contact.emailNote")}
         >
           <input
             id="contact-email"
@@ -243,23 +246,23 @@ function Form() {
           />
         </Field>
 
-        <Field label="What about?" htmlFor="contact-subject" problem={problems.subject}>
+        <Field label={t("contact.subject")} htmlFor="contact-subject" problem={problems.subject}>
           <select
             id="contact-subject"
             value={fields.subject}
             onChange={(e) => set("subject", e.target.value)}
             className={field}
           >
-            <option value="">Not sure</option>
+            <option value="">{t("contact.notSure")}</option>
             {CONTACT_SUBJECTS.map((subject) => (
               <option key={subject} value={subject}>
-                {subject}
+                {label(subject, t.lang)}
               </option>
             ))}
           </select>
         </Field>
 
-        <Field label="Message" htmlFor="contact-message" problem={problems.message}>
+        <Field label={t("contact.message")} htmlFor="contact-message" problem={problems.message}>
           <textarea
             id="contact-message"
             value={fields.message}
@@ -278,11 +281,11 @@ function Form() {
 
       <AppButton type="submit" disabled={sending} className="mt-6">
         {sending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-        {sending ? "Sending…" : "Send it to the shop"}
+        {sending ? t("contact.sending") : t("contact.send")}
       </AppButton>
 
       <p className="mt-4 text-[11px] leading-relaxed text-warmgrey">
-        Nothing is charged and nothing is committed. We will call to talk it through.
+        {t("contact.nothingCharged")}
       </p>
     </form>
   );
@@ -291,15 +294,17 @@ function Form() {
 /** One open at a time, as on the sell screen. */
 function Questions() {
   const [open, setOpen] = useState<string | null>(null);
+  const t = useT();
+  const { contactFaqs } = pageCopy(t.lang);
 
   return (
     <section className="mt-9">
-      <h2 className="font-display text-lg text-primary">Asked often</h2>
+      <h2 className="font-display text-lg text-primary">{t("contact.faqs")}</h2>
 
       <ul className="mt-4 divide-y divide-gold/15 overflow-hidden rounded-xl border border-gold/15 bg-white">
-        {CONTACT_FAQS.map((faq) => {
+        {contactFaqs.map((faq, index) => {
           const isOpen = open === faq.q;
-          const panelId = `contact-faq-${faq.q.replace(/\W+/g, "-").toLowerCase()}`;
+          const panelId = `contact-faq-${index}`;
 
           return (
             <li key={faq.q}>
@@ -308,7 +313,7 @@ function Questions() {
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => setOpen((current) => (current === faq.q ? null : faq.q))}
-                className="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left active:bg-champagne/30"
+                className="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-start active:bg-champagne/30"
               >
                 <span className="text-[13px] leading-snug font-medium text-ink">{faq.q}</span>
                 <ChevronDown

@@ -9,6 +9,7 @@ import { ActionLink } from "@/components/ui/ActionButton";
 import { Reveal } from "@/components/ui/Reveal";
 
 import { SITE, STORES, whatsappLink } from "@/lib/site";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 /** Change this whenever a section below changes. */
 const LAST_UPDATED = "16 September 2026";
@@ -268,7 +269,7 @@ function PrivacyPolicyPage() {
       <AnnouncementBar />
       <Header />
 
-      <main>
+      <EnglishMain>
         <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <nav aria-label="Breadcrumb">
@@ -360,7 +361,7 @@ function PrivacyPolicyPage() {
             </div>
           </Reveal>
         </section>
-      </main>
+      </EnglishMain>
 
       <Footer />
       <FloatingWhatsApp />

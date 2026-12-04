@@ -19,10 +19,11 @@ import { renderEstimateCard } from "@/lib/share-card";
 import { shareOnWhatsApp } from "@/lib/share";
 import { SITE, formatPKR, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { useSharedT } from "@/lib/strings/shared";
 
-const UNITS: { value: WeightUnit; label: string }[] = [
-  { value: "g", label: "Grams" },
-  { value: "tola", label: "Tola" },
+const UNITS: { value: WeightUnit; label: "calc.grams" | "calc.tola" }[] = [
+  { value: "g", label: "calc.grams" },
+  { value: "tola", label: "calc.tola" },
 ];
 
 /* A radio value rather than a real karat, so it can never be priced by mistake. */
@@ -142,6 +143,8 @@ export function GoldValueCalculator({
   const [selectedPurity, setSelectedPurity] = useState<string>(selling ? "20K" : "22K");
   const [customPurity, setCustomPurity] = useState("");
   const id = useId();
+  const t = useSharedT();
+  const shop = t("shop.name");
 
   // A shared link fills the calculator in. Read after hydration, so the server
   // render (which never sees the query) and the first client render agree;
@@ -191,10 +194,10 @@ export function GoldValueCalculator({
    * labelled "Karat, e.g. 19.5".
    */
   const customPurityHelp = customPurityInvalid
-    ? "Enter a purity from 0.1K to 24K."
+    ? t("calc.customInvalid")
     : compact
       ? null
-      : "Need a different hallmark? Choose Custom and enter any purity from 0.1K to 24K. Its estimate is worked from today’s Pathor rate.";
+      : t("calc.customHelp");
   const rate = purity
     ? selling
       ? buyingRateFor(snapshot, purity)
@@ -205,26 +208,26 @@ export function GoldValueCalculator({
   const result = hasWeight && rate ? metalValue(weight, unit, rate) : null;
 
   const weightText = hasWeight ? weight.toLocaleString("en-US", { maximumFractionDigits: 3 }) : "";
-  const unitWord = unit === "g" ? (weight === 1 ? "gram" : "grams") : "tola";
+  const unitWord =
+    unit === "g" ? (weight === 1 ? t("calc.gramWord") : t("calc.gramsWord")) : t("calc.tolaWord");
+  const unitShort = unit === "g" ? t("calc.g") : t("calc.tolaWord");
+  const perWord = unit === "g" ? t("calc.gramWord") : t("calc.tolaWord");
 
   // What the customer has worked out, so the shop answers the question they
   // actually have. Nothing identifying — a CNIC number has no place in a chat.
   const message = [
-    selling
-      ? `Assalam-o-Alaikum ${SITE.name}. I would like to ask about selling my gold.`
-      : `Assalam-o-Alaikum ${SITE.name}. I would like to ask about buying gold.`,
-    purity ? `Purity: ${purity}` : null,
-    hasWeight ? `Weight: ${weightText} ${unitWord}` : null,
-    result ? `Estimated value: ${formatPKR(result.value)}` : null,
-    selling
-      ? "I understand the final value is confirmed after testing and weighing. Please guide me about the final valuation."
-      : "I understand making charges and any stones are additional. Please confirm today's price.",
+    selling ? t("calc.msg.sell", { shop }) : t("calc.msg.buy", { shop }),
+    purity ? t("calc.msg.purity", { purity }) : null,
+    hasWeight ? t("calc.msg.weight", { weight: `${weightText} ${unitWord}` }) : null,
+    result ? t("calc.msg.value", { value: formatPKR(result.value) }) : null,
+    selling ? t("calc.msg.sellEnd") : t("calc.msg.buyEnd"),
   ]
     .filter(Boolean)
     .join("\n");
 
   const shareUrl = calculatorLink(side, purityName, hasWeight ? String(weight) : amount, unit);
   // The sum, written out the same way under the figure and on the picture.
+  // The picture is drawn in English whatever the screen says; see share-card.ts.
   const workings = rate
     ? `${weightText} ${unit === "g" ? "g" : "tola"} × Rs. ${money(
         unit === "g" ? rate.perGram : rate.perTola,
@@ -233,12 +236,15 @@ export function GoldValueCalculator({
   // For forwarding to anyone, not the shop: what was worked out, and the link
   // that opens the calculator with the same figures in it.
   const shareMessage = [
-    `*Gold value estimate · ${SITE.name}*`,
+    t("calc.share.title", { shop }),
     `${purityName} · ${weightText} ${unitWord}`,
     result
-      ? `*${formatPKR(result.value)}* at ${selling ? "the buying rate" : "the rate"} of ${formatRateDate(snapshot.date)}`
+      ? t(selling ? "calc.share.atBuying" : "calc.share.at", {
+          value: formatPKR(result.value),
+          date: formatRateDate(snapshot.date, t.lang),
+        })
       : null,
-    "Metal value only, confirmed at the shop.",
+    t("calc.share.only"),
     "",
     shareUrl,
   ]
@@ -248,12 +254,12 @@ export function GoldValueCalculator({
   return (
     <div className="mt-12 grid overflow-hidden border border-gold/50 bg-ivory shadow-[var(--shadow-soft)] lg:grid-cols-[1.1fr_1fr]">
       <form
-        aria-label="Gold value calculator"
+        aria-label={t("calc.aria")}
         onSubmit={(e) => e.preventDefault()}
         className="p-6 sm:p-8 lg:p-10"
       >
         <fieldset>
-          <legend className={label}>Purity</legend>
+          <legend className={label}>{t("calc.purity")}</legend>
           <div className={cn("mt-3 grid gap-2", selling ? "grid-cols-5" : "grid-cols-3")}>
             {(selling ? SELL_PURITIES : BUY_PURITIES).map((p) => (
               <label key={p} className="relative">
@@ -285,12 +291,12 @@ export function GoldValueCalculator({
                 onChange={() => setSelectedPurity(CUSTOM_PURITY)}
                 className="peer sr-only"
               />
-              <span className={segment}>Custom</span>
+              <span className={segment}>{t("calc.custom")}</span>
             </label>
 
             <div className={cn("relative", selling ? "col-span-3" : "col-span-2")}>
               <label htmlFor={`${id}-custom-purity`} className="sr-only">
-                Custom purity in karats
+                {t("calc.customLabel")}
               </label>
               {/*
                 Typing here picks Custom; merely focusing does not. Someone
@@ -311,14 +317,14 @@ export function GoldValueCalculator({
                 }}
                 aria-invalid={customPurityInvalid || undefined}
                 aria-describedby={customPurityHelp ? `${id}-custom-purity-help` : undefined}
-                placeholder="Karat, e.g. 19.5"
+                placeholder={t("calc.customPlaceholder")}
                 className={cn(
-                  "nums h-11 w-full rounded-md border bg-white px-4 pr-12 text-sm text-ink transition-colors placeholder:text-ink/45 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+                  "nums h-11 w-full rounded-md border bg-white px-4 pe-12 text-sm text-ink transition-colors placeholder:text-ink/45 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
                   usingCustomPurity ? "border-primary" : "border-gold/55",
                   customPurityInvalid && "border-destructive",
                 )}
               />
-              <span className="pointer-events-none absolute inset-y-0 right-4 grid place-items-center text-sm font-semibold text-ink/70">
+              <span className="pointer-events-none absolute inset-y-0 end-4 grid place-items-center text-sm font-semibold text-ink/70">
                 K
               </span>
             </div>
@@ -326,11 +332,11 @@ export function GoldValueCalculator({
           <p className="mt-3 text-[13px] leading-relaxed text-ink/75">
             {compact
               ? selling
-                ? "Jewellery sold as 22K is bought at the 20K rate."
-                : "Metal value only — making charges and stones are extra."
+                ? t("calc.sellShort")
+                : t("calc.buyShort")
               : selling
-                ? "Each purity is valued at its own rate — 24K at the 24K rate. Jewellery sold as 22K is bought at the 20K rate, so choose 20K for it. Not sure of the purity? Testing at the counter establishes it."
-                : "24K, 23.65K and 22K are today's rates from the board above. 21K, 20K and 18K are worked from the pathor rate in proportion to their gold content. This is the metal value only — making charges and any stones are additional."}
+                ? t("calc.sellLong")
+                : t("calc.buyLong")}
           </p>
           {customPurityHelp ? (
             <p
@@ -348,7 +354,7 @@ export function GoldValueCalculator({
         <div className="mt-8 grid gap-6 sm:grid-cols-[1fr_auto]">
           <div>
             <label htmlFor={`${id}-weight`} className={label}>
-              Weight
+              {t("calc.weight")}
             </label>
             <div className="relative mt-3">
               <input
@@ -360,19 +366,19 @@ export function GoldValueCalculator({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 aria-describedby={`${id}-weight-unit`}
-                className="nums h-12 w-full rounded-md border border-gold/60 bg-white px-4 pr-20 text-lg text-ink transition-colors focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                className="nums h-12 w-full rounded-md border border-gold/60 bg-white px-4 pe-20 text-lg text-ink transition-colors focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               />
               <span
                 id={`${id}-weight-unit`}
-                className="pointer-events-none absolute inset-y-0 right-4 grid place-items-center text-sm text-ink/70"
+                className="pointer-events-none absolute inset-y-0 end-4 grid place-items-center text-sm text-ink/70"
               >
-                {unit === "g" ? "grams" : "tola"}
+                {unit === "g" ? t("calc.gramsWord") : t("calc.tolaWord")}
               </span>
             </div>
           </div>
 
           <fieldset>
-            <legend className={label}>Unit</legend>
+            <legend className={label}>{t("calc.unit")}</legend>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:w-52">
               {UNITS.map((u) => (
                 <label key={u.value} className="relative">
@@ -384,7 +390,7 @@ export function GoldValueCalculator({
                     onChange={() => setUnit(u.value)}
                     className="peer sr-only"
                   />
-                  <span className={cn(segment, "h-12")}>{u.label}</span>
+                  <span className={cn(segment, "h-12")}>{t(u.label)}</span>
                 </label>
               ))}
             </div>
@@ -396,19 +402,19 @@ export function GoldValueCalculator({
         {rate ? (
           <>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-              {selling ? "Today’s applicable buying rate" : "Today’s rate"} · {purityName}
+              {selling ? t("calc.buyingRate") : t("calc.todaysRate")} · {purityName}
             </p>
             <p className="nums mt-3 text-xl text-ivory">
               Rs. {money(rate.perGram)}{" "}
-              <span className="text-base text-champagne/85">per gram</span>
+              <span className="text-base text-champagne/85">{t("calc.perGram")}</span>
             </p>
             <p className="nums mt-1 text-sm text-champagne/85">
-              Rs. {money(rate.perTola)} per tola
+              {t("calc.perTola", { amount: money(rate.perTola) })}
             </p>
 
             <div className="mt-8 border-t border-gold/25 pt-8">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-                Estimated gold value
+                {t("calc.estimated")}
               </p>
               {/*
                 Announced politely and whole, so a screen reader hears the new
@@ -424,7 +430,7 @@ export function GoldValueCalculator({
                     {formatPKR(result.value)}
                   </span>
                 ) : (
-                  <span className="text-3xl text-champagne/70">Enter a weight</span>
+                  <span className="text-3xl text-champagne/70">{t("calc.enterWeight")}</span>
                 )}
               </p>
               {result && approx?.(result.value) ? (
@@ -432,9 +438,12 @@ export function GoldValueCalculator({
               ) : null}
               {result ? (
                 <p className="nums mt-4 text-sm text-champagne/85">
-                  {weightText} {unit === "g" ? "g" : "tola"} × Rs.{" "}
-                  {money(unit === "g" ? rate.perGram : rate.perTola)} per{" "}
-                  {unit === "g" ? "gram" : "tola"}
+                  {t("calc.workings", {
+                    weight: weightText,
+                    unit: unitShort,
+                    rate: money(unit === "g" ? rate.perGram : rate.perTola),
+                    per: perWord,
+                  })}
                 </p>
               ) : null}
             </div>
@@ -442,8 +451,10 @@ export function GoldValueCalculator({
         ) : (
           <p className="font-display text-2xl font-light leading-snug text-ivory">
             {usingCustomPurity && !selectedCustomKarat
-              ? "Enter a custom purity from 0.1K to 24K and we will work out today’s rate."
-              : `Today’s ${selling ? "buying " : ""}rate has not been published yet. Ask us on WhatsApp and we will send you the figure.`}
+              ? t("calc.enterCustom")
+              : selling
+                ? t("calc.noBuyingRate")
+                : t("calc.noRate")}
           </p>
         )}
 
@@ -455,7 +466,7 @@ export function GoldValueCalculator({
             className="w-full"
           >
             <WhatsAppIcon className="h-4 w-4" />
-            {selling ? "Get My Quote on WhatsApp" : "Get a Price on WhatsApp"}
+            {selling ? t("calc.quote") : t("calc.price")}
           </ActionLink>
 
           {result && rate ? (
@@ -463,12 +474,12 @@ export function GoldValueCalculator({
               <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-gold">
                 <span
                   aria-hidden="true"
-                  className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/45"
+                  className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/45 rtl:rotate-180"
                 />
-                Share this estimate
+                {t("calc.shareThis")}
                 <span
                   aria-hidden="true"
-                  className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/45"
+                  className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/45 rtl:rotate-180"
                 />
               </p>
 
@@ -482,7 +493,7 @@ export function GoldValueCalculator({
                   <TileIcon>
                     <WhatsAppIcon className="h-4 w-4" />
                   </TileIcon>
-                  As text
+                  {t("calc.asText")}
                 </a>
 
                 <ShareCardButton
@@ -505,18 +516,18 @@ export function GoldValueCalculator({
                     })
                   }
                   share={shareCard}
-                  title="Gold value estimate"
-                  text={`${SITE.name} · gold value estimate\n${shareUrl}`}
+                  title={t("calc.estimateTitle")}
+                  text={`${t("calc.share.text", { shop })}\n${shareUrl}`}
                   filename={`al-madina-gold-estimate-${purityName}-${snapshot.date}.jpg`}
                 >
-                  As picture
+                  {t("calc.asPicture")}
                 </ShareCardButton>
 
                 <CopyTextButton
                   tile
                   text={shareUrl}
-                  label="Copy link"
-                  announce="Calculator link copied to the clipboard"
+                  label={t("calc.copyLink")}
+                  announce={t("calc.linkCopied")}
                 />
               </div>
             </div>
