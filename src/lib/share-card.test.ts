@@ -71,3 +71,15 @@ describe("statementCardHeight", () => {
     expect(capped).toBe(statementCardHeight([...many, SALE, SALE]));
   });
 });
+
+describe("a card with rows of a kind the form no longer offers", () => {
+  it("measures them as ordinary money rows, so none falls off the picture", () => {
+    /* The card -- and the PDF, which is the card on a page -- must still make
+       room for charge, deduction and discount rows filed before they moved
+       inside the sale and the purchase. */
+    const old = (["charge", "deduction", "discount"] as const).map((kind) =>
+      entry({ kind, amount_pkr: 1000, signed_amount_pkr: kind === "discount" ? -1000 : 1000 }),
+    );
+    expect(statementCardHeight([SALE, ...old])).toBe(statementCardHeight([SALE, SALE, SALE, SALE]));
+  });
+});

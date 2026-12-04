@@ -1,15 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  OFFERED_KINDS,
+  RETIRED_FROM_FORM,
   customerWhatsAppLink,
   entryRows,
   extraBoxesFor,
+  hasMoney,
   netEffectOf,
   newPinMessage,
   welcomeMessage,
   type NewEntry,
 } from "@/lib/customer-admin";
-import { directionOf, normaliseCustomerPhone } from "@/lib/customers";
+import {
+  LEDGER_KINDS,
+  LEDGER_KIND_INFO,
+  directionOf,
+  normaliseCustomerPhone,
+} from "@/lib/customers";
 
 /**
  * The message the shop hands a new customer, and the link that addresses it.
@@ -89,14 +97,13 @@ describe("customerWhatsAppLink", () => {
 /**
  * One filled-in form, and the rows it becomes.
  *
- * WHAT THIS FILE IS REALLY GUARDING. The sale form and the purchase form show
- * the same three boxes, and two of them point in OPPOSITE directions on the
- * two sides of the counter: money off a sale reduces what the customer owes,
- * money off a purchase reduces what the shop pays them. File a purchase's
- * deduction as a `discount` and the balance comes out wrong in the customer's
- * favour, with nothing on any screen looking odd -- the figure is just
- * quietly not the figure. So every extra box is pinned to the kind it files,
- * and the net effect is pinned to an arithmetic worked out here by hand.
+ * WHAT THIS FILE IS REALLY GUARDING. A box on the sale form and the same idea
+ * on the purchase form point in OPPOSITE directions: cash on a sale reduces
+ * what the customer owes, cash on a purchase reduces what the shop owes them.
+ * File a purchase's cash as a `payment` and the balance comes out wrong with
+ * nothing on any screen looking odd -- the figure is just quietly not the
+ * figure. So every extra box is pinned to the kind it files, and the net
+ * effect is pinned to an arithmetic worked out here by hand.
  *
  * Invented names and figures throughout. No real customer belongs in a repo.
  */
@@ -131,53 +138,77 @@ describe("entryRows", () => {
     });
   });
 
-  it("files a sale's polish, discount and cash as three rows of their own", () => {
+  it("files a sale's banwai, discount and cash as three rows of their own", () => {
     const rows = entryRows({
       ...BASE,
-      extras: { polishPkr: 2000, discountPkr: 5000, cashPkr: 20000 },
+      extras: { chargePkr: 2000, discountPkr: 5000, cashPkr: 20000 },
     });
 
-    /* Polish before the concession, so a statement reads the way the counter
+    /* The work before the concession, so a statement reads the way the counter
        works it out: what it came to, then what came off. */
     expect(rows.map((r) => r.kind)).toEqual(["sale", "charge", "discount", "payment"]);
     expect(rows.map((r) => r.amount_pkr)).toEqual([100000, 2000, 5000, 20000]);
-    expect(rows.map((r) => r.description)).toEqual(["22K bangles", "Polish", "Riayat", "Cash"]);
+    expect(rows.map((r) => r.description)).toEqual([
+      "22K bangles",
+      "Banwai / marammat",
+      "Riayat",
+      "Cash",
+    ]);
   });
 
-  it("files a purchase's deduction as a deduction and its cash as a payout", () => {
+  it("files a purchase's cash as a payout, the other half of the shop buying", () => {
     /*
-     * The asymmetry, stated. On a purchase the shop owes the customer, so the
-     * kaat it holds back and the cash it hands over both REDUCE that credit,
-     * which is the +1 direction -- the opposite of what the same two boxes do
-     * on a sale.
+     * On a purchase the shop owes the customer, so the cash it hands over
+     * REDUCES that credit, which is the +1 direction -- the opposite of what
+     * cash does on a sale.
      */
-    const rows = entryRows({
-      ...BASE,
-      kind: "purchase",
-      amountPkr: 100000,
-      extras: { discountPkr: 5000, cashPkr: 60000 },
-    });
+    const rows = entryRows({ ...BASE, kind: "purchase", extras: { cashPkr: 60000 } });
 
-    expect(rows.map((r) => r.kind)).toEqual(["purchase", "deduction", "payout"]);
-    expect(rows.map((r) => r.description)).toEqual(["22K bangles", "Kaat", "Cash diya"]);
-
+    expect(rows.map((r) => r.kind)).toEqual(["purchase", "payout"]);
+    expect(rows.map((r) => r.description)).toEqual(["22K bangles", "Cash diya"]);
     expect(directionOf("purchase")).toBe(-1);
-    expect(directionOf("deduction")).toBe(1);
     expect(directionOf("payout")).toBe(1);
   });
 
-  it("offers no polish box on a purchase, and files none even if asked", () => {
-    // Polish is work the shop does on a piece it is selling, not on one it is
-    // buying. The form hides the box; this makes sure the writer agrees.
-    expect(extraBoxesFor("purchase")?.polish).toBeUndefined();
-    expect(kinds({ ...BASE, kind: "purchase", extras: { polishPkr: 3000 } })).toEqual(["purchase"]);
+  it("files no discount or banwai on a purchase, even if asked", () => {
+    /* A purchase's concession is its kaat, which is taken off the weight before
+       the rate and so is already in the amount. A rupee discount on top would
+       take it twice; a `discount` row would even point the wrong way. */
+    expect(
+      kinds({ ...BASE, kind: "purchase", extras: { discountPkr: 5000, chargePkr: 3000 } }),
+    ).toEqual(["purchase"]);
+    expect(extraBoxesFor("purchase").map((box) => box.key)).toEqual(["cashPkr"]);
+  });
+
+  it("files a repair -- a banwai with no sale -- as one charge that carries the piece", () => {
+    /* No zero-rupee sale is invented: the database refuses one, and it would
+       read on a statement as a sale that never happened. */
+    const rows = entryRows({
+      ...BASE,
+      amountPkr: 0,
+      description: "",
+      goldCategory: "Repair",
+      extras: { chargePkr: 1500, cashPkr: 1500 },
+    });
+
+    expect(rows.map((r) => r.kind)).toEqual(["charge", "payment"]);
+    expect(rows[0]).toMatchObject({
+      amount_pkr: 1500,
+      description: "Banwai / marammat",
+      gold_category: "Repair",
+      purity: "22K",
+      weight_g: 23.328,
+    });
   });
 
   it("leaves the piece off the extra rows", () => {
     /* The piece is described once, on the row that is about the piece.
        Repeating it would print the same weight three times down a statement
        and invite somebody to add the column up. */
-    const rows = entryRows({ ...BASE, extras: { discountPkr: 5000, cashPkr: 20000 } });
+    const rows = entryRows({
+      ...BASE,
+      extras: { chargePkr: 800, discountPkr: 5000, cashPkr: 20000 },
+    });
 
     for (const row of rows.slice(1)) {
       expect(row.gold_category).toBeNull();
@@ -190,7 +221,7 @@ describe("entryRows", () => {
     expect(
       kinds({
         ...BASE,
-        extras: { discountPkr: null, cashPkr: 0, polishPkr: -500 },
+        extras: { discountPkr: null, cashPkr: 0, chargePkr: -500 },
       }),
     ).toEqual(["sale"]);
 
@@ -200,13 +231,13 @@ describe("entryRows", () => {
   });
 
   it("ignores the extras on a kind that has no boxes", () => {
-    // A charge or a metal movement is one fact. Extras handed to it are a
+    // A payment or a metal movement is one fact. Extras handed to it are a
     // caller's mistake, not a second row to invent.
     for (const kind of ["charge", "payment", "gold_in", "silver_out"] as const) {
       expect(
-        kinds({ ...BASE, kind, extras: { discountPkr: 5000, cashPkr: 1000, polishPkr: 500 } }),
+        kinds({ ...BASE, kind, extras: { discountPkr: 5000, cashPkr: 1000, chargePkr: 500 } }),
       ).toEqual([kind]);
-      expect(extraBoxesFor(kind)).toBeNull();
+      expect(extraBoxesFor(kind)).toEqual([]);
     }
   });
 
@@ -230,29 +261,39 @@ describe("entryRows", () => {
   });
 
   it("files every row against the same customer and the same day", () => {
-    const rows = entryRows({ ...BASE, extras: { polishPkr: 1, discountPkr: 2, cashPkr: 3 } });
+    const rows = entryRows({ ...BASE, extras: { chargePkr: 1, discountPkr: 2, cashPkr: 3 } });
     expect(new Set(rows.map((r) => r.customer_id)).size).toBe(1);
     expect(new Set(rows.map((r) => r.happened_on))).toEqual(new Set(["2026-12-04"]));
   });
 });
 
+describe("hasMoney", () => {
+  it("takes an amount, or a banwai on a sale, and nothing else", () => {
+    expect(hasMoney(BASE)).toBe(true);
+    expect(hasMoney({ ...BASE, amountPkr: 0, extras: { chargePkr: 1500 } })).toBe(true);
+    expect(hasMoney({ ...BASE, amountPkr: 0, extras: { cashPkr: 1500 } })).toBe(false);
+    expect(hasMoney({ ...BASE, kind: "purchase", amountPkr: 0, extras: { chargePkr: 1500 } })).toBe(
+      false,
+    );
+    expect(hasMoney({ ...BASE, amountPkr: Number.NaN })).toBe(false);
+  });
+});
+
 describe("netEffectOf", () => {
-  it("is the sale plus the polish, less the discount and the cash", () => {
+  it("is the sale plus the banwai, less the discount and the cash", () => {
     // 100,000 + 2,000 - 5,000 - 20,000.
     expect(
-      netEffectOf({ ...BASE, extras: { polishPkr: 2000, discountPkr: 5000, cashPkr: 20000 } }),
+      netEffectOf({ ...BASE, extras: { chargePkr: 2000, discountPkr: 5000, cashPkr: 20000 } }),
     ).toBe(77000);
   });
 
-  it("is a credit on a purchase, trimmed by the kaat and the cash paid out", () => {
-    // -100,000 + 5,000 + 60,000: the shop still owes 35,000.
-    expect(
-      netEffectOf({
-        ...BASE,
-        kind: "purchase",
-        extras: { discountPkr: 5000, cashPkr: 60000 },
-      }),
-    ).toBe(-35000);
+  it("is a credit on a purchase, trimmed by the cash paid out", () => {
+    // -100,000 + 60,000: the shop still owes 40,000.
+    expect(netEffectOf({ ...BASE, kind: "purchase", extras: { cashPkr: 60000 } })).toBe(-40000);
+  });
+
+  it("is the banwai alone on a repair", () => {
+    expect(netEffectOf({ ...BASE, amountPkr: 0, extras: { chargePkr: 1500 } })).toBe(1500);
   });
 
   it("is zero on a metal kind, which moves no money at all", () => {
@@ -262,7 +303,7 @@ describe("netEffectOf", () => {
   it("lands on the exact paisa despite binary floating point", () => {
     /* Added as integers for the same reason the balance is: 0.1 + 0.2 is not
        0.3 in a double, and this figure is read out to a customer. */
-    expect(netEffectOf({ ...BASE, amountPkr: 0.1, extras: { polishPkr: 0.2 } })).toBe(0.3);
+    expect(netEffectOf({ ...BASE, amountPkr: 0.1, extras: { chargePkr: 0.2 } })).toBe(0.3);
   });
 
   it("says NaN rather than a figure it could not work out", () => {
@@ -272,16 +313,15 @@ describe("netEffectOf", () => {
 
 describe("extraBoxesFor", () => {
   it("names the kind each box will be filed as, so the form cannot guess", () => {
-    expect(extraBoxesFor("sale")).toEqual({
-      discount: { label: "Discount (Rs)", files: "discount" },
-      cash: { label: "Cash paid (Rs)", files: "payment" },
-      polish: { label: "Polish (Rs)", files: "charge" },
-    });
+    expect(extraBoxesFor("sale")).toEqual([
+      { key: "chargePkr", label: "Banwai / marammat (Rs)", files: "charge" },
+      { key: "discountPkr", label: "Discount (Rs)", files: "discount" },
+      { key: "cashPkr", label: "Cash paid (Rs)", files: "payment" },
+    ]);
 
-    expect(extraBoxesFor("purchase")).toEqual({
-      discount: { label: "Kaat / deduction (Rs)", files: "deduction" },
-      cash: { label: "Cash given (Rs)", files: "payout" },
-    });
+    expect(extraBoxesFor("purchase")).toEqual([
+      { key: "cashPkr", label: "Cash given (Rs)", files: "payout" },
+    ]);
   });
 
   it("agrees with what entryRows actually files", () => {
@@ -292,15 +332,40 @@ describe("extraBoxesFor", () => {
       const rows = entryRows({
         ...BASE,
         kind,
-        extras: { discountPkr: 10, cashPkr: 20, polishPkr: 30 },
+        extras: { chargePkr: 30, discountPkr: 10, cashPkr: 20 },
       });
 
-      const filed = rows.slice(1).map((row) => row.kind);
-      const promised = [boxes?.polish?.files, boxes?.discount.files, boxes?.cash.files].filter(
-        (k): k is NonNullable<typeof k> => Boolean(k),
-      );
-
-      expect(filed).toEqual(promised);
+      expect(rows.slice(1).map((row) => row.kind)).toEqual(boxes.map((box) => box.files));
     }
+  });
+});
+
+describe("the kinds the form offers", () => {
+  it("drops charge, deduction and discount from new entries", () => {
+    expect(RETIRED_FROM_FORM).toEqual(["charge", "deduction", "discount"]);
+    for (const kind of RETIRED_FROM_FORM) expect(OFFERED_KINDS).not.toContain(kind);
+    expect(OFFERED_KINDS).toEqual([
+      "sale",
+      "purchase",
+      "payment",
+      "payout",
+      "gold_in",
+      "gold_out",
+      "silver_in",
+      "silver_out",
+    ]);
+  });
+
+  it("keeps every retired kind readable: still a kind, still named, still signed", () => {
+    /* Customers have history. A kind the form stopped offering must still be
+       one the book, the statement, the card and the PDF can read. */
+    for (const kind of RETIRED_FROM_FORM) {
+      expect(LEDGER_KINDS).toContain(kind);
+      expect(LEDGER_KIND_INFO[kind].label).toBeTruthy();
+      expect(LEDGER_KIND_INFO[kind].urdu).toBeTruthy();
+    }
+    expect(directionOf("charge")).toBe(1);
+    expect(directionOf("deduction")).toBe(1);
+    expect(directionOf("discount")).toBe(-1);
   });
 });
