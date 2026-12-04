@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { SITE } from "@/lib/site";
 import {
+  LEDGER_KINDS,
   LEDGER_KIND_INFO,
   PIN_LENGTH,
   directionOf,
@@ -116,8 +117,8 @@ export type NewEntry = {
 };
 
 /**
- * The three boxes beside a sale or a purchase, in rupees. Null or zero means
- * the box was left alone, which is the usual case.
+ * The boxes beside a sale or a purchase, in rupees. Null or zero means the box
+ * was left alone, which is the usual case.
  *
  * They are boxes on a form and not columns on a row on purpose. A sale of
  * Rs 100,000 with Rs 5,000 off and Rs 20,000 paid in cash is three facts, and
@@ -126,14 +127,18 @@ export type NewEntry = {
  * each of which can get it wrong differently. Filed as three rows with three
  * kinds, the database's own signed column adds them up and the arithmetic is
  * the same everywhere, including in SQL nobody has written yet.
+ *
+ * Polish and kaat are not here. They used to be rupee boxes; they are now
+ * grams per tola that change the weight the rate is applied to, so they are
+ * part of the sale's or the purchase's own amount -- see entry-pricing.ts.
  */
 export type EntryExtras = {
-  /** Riayat on a sale, kaat on a purchase. Different kinds -- see entryRows. */
+  /** Banwai / marammat: making or repair, on a sale. Files a `charge`. */
+  chargePkr?: number | null;
+  /** Riayat, on a sale. Files a `discount`. */
   discountPkr?: number | null;
   /** Cash that crossed the counter at the same time, either way. */
   cashPkr?: number | null;
-  /** Polish, on a sale. */
-  polishPkr?: number | null;
 };
 
 /** A row as the table wants it. Exported for the test, which checks the signs
@@ -167,26 +172,46 @@ function trimmed(text: string): string | null {
 }
 
 /**
+ * The kinds the entry form offers for a NEW entry.
+ *
+ * `charge`, `deduction` and `discount` are not among them: they live inside
+ * the sale and the purchase now, as the banwai and discount boxes and the kaat
+ * in grams. They stay legal kinds, and every row already filed with one stays
+ * in the book, on the statement, on the card and in the PDF exactly as it was
+ * -- customers have history, and a kind that stopped being offered is not a
+ * kind that stopped existing. Nothing here may be used to decide what can be
+ * READ; LEDGER_KINDS is still the list for that.
+ */
+export const RETIRED_FROM_FORM: readonly LedgerKind[] = ["charge", "deduction", "discount"];
+
+export const OFFERED_KINDS: readonly LedgerKind[] = LEDGER_KINDS.filter(
+  (kind) => !RETIRED_FROM_FORM.includes(kind),
+);
+
+/**
  * Every row one filled-in form becomes.
  *
  * The parent row first, then one row per extra box that carries money. WHICH
- * KIND an extra becomes depends on the parent, because the same box points
- * opposite ways on the two sides of the counter:
+ * KIND an extra becomes depends on the parent, because a box points one way on
+ * one side of the counter and would point the other way on the other:
  *
- *   on a sale      discount -> `discount` (they owe less)
+ *   on a sale      banwai   -> `charge`   (they owe more)
+ *                  discount -> `discount` (they owe less)
  *                  cash     -> `payment`  (they owe less)
- *                  polish   -> `charge`   (they owe more)
- *   on a purchase  discount -> `deduction` (kaat: the shop pays less)
- *                  cash     -> `payout`   (the shop handed cash over)
+ *   on a purchase  cash     -> `payout`   (the shop handed cash over)
  *
- * That asymmetry is the whole reason this is a function with a test rather
- * than four fields on the insert. A `discount` filed against a purchase would
- * add to the customer’s credit instead of trimming it -- the balance would be
- * wrong in the customer’s favour and nothing on screen would look odd.
+ * A purchase has no discount box. Its concession is the kaat, which comes off
+ * the weight before the rate and so is already inside the purchase's amount.
  *
- * The extras carry no category, purity or weight. The piece is described once,
- * on the row that is about the piece; repeating it would print the same weight
- * three times down a statement and invite somebody to sum the column.
+ * A sale with no amount of its own but a banwai is a repair: the customer
+ * brought a piece in and is paying for the work. There is no sale to file, so
+ * no zero-rupee sale row is invented -- the database would refuse it, and it
+ * would read as a sale that never happened -- and the piece's description,
+ * category and weight go on the charge row instead.
+ *
+ * The other extras carry no category, purity or weight. The piece is described
+ * once, on the row that is about the piece; repeating it would print the same
+ * weight three times down a statement and invite somebody to sum the column.
  */
 export function entryRows(entry: NewEntry): EntryRow[] {
   const metal = isMetalKind(entry.kind);
@@ -208,11 +233,11 @@ export function entryRows(entry: NewEntry): EntryRow[] {
     weight_g: hasWeight ? Math.round(weight * 1000) / 1000 : null,
   };
 
-  const rows = [parent];
-  if (entry.kind !== "sale" && entry.kind !== "purchase") return rows;
+  if (entry.kind !== "sale" && entry.kind !== "purchase") return [parent];
 
   const sale = entry.kind === "sale";
   const extras = entry.extras ?? {};
+  const rows: EntryRow[] = [];
 
   const add = (amount: number | null, kind: LedgerKind, note: string) => {
     if (amount === null) return;
@@ -228,13 +253,39 @@ export function entryRows(entry: NewEntry): EntryRow[] {
     });
   };
 
-  /* Polish before the concession, so a statement reads the way the counter
-   * works it out: what it came to, then what came off. */
-  if (sale) add(positive(extras.polishPkr), "charge", "Polish");
-  add(positive(extras.discountPkr), sale ? "discount" : "deduction", sale ? "Riayat" : "Kaat");
+  const banwai = sale ? positive(extras.chargePkr) : null;
+  const repairOnly = sale && positive(entry.amountPkr) === null && banwai !== null;
+
+  if (repairOnly) {
+    /* The work is the entry, so it carries the piece. */
+    rows.push({
+      ...parent,
+      kind: "charge",
+      amount_pkr: banwai,
+      description: parent.description ?? "Banwai / marammat",
+    });
+  } else {
+    rows.push(parent);
+    /* The work before the concession, so a statement reads the way the counter
+     * works it out: what it came to, then what came off. */
+    add(banwai, "charge", "Banwai / marammat");
+  }
+
+  if (sale) add(positive(extras.discountPkr), "discount", "Riayat");
   add(positive(extras.cashPkr), sale ? "payment" : "payout", sale ? "Cash" : "Cash diya");
 
   return rows;
+}
+
+/**
+ * Whether a money entry has something to file: an amount of its own, or -- on
+ * a sale -- a banwai for a repair with no sale attached. The form and
+ * recordEntry ask the same question through this, so the button cannot accept
+ * what the save will refuse.
+ */
+export function hasMoney(entry: Pick<NewEntry, "kind" | "amountPkr" | "extras">): boolean {
+  if (positive(entry.amountPkr) !== null) return true;
+  return entry.kind === "sale" && positive(entry.extras?.chargePkr) !== null;
 }
 
 export async function recordEntry(entry: NewEntry): Promise<void> {
@@ -249,7 +300,7 @@ export async function recordEntry(entry: NewEntry): Promise<void> {
    */
   if (metal) {
     if (!hasWeight) throw new Error("Please give a weight above zero.");
-  } else if (!Number.isFinite(entry.amountPkr) || entry.amountPkr <= 0) {
+  } else if (!hasMoney(entry)) {
     throw new Error("Please give an amount above zero.");
   }
 
@@ -270,30 +321,26 @@ export async function recordEntry(entry: NewEntry): Promise<void> {
   if (error) throw readable(error, "Could not save that entry");
 }
 
-/** What the extra boxes on this kind are called, or null where there are none.
- *  Here rather than in the form so the words and the kinds they file under are
- *  decided in one place. */
-export function extraBoxesFor(kind: LedgerKind): {
-  discount: { label: string; files: LedgerKind };
-  cash: { label: string; files: LedgerKind };
-  polish?: { label: string; files: LedgerKind };
-} | null {
+/** One extra box: what it is called, and the kind of row it files. */
+export type ExtraBox = { key: keyof EntryExtras; label: string; files: LedgerKind };
+
+/** The extra boxes on this kind, in the order the form shows them, or an empty
+ *  list where there are none. Here rather than in the form so the words and the
+ *  kinds they file under are decided in one place. */
+export function extraBoxesFor(kind: LedgerKind): readonly ExtraBox[] {
   if (kind === "sale") {
-    return {
-      discount: { label: "Discount (Rs)", files: "discount" },
-      cash: { label: "Cash paid (Rs)", files: "payment" },
-      polish: { label: "Polish (Rs)", files: "charge" },
-    };
+    return [
+      { key: "chargePkr", label: "Banwai / marammat (Rs)", files: "charge" },
+      { key: "discountPkr", label: "Discount (Rs)", files: "discount" },
+      { key: "cashPkr", label: "Cash paid (Rs)", files: "payment" },
+    ];
   }
 
   if (kind === "purchase") {
-    return {
-      discount: { label: "Kaat / deduction (Rs)", files: "deduction" },
-      cash: { label: "Cash given (Rs)", files: "payout" },
-    };
+    return [{ key: "cashPkr", label: "Cash given (Rs)", files: "payout" }];
   }
 
-  return null;
+  return [];
 }
 
 /**

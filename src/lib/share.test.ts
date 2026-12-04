@@ -331,3 +331,33 @@ describe("statementShareMessage", () => {
     expect(back).toContain("Zyada nikla");
   });
 });
+
+describe("rows filed with a kind the form no longer offers", () => {
+  /* charge, deduction and discount stopped being offered for NEW entries when
+     they moved inside the sale and the purchase. Rows already filed with them
+     are customers' history and must read exactly as they did: named by their
+     kind when they carry no note, signed the way the database signs them, and
+     counted in the balance. */
+  const OLD: LedgerEntry[] = [
+    entry({ kind: "sale", amount_pkr: 100000, happened_on: "2026-11-10", description: "Ring" }),
+    entry({ kind: "charge", amount_pkr: 3000, happened_on: "2026-11-11" }),
+    entry({ kind: "deduction", amount_pkr: 2000, happened_on: "2026-11-12" }),
+    entry({ kind: "discount", amount_pkr: 5000, happened_on: "2026-11-13" }),
+  ];
+  const text = statementShareMessage({ name: "Ayesha Test", entries: OLD, at: AT });
+
+  it("still names each one by its kind", () => {
+    // Cut to fit the column, as every long name is.
+    expect(text).toContain("Banwai / mara…");
+    expect(text).toContain("Kaat");
+    expect(text).toContain("Riayat");
+  });
+
+  it("still signs and counts each one", () => {
+    // 100,000 + 3,000 + 2,000 - 5,000.
+    expect(text).toContain("Baqaya: *Rs. 100,000*");
+    expect(text).toContain("+   3,000");
+    expect(text).toContain("+   2,000");
+    expect(text).toContain("-   5,000");
+  });
+});

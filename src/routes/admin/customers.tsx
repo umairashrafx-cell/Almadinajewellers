@@ -27,7 +27,9 @@ import {
   fetchCustomerLedger,
   recordEntry,
   resetCustomerPin,
+  OFFERED_KINDS,
   extraBoxesFor,
+  hasMoney,
   netEffectOf,
   newPinMessage,
   setCustomerArchived,
@@ -35,7 +37,16 @@ import {
   welcomeMessage,
   type AdminLedgerEntry,
   type CustomerBalance,
+  type EntryExtras,
+  type NewEntry,
 } from "@/lib/customer-admin";
+import {
+  entryNote,
+  isPricedKind,
+  priceEntry,
+  workingLine,
+  type Pricing,
+} from "@/lib/entry-pricing";
 import {
   LEDGER_KINDS,
   LEDGER_KIND_INFO,
@@ -58,6 +69,7 @@ import {
   type Metal,
 } from "@/lib/customers";
 import { dayName } from "@/lib/pkt";
+import { BUY_KARAT, fetchRateSnapshot, formatRateStamp } from "@/lib/rates";
 import { statementFileName, statementShareMessage } from "@/lib/share";
 import { renderStatementCard, renderStatementPdf } from "@/lib/share-card";
 import { SITE } from "@/lib/site";
@@ -477,7 +489,7 @@ function pieceLine(row: {
   return parts.length > 0 ? parts.join(" \u00b7 ") : null;
 }
 
-/** The three groups the dropdown is divided into, so eleven kinds read as
+/** The three groups the dropdown is divided into, so the kinds read as
  *  "money, gold, silver" rather than as a list to scroll. */
 const KIND_GROUPS = [
   { moves: "money", label: "Paisa" },
@@ -485,20 +497,38 @@ const KIND_GROUPS = [
   { moves: "silver", label: "Chandi" },
 ] as const;
 
+/** What the form says when it cannot price an entry, keyed by the reason. */
+const UNPRICED: Record<Exclude<Pricing, { ok: true }>["reason"], string> = {
+  "no-rate": "Today's rate has not loaded, so type the amount.",
+  "no-weight": "Give the weight and the amount is worked out from today's rate.",
+  "no-purity": "Pick the purity and the amount is worked out from today's rate.",
+  "needs-kaat": "Type the kaat to price it. Below 24K the kaat decides the figure.",
+  "kaat-too-high": "Kaat cannot be a tola or more.",
+};
+
 function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () => void }) {
   const [kind, setKind] = useState<LedgerKind>("sale");
-  const [amount, setAmount] = useState("");
+  /* What the person typed into Amount, or null while it is following the rate.
+     Null is the point: a figure that follows the rate keeps following it as the
+     weight is corrected, and a figure somebody typed is never overwritten. */
+  const [typedAmount, setTypedAmount] = useState<string | null>(null);
   const [day, setDay] = useState(todayValue);
   const [description, setDescription] = useState("");
   const [goldCategory, setGoldCategory] = useState("");
   const [purity, setPurity] = useState("");
   const [weight, setWeight] = useState("");
-  /* The extra boxes a sale or a purchase offers. Each one filled files its own
-     row -- see entryRows, which is where the kinds are decided. */
-  const [discount, setDiscount] = useState("");
-  const [cash, setCash] = useState("");
-  const [polish, setPolish] = useState("");
+  /* Polish on a sale, kaat on a purchase: grams for every tola. */
+  const [perTola, setPerTola] = useState("");
+  /* The extra boxes a sale or a purchase offers, keyed as entryRows reads them.
+     Each one filled files its own row. */
+  const [extras, setExtras] = useState<Record<keyof EntryExtras, string>>({
+    chargePkr: "",
+    discountPkr: "",
+    cashPkr: "",
+  });
   const [fault, setFault] = useState<string | null>(null);
+
+  const rates = useQuery({ queryKey: ["rates", "snapshot"], queryFn: fetchRateSnapshot });
 
   /*
    * A metal kind is about metal, not money. Its amount is zero -- the shop is
@@ -509,50 +539,67 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
   const metal = isMetalKind(kind);
   const which = metalOf(kind);
   const boxes = extraBoxesFor(kind);
+  const sale = kind === "sale";
 
-  const typed = () => ({
-    customerId,
-    kind,
-    amountPkr: metal ? 0 : Number(amount),
-    happenedOn: day,
-    description,
-    goldCategory,
-    purity,
-    weightG: weight.trim() === "" ? null : Number(weight),
-    extras: {
-      discountPkr: discount.trim() === "" ? null : Number(discount),
-      cashPkr: cash.trim() === "" ? null : Number(cash),
-      polishPkr: polish.trim() === "" ? null : Number(polish),
-    },
-  });
+  const number = (raw: string): number | null => (raw.trim() === "" ? null : Number(raw));
+  const weightG = number(weight);
+  const hasWeight = weightG !== null && Number.isFinite(weightG) && weightG > 0;
+
+  const pricing: Pricing | null = isPricedKind(kind)
+    ? priceEntry({ kind, purity, weightG, perTolaG: number(perTola) }, rates.data)
+    : null;
+  const ratedAmount = pricing?.ok ? String(pricing.amount) : null;
+  const amount = metal ? "" : (typedAmount ?? ratedAmount ?? "");
+  const followsRate = typedAmount === null && ratedAmount !== null;
+  const typedOver =
+    typedAmount !== null && pricing?.ok === true && Number(typedAmount) !== pricing.amount;
+
+  const typed = (): NewEntry => {
+    const amountPkr = metal ? 0 : Number(amount || 0);
+    return {
+      customerId,
+      kind,
+      amountPkr,
+      happenedOn: day,
+      description: entryNote(description, LEDGER_KIND_INFO[kind].urdu, pricing, amountPkr),
+      goldCategory,
+      purity,
+      weightG,
+      extras: {
+        chargePkr: number(extras.chargePkr),
+        discountPkr: number(extras.discountPkr),
+        cashPkr: number(extras.cashPkr),
+      },
+    };
+  };
 
   const save = useMutation({
     mutationFn: () => recordEntry(typed()),
     onSuccess: () => {
-      setAmount("");
+      setTypedAmount(null);
       setDescription("");
       setWeight("");
-      setDiscount("");
-      setCash("");
-      setPolish("");
+      setPerTola("");
+      setExtras({ chargePkr: "", discountPkr: "", cashPkr: "" });
       setFault(null);
       onSaved();
     },
     onError: (e) => setFault(e instanceof Error ? e.message : "Could not save that."),
   });
 
-  const typedAmount = Number(amount);
-  const typedWeight = Number(weight);
-  const hasAmount = amount.trim() !== "" && Number.isFinite(typedAmount) && typedAmount > 0;
-  const hasWeight = weight.trim() !== "" && Number.isFinite(typedWeight) && typedWeight > 0;
-  const valid = metal ? hasWeight : hasAmount;
+  const valid = metal ? hasWeight : hasMoney(typed());
   const up = directionOf(kind) === 1;
 
   /* What the whole form will do to the balance, from the same function that
      files the rows. Only worth showing once an extra box is in play: on a
      plain entry it would just repeat the amount back. */
-  const extrasFilled = [discount, cash, polish].some((box) => box.trim() !== "");
+  const extrasFilled = boxes.some((box) => extras[box.key].trim() !== "");
   const net = valid && extrasFilled ? netEffectOf(typed()) : null;
+
+  /* The board the figure came from, and whether it is today's. A rate from
+     yesterday priced into today's book is the kind of mistake nobody sees. */
+  const board = rates.data?.date ? rates.data : null;
+  const stale = board !== null && board.date !== todayValue();
 
   return (
     <form
@@ -589,12 +636,20 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
           <Select
             id={`kind-${customerId}`}
             value={kind}
-            onChange={(e) => setKind(e.target.value as LedgerKind)}
+            onChange={(e) => {
+              setKind(e.target.value as LedgerKind);
+              /* Polish and kaat are the same box pointing opposite ways: a
+                 polish carried over into a purchase would be read as kaat. */
+              setPerTola("");
+            }}
             className="mt-1.5"
           >
+            {/* Charge, deduction and discount are not offered: they live inside
+                the sale and the purchase now. Rows already filed with them still
+                show in the book below -- see OFFERED_KINDS. */}
             {KIND_GROUPS.map((group) => (
               <optgroup key={group.moves} label={group.label}>
-                {LEDGER_KINDS.filter((k) => LEDGER_KIND_INFO[k].moves === group.moves).map((k) => (
+                {OFFERED_KINDS.filter((k) => LEDGER_KIND_INFO[k].moves === group.moves).map((k) => (
                   <option key={k} value={k}>
                     {LEDGER_KIND_INFO[k].label} — {LEDGER_KIND_INFO[k].urdu}
                   </option>
@@ -611,18 +666,30 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
               id={`amount-${customerId}`}
               type="number"
               inputMode="decimal"
-              min="1"
+              min="0"
               step="0.01"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="mt-1.5"
+              onChange={(e) => setTypedAmount(e.target.value)}
+              className={cn("nums mt-1.5", followsRate && "bg-champagne/30")}
             />
             {/* Which way it will move the balance, before it is saved. The one
                 thing somebody filing an entry in a hurry can get backwards --
-                and `purchase` now means the shop buying, so it is a credit. */}
+                and `purchase` means the shop buying, so it is a credit. */}
             <p className={cn("mt-1 text-xs font-medium", up ? "text-callback" : "text-settled")}>
               {up ? "Adds to what they owe" : "Reduces what they owe"}
             </p>
+            {followsRate ? (
+              <p className="text-xs text-warmgrey">From today's rate. Type over it to change.</p>
+            ) : null}
+            {typedOver && pricing?.ok ? (
+              <button
+                type="button"
+                onClick={() => setTypedAmount(null)}
+                className="nums text-xs font-medium text-gold-deep underline underline-offset-2"
+              >
+                Rate gives {formatLedgerPKR(pricing.amount)}. Use it
+              </button>
+            ) : null}
           </div>
         )}
 
@@ -657,65 +724,17 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
       </div>
 
       {/*
-        The extra boxes, on a sale and on a purchase only. Each one that carries
-        money files a row of its own, which is why the hint under it names the
-        kind it will be filed as: four boxes on one sale become four rows that
-        add up on their own, and the person at the counter can see that is what
-        is about to happen.
+        The piece. On a sale or a purchase it comes before the extra boxes,
+        because its weight is where the amount comes from: weight, polish or
+        kaat, rate, amount, in the order the counter works it out. On a metal
+        kind it stops being optional -- the weight is the entry.
       */}
-      {boxes ? (
-        <div className="grid gap-4 rounded-lg border border-gold/20 bg-muted/40 p-4 sm:grid-cols-3">
-          {(
-            [
-              { box: boxes.polish, value: polish, set: setPolish, id: "polish" },
-              { box: boxes.discount, value: discount, set: setDiscount, id: "off" },
-              { box: boxes.cash, value: cash, set: setCash, id: "cash" },
-            ] as const
-          ).map(({ box, value, set, id }) =>
-            box ? (
-              <div key={id}>
-                <Label htmlFor={`${id}-${customerId}`}>
-                  {box.label} <span className="font-normal text-warmgrey">· optional</span>
-                </Label>
-                <Input
-                  id={`${id}-${customerId}`}
-                  type="number"
-                  inputMode="decimal"
-                  min="0.01"
-                  step="0.01"
-                  value={value}
-                  onChange={(e) => set(e.target.value)}
-                  className="nums mt-1.5"
-                />
-                <p className="mt-1 text-xs font-medium text-warmgrey">
-                  {value.trim() === ""
-                    ? "\u00a0"
-                    : `Files a ${LEDGER_KIND_INFO[box.files].label} row`}
-                </p>
-              </div>
-            ) : null,
-          )}
-
-          {net === null ? null : (
-            <p
-              className={cn(
-                "nums text-sm font-medium sm:col-span-3",
-                net > 0 ? "text-callback" : "text-settled",
-              )}
-            >
-              {net > 0 ? "They will owe " : "Their credit will rise by "}
-              {formatLedgerPKR(net)} {net > 0 ? "more" : null}
-            </p>
-          )}
-        </div>
-      ) : null}
-
-      {/*
-        The piece, on its own row and quieter than the money above it, because
-        most entries at this counter are cash and should stay one line to file.
-        On a metal kind it stops being optional: the weight is the entry.
-      */}
-      <div className="grid gap-4 rounded-lg border border-gold/20 bg-champagne/15 p-4 sm:grid-cols-3">
+      <div
+        className={cn(
+          "grid gap-4 rounded-lg border border-gold/20 bg-champagne/15 p-4",
+          pricing ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3",
+        )}
+      >
         <div>
           <Label htmlFor={`cat-${customerId}`}>
             Category {metal ? null : <span className="font-normal text-warmgrey">· optional</span>}
@@ -772,13 +791,134 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
               point is obvious before it is saved. */}
           <p className="nums mt-1 text-xs font-medium text-warmgrey">
             {hasWeight
-              ? formatTola(typedWeight)
+              ? formatTola(weightG)
               : metal
                 ? `A weight is needed for ${which === "silver" ? "chandi" : "sona"}.`
                 : "\u00a0"}
           </p>
         </div>
+
+        {pricing ? (
+          <div>
+            <Label htmlFor={`per-tola-${customerId}`}>
+              {sale ? "Polish" : "Kaat"} (g per tola)
+              {sale ? <span className="font-normal text-warmgrey"> · optional</span> : null}
+            </Label>
+            <Input
+              id={`per-tola-${customerId}`}
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.001"
+              value={perTola}
+              onChange={(e) => setPerTola(e.target.value)}
+              placeholder={sale ? "0.5" : "2.0"}
+              className="nums mt-1.5"
+            />
+            {/* The grams it comes to and the weight that is priced, so the two
+                readings -- per tola and in all -- can be checked against each
+                other at the counter. */}
+            <p className="nums mt-1 text-xs font-medium text-warmgrey">
+              {pricing.ok && pricing.perTolaG > 0
+                ? `${sale ? "+" : "\u2212"}${pricing.adjustG.toFixed(3)} g \u2192 ${pricing.pricedG.toFixed(3)} g${sale ? "" : " of 24K"}`
+                : "\u00a0"}
+            </p>
+          </div>
+        ) : null}
+
+        {/*
+          How the figure was reached, in one line, or why there is no figure.
+          The rate's own date is beside it: a rate from yesterday priced into
+          today's book is the kind of mistake nobody sees.
+        */}
+        {pricing ? (
+          <div className="space-y-1 text-sm sm:col-span-2 lg:col-span-4" aria-live="polite">
+            {pricing.ok ? (
+              <>
+                <p className="nums font-medium text-ink">
+                  {workingLine(pricing)} = {formatLedgerPKR(pricing.amount)}
+                </p>
+                {pricing.derived ? (
+                  <p className="text-xs text-warmgrey">
+                    {pricing.rateKarat} is not on the board, so its rate is worked out from pathor,
+                    the way the website works it out.
+                  </p>
+                ) : null}
+                {pricing.overBuyBack && pricing.buyBack !== null ? (
+                  <p className="nums text-xs font-medium text-callback">
+                    More than the website's {BUY_KARAT} buy-back would pay (
+                    {formatLedgerPKR(pricing.buyBack)}). Check the kaat.
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-warmgrey">
+                {pricing.reason === "no-rate" && rates.isPending
+                  ? "Loading today's rate…"
+                  : UNPRICED[pricing.reason]}
+              </p>
+            )}
+            {board ? (
+              <p className={cn("text-xs", stale ? "font-medium text-callback" : "text-warmgrey")}>
+                {stale ? "Not today's board: " : "Board: "}
+                {formatRateStamp(board)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
+
+      {/*
+        The extra boxes, on a sale and on a purchase only. Each one that carries
+        money files a row of its own, which is why the hint under it names the
+        kind it will be filed as: four boxes on one sale become four rows that
+        add up on their own, and the person at the counter can see that is what
+        is about to happen.
+      */}
+      {boxes.length > 0 ? (
+        <div className="grid gap-4 rounded-lg border border-gold/20 bg-muted/40 p-4 sm:grid-cols-3">
+          {boxes.map((box) => {
+            const value = extras[box.key];
+            return (
+              <div key={box.key}>
+                <Label htmlFor={`${box.key}-${customerId}`}>
+                  {box.label} <span className="font-normal text-warmgrey">· optional</span>
+                </Label>
+                <Input
+                  id={`${box.key}-${customerId}`}
+                  type="number"
+                  inputMode="decimal"
+                  min="0.01"
+                  step="0.01"
+                  value={value}
+                  onChange={(e) => setExtras((all) => ({ ...all, [box.key]: e.target.value }))}
+                  className="nums mt-1.5"
+                />
+                <p className="mt-1 text-xs font-medium text-warmgrey">
+                  {value.trim() === ""
+                    ? box.key === "chargePkr"
+                      ? "On its own, for a repair"
+                      : "\u00a0"
+                    : `Files a ${LEDGER_KIND_INFO[box.files].label} row`}
+                </p>
+              </div>
+            );
+          })}
+
+          {net === null ? null : (
+            <p
+              className={cn(
+                "nums text-sm font-medium sm:col-span-3",
+                net > 0 ? "text-callback" : "text-settled",
+              )}
+            >
+              {net === 0
+                ? "Settled at the counter: nothing owed either way"
+                : `${net > 0 ? "They will owe " : "Their credit will rise by "}${formatLedgerPKR(Math.abs(net))}${net > 0 ? " more" : ""}`}
+            </p>
+          )}
+        </div>
+      ) : null}
 
       {fault ? <FieldError message={fault} /> : null}
     </form>

@@ -1,0 +1,267 @@
+/**
+ * Pricing a ledger entry from the published rate.
+ *
+ * The admin's entry form used to take an amount in rupees and nothing else, so
+ * the person at the counter worked the figure out on the calculator screen and
+ * typed it across. This does that sum where the entry is filed, with the same
+ * arithmetic as the calculator screen -- `sellingLine` and `buyingLine` from
+ * counter-calc, which are the owner's spreadsheet formula for formula -- so the
+ * form and /admin/calculator can never put two different prices on one piece.
+ *
+ * TWO SIDES OF THE COUNTER, TWO RATES. This is the part to get right:
+ *
+ *   sale      the customer takes a piece away. Its weight, PLUS the polish
+ *             (so many grams for every tola), at the SELLING rate for its
+ *             purity.
+ *
+ *   purchase  the shop buys old gold. Its weight, LESS the kaat (so many grams
+ *             for every tola), at the 24K rate. The kaat is what turns a
+ *             piece of jewellery into the weight of pure gold it is worth,
+ *             which is why the pure rate is the right one -- the owner's sheet
+ *             and the calculator screen both work it this way.
+ *
+ * A purchase is never priced at the selling rate for its purity, and never at
+ * the 24K rate on its full weight unless it really is 24K: either would pay a
+ * customer for gold that is not in the piece. So a purchase below 24K with no
+ * kaat typed gets no figure at all. The shop decides the kaat after testing the
+ * piece, and a kaat filled in for them is a kaat somebody stops checking.
+ *
+ * Nor is a kaat suggested from the purity. 22K is 2/24 short of pure, but the
+ * board's 22K is built on pathor, not on 24K, so buying 22K at the 24K rate
+ * less 2/24 pays MORE than the shop sells 22K for. What the purchase carries
+ * instead is the figure the website's own buy-back would pay -- the weight at
+ * the BUY_KARAT rate -- and a flag when the priced figure goes over it, which
+ * is the mistake that costs the shop money.
+ *
+ * Nothing is priced off the fallback snapshot. Those figures exist so a rate
+ * band never renders empty; an entry in a customer's book priced off them would
+ * be a debt nobody set.
+ */
+
+import { SHEET_TOLA_GRAMS, buyingLine, sellingLine } from "@/lib/counter-calc";
+import {
+  BUY_KARAT,
+  RATE_BOARD,
+  buyingRateFor,
+  rateFor,
+  sellingRateFor,
+  type RateSnapshot,
+} from "@/lib/rates";
+
+/** The two kinds that are priced. Every other kind is typed as it stands. */
+export type PricedKind = "sale" | "purchase";
+
+export function isPricedKind(kind: string): kind is PricedKind {
+  return kind === "sale" || kind === "purchase";
+}
+
+/** What the form knows when it asks for a price. Grams throughout. */
+export type PricingInput = {
+  kind: PricedKind;
+  /** "22K", "23.65K"... as the purity dropdown has it. Blank when not picked. */
+  purity: string;
+  weightG: number | null;
+  /** Polish on a sale, kaat on a purchase, in grams per tola. Null when blank. */
+  perTolaG: number | null;
+};
+
+export type Pricing =
+  | {
+      ok: true;
+      kind: PricedKind;
+      /** Which row of the board the rate came from: "22K", or "24K" on a purchase. */
+      rateKarat: string;
+      ratePerTola: number;
+      /** True when the board does not publish this purity and the rate is worked
+       *  out from it, as 21K and 18K are. The form says so on screen. */
+      derived: boolean;
+      weightG: number;
+      /** Grams per tola as used: zero when the box was left blank on a sale. */
+      perTolaG: number;
+      /** The polish added (sale) or the kaat taken off (purchase), in grams. */
+      adjustG: number;
+      /** The weight the rate is applied to. */
+      pricedG: number;
+      /** Whole rupees -- the counter does not quote paisa. */
+      amount: number;
+      /** On a purchase: what the website's buy-back pays for the same weight,
+       *  at the BUY_KARAT rate, in whole rupees. Null on a sale. */
+      buyBack: number | null;
+      /** On a purchase of jewellery: the priced figure is above that buy-back,
+       *  which almost always means the kaat is too low. */
+      overBuyBack: boolean;
+    }
+  | {
+      ok: false;
+      reason: "no-rate" | "no-weight" | "no-purity" | "needs-kaat" | "kaat-too-high";
+    };
+
+/** A figure the form can trust: finite and above zero. */
+function positive(value: number | null): value is number {
+  return value !== null && Number.isFinite(value) && value > 0;
+}
+
+/** The karat in a purity label, "22K" -> 22. Null for anything that is not one. */
+function karatOf(purity: string): number | null {
+  const match = /^(\d+(?:\.\d+)?)K$/i.exec(purity.trim());
+  if (!match?.[1]) return null;
+  const value = Number.parseFloat(match[1]);
+  return Number.isFinite(value) && value > 0 && value <= 24 ? value : null;
+}
+
+/** Whether the board publishes this purity as it stands. */
+function published(karat: string): boolean {
+  return RATE_BOARD.some((row) => row.karat === karat);
+}
+
+export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefined): Pricing {
+  // A rate nobody published is not a rate. See the note at the top.
+  if (!snapshot?.date) return { ok: false, reason: "no-rate" };
+  if (!positive(input.weightG)) return { ok: false, reason: "no-weight" };
+
+  const weightG = input.weightG;
+  const typed = input.perTolaG;
+  const perTolaG = typed !== null && Number.isFinite(typed) && typed > 0 ? typed : 0;
+
+  if (input.kind === "sale") {
+    if (karatOf(input.purity) === null) return { ok: false, reason: "no-purity" };
+
+    /* sellingRateFor works 21K and 18K out from pathor, the same rule the
+     * website's calculator uses, so a customer who checks the site gets the
+     * figure the counter quoted. */
+    const rate = sellingRateFor(snapshot, input.purity);
+    if (!rate) return { ok: false, reason: "no-rate" };
+
+    const line = sellingLine(weightG, perTolaG, rate.perTola);
+    return {
+      ok: true,
+      kind: "sale",
+      rateKarat: rate.karat,
+      ratePerTola: rate.perTola,
+      derived: !published(rate.karat),
+      weightG,
+      perTolaG,
+      adjustG: line.polishGrams,
+      pricedG: line.totalGrams,
+      amount: Math.round(line.amount),
+      buyBack: null,
+      overBuyBack: false,
+    };
+  }
+
+  // A purchase. Kaat as large as a tola would leave nothing to pay for.
+  if (perTolaG >= SHEET_TOLA_GRAMS) return { ok: false, reason: "kaat-too-high" };
+
+  /* Blank kaat is only an answer for gold that is already pure. On anything
+   * else it would pay the 24K rate for metal that is not in the piece. A purity
+   * left blank is treated the same way: nobody has said it is pure. */
+  const karat = karatOf(input.purity);
+  if (perTolaG === 0 && karat !== 24) return { ok: false, reason: "needs-kaat" };
+
+  const rate = rateFor(snapshot, "24K");
+  if (!rate) return { ok: false, reason: "no-rate" };
+
+  /* buyingLine takes kaat in rati per tola, as the sheet does. The owner asked
+   * for grams, so grams are converted to the rati it expects rather than a
+   * second formula being written: 96 rati to a tola of 11.664 g. */
+  const kaatRati = (perTolaG / SHEET_TOLA_GRAMS) * 96;
+  const line = buyingLine(weightG, kaatRati, rate.perTola);
+  const amount = Math.round(line.amount);
+
+  /* The website's buy-back, for comparison. Only jewellery is held to it: a
+   * 24K piece or pathor is worth more than jewellery and is not bought back
+   * at the jewellery rate. */
+  const buying = buyingRateFor(snapshot, BUY_KARAT);
+  const buyBack = buying ? Math.round((weightG / SHEET_TOLA_GRAMS) * buying.perTola) : null;
+  const jewellery = karat === null || karat <= 22;
+
+  return {
+    ok: true,
+    kind: "purchase",
+    rateKarat: "24K",
+    ratePerTola: rate.perTola,
+    derived: false,
+    weightG,
+    perTolaG,
+    adjustG: weightG - line.pureGrams,
+    pricedG: line.pureGrams,
+    amount,
+    buyBack,
+    overBuyBack: jewellery && buyBack !== null && amount > buyBack,
+  };
+}
+
+/** "Rs 358,500" -- the way the board writes a rate. */
+function rupees(value: number): string {
+  return `Rs ${Math.round(value).toLocaleString("en-PK")}`;
+}
+
+/** Three decimals, as the scale reads. */
+function grams(value: number): string {
+  return `${value.toFixed(3)} g`;
+}
+
+/**
+ * How the figure was reached, in one line, for under the form and for the
+ * entry's note in the book:
+ *
+ *   10.000 g + polish 0.500 g/tola (0.429 g) = 10.429 g × 22K Rs 358,500/tola
+ *   11.664 g − kaat 1.000 g/tola (1.000 g) = 10.664 g × 24K Rs 397,000/tola
+ *
+ * The rate is named by its karat because on a purchase it is not the purity of
+ * the piece, and that is the first thing anybody reading it back will ask.
+ */
+export function workingLine(priced: Extract<Pricing, { ok: true }>): string {
+  const sale = priced.kind === "sale";
+  const rate = `${priced.rateKarat}${priced.derived ? " (worked out)" : ""} ${rupees(priced.ratePerTola)}/tola`;
+
+  if (priced.perTolaG === 0) return `${grams(priced.weightG)} × ${rate}`;
+
+  const word = sale ? "polish" : "kaat";
+  const sign = sale ? "+" : "−";
+  return (
+    `${grams(priced.weightG)} ${sign} ${word} ${priced.perTolaG} g/tola (${grams(priced.adjustG)})` +
+    ` = ${grams(priced.pricedG)} × ${rate}`
+  );
+}
+
+/**
+ * The note an entry is filed with.
+ *
+ * Polish and kaat used to be rows of their own, so the book showed them. Now
+ * they are inside the amount, and a customer asking next month what kaat was
+ * taken deserves an answer the book can give. So when the amount filed IS the
+ * priced figure, the note carries the adjustment and the rate:
+ *
+ *   "Bangles · kaat 2.5 g/tola · 24K Rs 397,000/tola"
+ *
+ * It starts with what the person typed, or with the kind's own word when they
+ * typed nothing, because the statement shows the start of the note in place of
+ * the kind -- "kaat 2.5 g/t…" on its own would not say a purchase happened.
+ *
+ * When the counter typed over the figure, the note is left as typed: a rate
+ * line beside an amount it does not produce is a sum that does not add up, on
+ * a page the customer reads.
+ */
+export function entryNote(
+  description: string,
+  kindWord: string,
+  pricing: Pricing | null,
+  amountFiled: number,
+): string {
+  const typed = description.trim();
+  if (!pricing?.ok || amountFiled !== pricing.amount) return typed;
+
+  const adjustment =
+    pricing.perTolaG > 0
+      ? `${pricing.kind === "sale" ? "polish" : "kaat"} ${pricing.perTolaG} g/tola`
+      : null;
+  const rate = `${pricing.rateKarat} ${rupees(pricing.ratePerTola)}/tola`;
+
+  const note = [typed || kindWord, adjustment, rate]
+    .filter((part): part is string => Boolean(part))
+    .join(" \u00b7 ");
+
+  // The column holds 300. What the person typed is kept whole if anything is.
+  return note.length <= 300 ? note : typed.slice(0, 300);
+}
