@@ -117,6 +117,25 @@ Weighed Honestly, Made Beautifully.
 
 ## What's new (500 characters max)
 
+For version 2.8 (versionCode 15):
+
+```
+The app now speaks Urdu: choose اردو in Settings and every screen turns to
+Urdu script, right to left. A fresh look throughout, with today's rate the
+biggest thing on Home and buttons that answer your tap. In Mera hisaab your
+account now shows silver as well as gold, and each entry says plainly what
+you took and what you gave.
+```
+
+Urdu (for the Urdu listing):
+
+```
+اب ایپ اردو میں بھی ہے: سیٹنگز میں ”اردو“ چنیں اور ہر اسکرین اردو رسم الخط میں،
+دائیں سے بائیں، دکھائی دے گی۔ پوری ایپ کا نیا انداز، ہوم پر آج کا ریٹ سب سے
+نمایاں، اور ہر بٹن چھونے پر جواب دیتا ہے۔ ”میرا حساب“ میں اب سونے کے ساتھ چاندی
+بھی، اور ہر اندراج میں صاف لکھا ہے کہ آپ نے کیا لیا اور کیا دیا۔
+```
+
 For version 2.7 (versionCode 14):
 
 ```
@@ -304,8 +323,8 @@ it is what Play's link verification reads.
 1. Website PR merged and live. The app reads the live site, so anything the
    release depends on has to be there first.
 2. Read the live **versionCode** off the Play Console and raise the one in
-   `mobile/android/app/build.gradle` above it. Release 13 (2.6) was built on
-   26 November 2026, so the repository is set to **14 (2.7)**. _App bundle
+   `mobile/android/app/build.gradle` above it. Release 14 (2.7) was built on
+   3 December 2026, so the repository is set to **15 (2.8)**. _App bundle
    explorer_ lists every code
    uploaded, test tracks included, and is the quickest place to check.
 3. `cd mobile && bun run release`, with `android/keystore.properties` pointing
