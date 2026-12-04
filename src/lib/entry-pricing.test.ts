@@ -192,27 +192,26 @@ describe("workingLine", () => {
 
 describe("entryNote", () => {
   const buy = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTola: 20 });
+  const sale = priced({ kind: "sale", purity: "22K", weightG: 2, perTola: 2 });
 
-  it("records the kaat and the rate when the priced figure is what was filed", () => {
-    expect(entryNote("Old bangles", "Dukaan ne khareeda", buy, buy.amount)).toBe(
-      "Old bangles · kaat 20 rati/tola · 24K Rs 397,000/tola",
-    );
+  it("records the polish and the rate on a sale, without repeating the piece", () => {
+    /* The piece -- category, purity, weight -- has columns of its own and the
+       book prints it on the line above, so the note does not say it again. */
+    expect(entryNote("", sale, sale.amount)).toBe("Polish 2 g/tola · Rate Rs 358,500/tola");
   });
 
-  it("starts with the kind's own word when nothing was typed", () => {
-    expect(entryNote("  ", "Dukaan ne khareeda", buy, buy.amount)).toBe(
-      "Dukaan ne khareeda · kaat 20 rati/tola · 24K Rs 397,000/tola",
+  it("names the 24K rate on a purchase, and puts what was typed first", () => {
+    expect(entryNote("Old bangles", buy, buy.amount)).toBe(
+      "Old bangles · Kaat 20 rati/tola · Rate 24K Rs 397,000/tola",
     );
   });
 
   it("leaves the note as typed when the counter typed over the figure", () => {
-    expect(entryNote("Old bangles", "Dukaan ne khareeda", buy, buy.amount - 500)).toBe(
-      "Old bangles",
-    );
-    expect(entryNote("", "Farokht", buy, buy.amount - 500)).toBe("");
+    expect(entryNote("Old bangles", buy, buy.amount - 500)).toBe("Old bangles");
+    expect(entryNote("", buy, buy.amount - 500)).toBe("");
   });
 
   it("leaves it as typed when there was no price at all", () => {
-    expect(entryNote(" Cash ", "Wasooli", null, 5000)).toBe("Cash");
+    expect(entryNote(" Cash ", null, 5000)).toBe("Cash");
   });
 });

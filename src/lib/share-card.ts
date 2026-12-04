@@ -18,6 +18,7 @@ import {
   ledgerTotals,
   metalStandingOf,
   standingOf,
+  statementWhat,
   type LedgerEntry,
   type Metal,
 } from "@/lib/customers";
@@ -1847,7 +1848,7 @@ function statementRow(
     .filter((part): part is string => Boolean(part))
     .join(" \u00b7 ");
 
-  const what = entry.description ?? LEDGER_KIND_INFO[entry.kind].urdu;
+  const what = statementWhat(entry, LEDGER_KIND_INFO[entry.kind].urdu);
   const textX = L + 150;
   const textMax = R - 20 - figureW - 28 - textX;
 

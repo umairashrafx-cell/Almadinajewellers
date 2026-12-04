@@ -638,3 +638,29 @@ export async function fetchMyLedger(): Promise<LedgerEntry[]> {
   if (error) throw new Error(error.message);
   return (data ?? []) as LedgerEntry[];
 }
+
+/**
+ * Whether a note is one the entry form wrote on its own (see entryNote in
+ * entry-pricing.ts) -- "Polish …", "Kaat …" or
+ * "Rate …" with nothing typed before it -- rather than words a person chose.
+ *
+ * The statement names each row by its note, cut to fit a narrow column, and
+ * "Polish 2 g/t…" would name a sale by its polish. Where this says yes, the
+ * statement names the row by its piece instead.
+ */
+export function isWorkingNote(description: string | null | undefined): boolean {
+  return description != null && /^(Polish|Kaat|Rate) /.test(description);
+}
+
+/**
+ * What a statement calls an entry: the note a person typed, else the piece's
+ * category, else the kind's own word.
+ */
+export function statementWhat(
+  entry: { description: string | null; gold_category: string | null },
+  kindWord: string,
+): string {
+  if (entry.description && !isWorkingNote(entry.description)) return entry.description;
+  if (isWorkingNote(entry.description) && entry.gold_category) return entry.gold_category;
+  return kindWord;
+}

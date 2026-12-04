@@ -244,11 +244,12 @@ export function workingLine(priced: Extract<Pricing, { ok: true }>): string {
  * taken deserves an answer the book can give. So when the amount filed IS the
  * priced figure, the note carries the adjustment and the rate:
  *
- *   "Bangles · kaat 20 rati/tola · 24K Rs 397,000/tola"
+ *   "Polish 2 g/tola · Rate Rs 362,500/tola"
+ *   "Old bangles · Kaat 20 rati/tola · Rate 24K Rs 401,000/tola"
  *
- * It starts with what the person typed, or with the kind's own word when they
- * typed nothing, because the statement shows the start of the note in place of
- * the kind -- "kaat 20 rati…" on its own would not say a purchase happened.
+ * The piece itself -- category, purity, weight -- is not repeated: it has
+ * columns of its own and the book prints it on the line above. A purchase
+ * names the 24K rate's karat, because it is not the purity of the piece.
  *
  * When the counter typed over the figure, the note is left as typed: a rate
  * line beside an amount it does not produce is a sum that does not add up, on
@@ -256,22 +257,19 @@ export function workingLine(priced: Extract<Pricing, { ok: true }>): string {
  */
 export function entryNote(
   description: string,
-  kindWord: string,
   pricing: Pricing | null,
   amountFiled: number,
 ): string {
   const typed = description.trim();
   if (!pricing?.ok || amountFiled !== pricing.amount) return typed;
 
-  const adjustment =
-    pricing.perTola > 0
-      ? `${pricing.kind === "sale" ? "polish" : "kaat"} ${unitOf(pricing)}`
-      : null;
-  const rate = `${pricing.rateKarat} ${rupees(pricing.ratePerTola)}/tola`;
+  const sale = pricing.kind === "sale";
+  const adjustment = pricing.perTola > 0 ? `${sale ? "Polish" : "Kaat"} ${unitOf(pricing)}` : null;
+  const rate = `Rate ${sale ? "" : `${pricing.rateKarat} `}${rupees(pricing.ratePerTola)}/tola`;
 
-  const note = [typed || kindWord, adjustment, rate]
+  const note = [typed, adjustment, rate]
     .filter((part): part is string => Boolean(part))
-    .join(" \u00b7 ");
+    .join(" · ");
 
   // The column holds 300. What the person typed is kept whole if anything is.
   return note.length <= 300 ? note : typed.slice(0, 300);

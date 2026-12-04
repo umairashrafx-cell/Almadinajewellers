@@ -12,6 +12,7 @@ import {
   isMetalKind,
   ledgerTotals,
   standingOf,
+  statementWhat,
   type LedgerEntry,
 } from "@/lib/customers";
 import { dayName, pktDay, pktTime } from "@/lib/pkt";
@@ -337,7 +338,7 @@ export function statementShareMessage(
     "*Tafseel*",
     "```",
     ...shown.map((entry, i) => {
-      const what = entry.description ?? LEDGER_KIND_INFO[entry.kind].urdu;
+      const what = statementWhat(entry, LEDGER_KIND_INFO[entry.kind].urdu);
       const short = what.length > 14 ? `${what.slice(0, 13)}\u2026` : what;
       /*
        * The sign is the direction the database generates, not a guess from the
@@ -429,7 +430,7 @@ function statementShareMessageUrdu({
     "*تفصیل*",
     ...shown.map((entry) => {
       const day = dayNameUrdu(entry.happened_on).split("، ").pop() ?? "";
-      const what = entry.description ?? kindWord(entry.kind, "ur");
+      const what = statementWhat(entry, kindWord(entry.kind, "ur"));
       const figure = isMetalKind(entry.kind)
         ? weightWords(formatTola(Math.abs(Number(entry.weight_g ?? 0))), "ur")
         : formatLedgerPKR(Number(entry.amount_pkr));
