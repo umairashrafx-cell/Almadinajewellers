@@ -46,6 +46,10 @@ import { Reviews } from "@/components/product/Reviews";
 import { safeFetchReviews } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
 import { responsiveImage, sizedImage } from "@/lib/images";
+import { englishText } from "@/components/page/EnglishMain";
+import { categoryLabel } from "@/lib/strings/page-copy";
+import { ltr, type Lang } from "@/lib/i18n";
+import { useT, type SiteKey } from "@/lib/strings/site";
 
 /** The product photograph: full width on a phone, just under half on a wide screen. */
 const GALLERY_WIDTHS = [600, 900, 1200];
@@ -132,6 +136,8 @@ function ProductDetailPage() {
   const onSale = !sold && typeof product.salePricePkr === "number";
   const listed = product.salePricePkr ?? product.pricePkr;
   const wished = has(product.sku);
+  const t = useT();
+  const category = categoryLabel(categoryName, t.lang);
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -152,20 +158,28 @@ function ProductDetailPage() {
           <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-warmgrey">
             <li>
               <Link to="/" className="transition-colors hover:text-gold">
-                Home
+                {t("crumb.home")}
               </Link>
             </li>
-            <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+            <ChevronRight
+              className="h-3 w-3 rtl:-scale-x-100"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             <li>
               <Link
                 to="/collections/$slug"
                 params={{ slug: product.categorySlug }}
                 className="transition-colors hover:text-gold"
               >
-                {categoryName}
+                {category}
               </Link>
             </li>
-            <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+            <ChevronRight
+              className="h-3 w-3 rtl:-scale-x-100"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             <li aria-current="page" className="text-primary">
               {product.name}
             </li>
@@ -179,7 +193,7 @@ function ProductDetailPage() {
             {/* Detail column */}
             <div className="mt-10 lg:mt-0">
               <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-gold-deep">
-                {categoryName}
+                {category}
               </p>
               <h1 className="mt-4 font-display text-[32px] font-light leading-tight tracking-wide text-primary sm:text-4xl">
                 {product.name}
@@ -192,11 +206,10 @@ function ProductDetailPage() {
                  */
                 <div className="mt-5">
                   <span className="inline-block bg-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-ivory">
-                    Sold
+                    {t("pp.sold")}
                   </span>
                   <p className="mt-4 max-w-md text-sm leading-relaxed text-warmgrey">
-                    This piece has found its home. We often have something close to it at the
-                    counter, and the workshop can make one to the same design.
+                    {t("pp.soldBody")}
                   </p>
                 </div>
               ) : (
@@ -210,7 +223,13 @@ function ProductDetailPage() {
                 </p>
               )}
               <p className="mt-2 text-xs text-warmgrey">
-                SKU {product.sku} · {product.stones}
+                {t.lang === "ur" ? (
+                  t("pp.sku", { sku: product.sku, stones: product.stones })
+                ) : (
+                  <>
+                    SKU {product.sku} · {product.stones}
+                  </>
+                )}
               </p>
 
               <SpecTable product={product} />
@@ -231,13 +250,17 @@ function ProductDetailPage() {
                     rel="noopener noreferrer"
                     className="sm:flex-1"
                   >
-                    Ask for something similar
+                    {t("pp.askSimilar")}
                   </ActionLink>
                   <ActionLink variant="outline" href="/custom-order">
-                    Have one made
+                    {t("pp.haveMade")}
                   </ActionLink>
                   <ActionLink variant="outline" href={`/collections/${product.categorySlug}`}>
-                    Browse {categoryName}
+                    {t.lang === "ur" ? (
+                      t("pp.browseCat", { name: category })
+                    ) : (
+                      <>Browse {categoryName}</>
+                    )}
                   </ActionLink>
                 </div>
               ) : (
@@ -249,17 +272,17 @@ function ProductDetailPage() {
                     rel="noopener noreferrer"
                     className="sm:flex-1"
                   >
-                    Enquire on WhatsApp
+                    {t("pp.enquire")}
                   </ActionLink>
                   <ActionLink
                     variant="outline"
                     href={whatsappLink(
-                      `Assalam-o-Alaikum, please call me back about ${product.name} (SKU: ${product.sku}) - ${url}`,
+                      t("pp.callbackMsg", { name: product.name, sku: product.sku, url }),
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Request a callback
+                    {t("pp.callback")}
                   </ActionLink>
                 </div>
               )}
@@ -282,7 +305,7 @@ function ProductDetailPage() {
                     className={cn("h-4 w-4", wished ? "fill-rose text-rose" : "text-primary")}
                     strokeWidth={1.4}
                   />
-                  {wished ? "Saved to wishlist" : "Save to wishlist"}
+                  {wished ? t("pp.saved") : t("pp.save")}
                 </button>
 
                 {/*
@@ -299,7 +322,7 @@ function ProductDetailPage() {
                       className="inline-flex min-h-11 items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold"
                     >
                       <WhatsAppIcon className="h-4 w-4 text-primary" />
-                      Share this piece
+                      {t("pp.share")}
                     </a>
 
                     {/* The piece as a picture, photograph and price together. */}
@@ -310,18 +333,16 @@ function ProductDetailPage() {
                       filename={`${product.slug}.jpg`}
                       className="min-h-11 px-0 py-0 text-[11px] tracking-widest text-ink hover:text-gold"
                     >
-                      Share as picture
+                      {t("pp.sharePicture")}
                     </ShareCardButton>
 
                     <a
-                      href={whatsappLink(
-                        `Assalam-o-Alaikum, I would like to view ${product.name} (SKU: ${product.sku}) at the shop. When is a good time?`,
-                      )}
+                      href={whatsappLink(t("pp.viewMsg", { name: product.name, sku: product.sku }))}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex min-h-11 items-center text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold"
                     >
-                      <span className="border-b border-gold pb-0.5">Book a store viewing</span>
+                      <span className="border-b border-gold pb-0.5">{t("pp.viewing")}</span>
                     </a>
                   </>
                 )}
@@ -345,7 +366,7 @@ function ProductDetailPage() {
           <section className="section-y border-t border-gold/20">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <h2 className="font-display text-3xl font-light tracking-wide text-primary">
-                You may also like
+                {t("pp.related")}
               </h2>
               <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 lg:gap-x-6">
                 {related.map((p, i) => (
@@ -371,6 +392,7 @@ function ProductDetailPage() {
  */
 function Gallery({ product }: { product: ProductDetail }) {
   const [active, setActive] = useState(0);
+  const t = useT();
   const images = product.images;
 
   return (
@@ -398,7 +420,7 @@ function Gallery({ product }: { product: ProductDetail }) {
           </CarouselContent>
         </Carousel>
         <p className="mt-3 text-center text-[11px] uppercase tracking-widest text-warmgrey">
-          Swipe for more views
+          {t("pp.swipe")}
         </p>
       </div>
 
@@ -410,7 +432,7 @@ function Gallery({ product }: { product: ProductDetail }) {
               key={i}
               type="button"
               onClick={() => setActive(i)}
-              aria-label={`View image ${i + 1}`}
+              aria-label={t("pp.viewImage", { n: i + 1 })}
               aria-current={i === active}
               className={cn(
                 "aspect-square overflow-hidden border transition-colors",
@@ -433,7 +455,7 @@ function Gallery({ product }: { product: ProductDetail }) {
             <button
               type="button"
               className="group relative min-w-0 flex-1 overflow-hidden bg-muted"
-              aria-label={`Zoom ${product.name}`}
+              aria-label={t("pp.zoom", { name: product.name })}
             >
               <img
                 {...responsiveImage(images[active] ?? "", GALLERY_WIDTHS, "45vw")}
@@ -456,35 +478,55 @@ function Gallery({ product }: { product: ProductDetail }) {
   );
 }
 
+/**
+ * A weight for a line of the panel. In Urdu it is isolated left-to-right:
+ * "0.590 g" set in a right-to-left sentence otherwise comes out "g 0.590".
+ */
+function gramsIn(lang: Lang, grams: number): string {
+  return lang === "ur" ? ltr(formatGrams(grams)) : formatGrams(grams);
+}
+
 function SpecTable({ product }: { product: ProductDetail }) {
+  const t = useT();
+  const ur = t.lang === "ur";
   const rows: Array<[string, string]> = [
     ["SKU", product.sku],
     [
-      "Metal",
-      product.metal === "diamond" ? "Gold with certified diamond" : titleCase(product.metal),
+      t("spec.metal"),
+      product.metal === "diamond"
+        ? t("spec.diamondGold")
+        : ur && (product.metal === "gold" || product.metal === "silver")
+          ? t(product.metal === "gold" ? "spec.gold" : "spec.silver")
+          : titleCase(product.metal),
     ],
-    ["Purity", product.karat === "925" ? "925 sterling silver" : `${product.karat} hallmarked`],
-    ["Gross weight", `${formatGrams(product.grossWeightG)} — the whole piece`],
-    ["Net metal weight", formatGrams(product.netWeightG)],
-    ["Stones", product.stones],
+    [
+      t("spec.purity"),
+      product.karat === "925" ? t("spec.sterling") : t("spec.hallmarked", { karat: product.karat }),
+    ],
+    [t("spec.gross"), t("spec.grossNote", { weight: gramsIn(t.lang, product.grossWeightG) })],
+    [t("spec.net"), gramsIn(t.lang, product.netWeightG)],
+    [t("spec.stones"), product.stones],
   ];
 
   // Metal and polish together, which is the figure the gold rate is charged on.
   const priced = pricedWeightFor(product.netWeightG, product.polishGPerTola);
   if (priced > product.netWeightG) {
-    rows.splice(5, 0, ["Gold charged at rate", `${formatGrams(priced)} — metal plus polish`]);
+    rows.splice(5, 0, [
+      t("spec.charged"),
+      t("spec.chargedNote", { weight: gramsIn(t.lang, priced) }),
+    ]);
   }
 
   if (product.stoneWeightG) {
     // Spelled out beside the number, because a weight listed without a note is
     // reasonably read as something you are being charged for.
     rows.push([
-      "Stone weight",
-      `${product.stoneWeightG.toFixed(3)} g — not charged at the gold rate`,
+      t("spec.stoneWeight"),
+      t("spec.stoneNote", { weight: product.stoneWeightG.toFixed(3) }),
     ]);
   }
-  if (product.dimensions) rows.push(["Dimensions", product.dimensions]);
-  if (product.sizes.length > 0) rows.push(["Available sizes", product.sizes.join(" · ")]);
+  if (product.dimensions) rows.push([t("spec.dimensions"), product.dimensions]);
+  if (product.sizes.length > 0) rows.push([t("spec.sizes"), product.sizes.join(" · ")]);
 
   return (
     /*
@@ -498,7 +540,7 @@ function SpecTable({ product }: { product: ProductDetail }) {
     */
     <div className="mt-8 border border-gold/30 bg-white/70 px-5 shadow-[var(--shadow-soft)] sm:px-6">
       <table className="w-full text-left text-sm">
-        <caption className="sr-only">Specification</caption>
+        <caption className="sr-only">{t("spec.caption")}</caption>
         <tbody>
           {rows.map(([label, value]) => (
             <tr key={label} className="border-b border-gold/15 last:border-0">
@@ -522,6 +564,7 @@ function SpecTable({ product }: { product: ProductDetail }) {
 function PriceBreakdownPanel({ product, listed }: { product: ProductDetail; listed: number }) {
   const [open, setOpen] = useState(false);
   const { breakdown } = product;
+  const t = useT();
 
   const { data: snapshot } = useQuery({
     queryKey: ["gold-rates"],
@@ -540,17 +583,21 @@ function PriceBreakdownPanel({ product, listed }: { product: ProductDetail; list
 
   const lines: Array<[string, string, number]> = [
     [
-      "Gold value",
+      t("price.gold"),
       // The rate is charged on metal plus polish, so the line has to name that
       // weight rather than the net alone — otherwise the arithmetic on the
       // panel does not check out for anyone who tries it.
-      `${formatGrams(pricedWeight)} of gold × Rs. ${breakdown.rateBasisPkrPerG.toLocaleString("en-US")}/g (${product.karat})`,
+      t("price.goldNote", {
+        weight: gramsIn(t.lang, pricedWeight),
+        rate: breakdown.rateBasisPkrPerG.toLocaleString("en-US"),
+        karat: product.karat,
+      }),
       breakdown.metalValuePkr,
     ],
-    ["Making charges", "Workshop labour and finishing", breakdown.makingChargesPkr],
+    [t("price.making"), t("price.makingNote"), breakdown.makingChargesPkr],
   ];
   if (breakdown.stoneValuePkr > 0) {
-    lines.push(["Stone value", product.stones, breakdown.stoneValuePkr]);
+    lines.push([t("price.stones"), product.stones, breakdown.stoneValuePkr]);
   }
 
   return (
@@ -559,10 +606,10 @@ function PriceBreakdownPanel({ product, listed }: { product: ProductDetail; list
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start"
       >
         <span className="text-[11px] font-semibold uppercase tracking-widest text-primary">
-          How this price is calculated
+          {t("price.how")}
         </span>
         {open ? (
           <Minus className="h-4 w-4 shrink-0 text-gold" strokeWidth={1.5} />
@@ -586,14 +633,16 @@ function PriceBreakdownPanel({ product, listed }: { product: ProductDetail; list
 
             {discount > 0 && (
               <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-sm text-rose">Discount applied</dt>
-                <dd className="nums shrink-0 text-sm text-rose">− {formatPKR(discount)}</dd>
+                <dt className="text-sm text-rose">{t("price.discount")}</dt>
+                <dd className="nums shrink-0 text-sm text-rose" dir="ltr">
+                  − {formatPKR(discount)}
+                </dd>
               </div>
             )}
 
             <div className="flex items-baseline justify-between gap-4 border-t border-gold/30 pt-3">
               <dt className="text-[11px] font-semibold uppercase tracking-widest text-primary">
-                Listed price
+                {t("price.listed")}
               </dt>
               <dd className="nums shrink-0 text-base font-semibold text-primary">
                 {formatPKR(listed)}
@@ -606,12 +655,19 @@ function PriceBreakdownPanel({ product, listed }: { product: ProductDetail; list
               ? // Only reachable when no rate is published for this karat, so the
                 // price fell back to the figure it was last saved at. Say so
                 // plainly rather than implying it is today's.
-                `Today's ${product.karat} rate is Rs. ${today.perGram.toLocaleString("en-US")}/g. This price was last set against Rs. ${breakdown.rateBasisPkrPerG.toLocaleString("en-US")}/g and is confirmed against the rate on the day you buy.`
-              : `The gold value above is calculated against today's ${product.karat} rate, so this price moves with the market. Making charges are fixed and do not rise with the rate.`}{" "}
+                t("price.rateMoved", {
+                  karat: product.karat,
+                  today: today.perGram.toLocaleString("en-US"),
+                  basis: breakdown.rateBasisPkrPerG.toLocaleString("en-US"),
+                })
+              : t("price.rateLive", { karat: product.karat })}{" "}
             {product.stoneWeightG
-              ? `The gold rate is charged on ${formatGrams(pricedWeight)} — the metal and its polish. The ${formatGrams(product.stoneWeightG)} of stones is part of the gross weight, not part of the gold you are charged for. `
-              : `The gold rate is charged on ${formatGrams(pricedWeight)} — the metal and its polish. `}
-            We weigh every piece in front of you before it is billed.
+              ? t("price.chargedStones", {
+                  weight: gramsIn(t.lang, pricedWeight),
+                  stones: gramsIn(t.lang, product.stoneWeightG),
+                })
+              : t("price.charged", { weight: gramsIn(t.lang, pricedWeight) })}
+            {t("price.weigh")}
           </p>
         </div>
       )}
@@ -629,6 +685,7 @@ function PriceBreakdownPanel({ product, listed }: { product: ProductDetail; list
 function AddToOrder({ sku }: { sku: string }) {
   const { add, has } = useCart();
   const inOrder = has(sku);
+  const t = useT();
 
   if (inOrder) {
     return (
@@ -637,7 +694,7 @@ function AddToOrder({ sku }: { sku: string }) {
         className="inline-flex items-center justify-center gap-2 rounded-[2px] border border-gold bg-champagne/40 px-7 py-3.5 text-[12px] font-semibold uppercase tracking-widest text-primary transition-colors hover:bg-champagne sm:flex-1"
       >
         <Check className="h-4 w-4" strokeWidth={2} />
-        In your order — review
+        {t("order.in")}
       </Link>
     );
   }
@@ -645,42 +702,50 @@ function AddToOrder({ sku }: { sku: string }) {
   return (
     <ActionButton onClick={() => add(sku)} className="sm:flex-1">
       <ShoppingBag className="h-4 w-4" strokeWidth={1.6} />
-      Add to order
+      {t("order.add")}
     </ActionButton>
   );
 }
 
 function Details({ product }: { product: ProductDetail }) {
-  const care =
-    product.metal === "silver"
-      ? "Sterling silver darkens with air and moisture. Keep it dry, store it in the pouch provided, and bring it in for free polishing whenever it dulls."
-      : "Keep gold away from perfume, chlorine and household cleaners. Store each piece separately in the pouch provided. Bring it to the shop for free cleaning and polishing at any time.";
+  const t = useT();
+  const care = product.metal === "silver" ? t("details.careSilver") : t("details.careGold");
 
   const certification =
     product.metal === "silver"
-      ? "Stamped 925 for sterling silver content. Weight is verified on a calibrated scale in front of you at the counter."
-      : `Hallmarked ${product.karat} gold${product.metal === "diamond" ? ", with a certificate for the diamond" : ""}. Weight is verified on a calibrated scale in front of you at the counter.`;
+      ? t("details.certSilver")
+      : t("details.certGold", {
+          karat: product.karat,
+          diamond: product.metal === "diamond" ? t("details.certDiamond") : "",
+        });
 
   return (
     <Accordion type="single" collapsible className="mt-10 border-t border-gold/30">
       <AccordionItem value="description">
-        <AccordionTrigger headingLevel={2}>Description</AccordionTrigger>
-        <AccordionContent>{describe(product)}</AccordionContent>
+        <AccordionTrigger headingLevel={2}>{t("details.description")}</AccordionTrigger>
+        <AccordionContent {...englishText(t.lang)}>{describe(product)}</AccordionContent>
       </AccordionItem>
       <AccordionItem value="care">
-        <AccordionTrigger headingLevel={2}>Care instructions</AccordionTrigger>
+        <AccordionTrigger headingLevel={2}>{t("details.care")}</AccordionTrigger>
         <AccordionContent>{care}</AccordionContent>
       </AccordionItem>
       <AccordionItem value="certification">
-        <AccordionTrigger headingLevel={2}>Certification &amp; hallmarking</AccordionTrigger>
+        <AccordionTrigger headingLevel={2}>{t("details.cert")}</AccordionTrigger>
         <AccordionContent>{certification}</AccordionContent>
       </AccordionItem>
       <AccordionItem value="delivery">
-        <AccordionTrigger headingLevel={2}>Delivery &amp; buy-back</AccordionTrigger>
+        <AccordionTrigger headingLevel={2}>{t("details.delivery")}</AccordionTrigger>
         <AccordionContent>
-          Insured delivery across Pakistan, free of charge once the piece is paid for in full.
-          Bridal sets are made to order and ready within ten days. Every piece carries a lifetime
-          buy-back against the day's rate — bring it back to {SITE.address} with the bill.
+          {t.lang === "ur" ? (
+            t("details.deliveryBody", { address: t("shop.address") })
+          ) : (
+            <>
+              Insured delivery across Pakistan, free of charge once the piece is paid for in full.
+              Bridal sets are made to order and ready within ten days. Every piece carries a
+              lifetime buy-back against the day&apos;s rate — bring it back to {SITE.address} with
+              the bill.
+            </>
+          )}
         </AccordionContent>
       </AccordionItem>
     </Accordion>
@@ -808,23 +873,24 @@ function ProductSchema({
  * identical; what differs is the copy and, more importantly, the status code
  * the server already sent.
  */
-function ProductDeadEnd({ title, body }: { title: string; body: string }) {
+function ProductDeadEnd({ title, body }: { title: SiteKey; body: SiteKey }) {
+  const t = useT();
   return (
     <div className="min-h-screen bg-ivory">
       <AnnouncementBar />
       <Header />
       <div className="section-y mx-auto max-w-2xl px-4 text-center">
-        <h1 className="font-display text-4xl font-light tracking-wide text-primary">{title}</h1>
-        <p className="mt-4 text-sm leading-relaxed text-warmgrey">{body}</p>
+        <h1 className="font-display text-4xl font-light tracking-wide text-primary">{t(title)}</h1>
+        <p className="mt-4 text-sm leading-relaxed text-warmgrey">{t(body)}</p>
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-          <ActionLink href="/collections">Browse collections</ActionLink>
+          <ActionLink href="/collections">{t("coll.browse")}</ActionLink>
           <ActionLink
             variant="outline"
             href={whatsappLink("Assalam-o-Alaikum, I was looking at a piece on your website.")}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Ask on WhatsApp
+            {t("nf.ask")}
           </ActionLink>
         </div>
       </div>
@@ -836,12 +902,7 @@ function ProductDeadEnd({ title, body }: { title: string; body: string }) {
 
 /** No piece has this slug. Served with a 404, so the URL leaves the index. */
 function ProductMissing() {
-  return (
-    <ProductDeadEnd
-      title="This piece isn't available"
-      body="It may have been sold or renamed. Browse the collections, or ask us on WhatsApp and we will find something close to it."
-    />
-  );
+  return <ProductDeadEnd title="pp.unavailable" body="pp.unavailableBody" />;
 }
 
 /**
@@ -850,12 +911,7 @@ function ProductMissing() {
  * be retried, not dropped.
  */
 function ProductError() {
-  return (
-    <ProductDeadEnd
-      title="We could not load this piece"
-      body="Something went wrong at our end rather than yours. Please try again in a moment, or ask us on WhatsApp and we will send you the details directly."
-    />
-  );
+  return <ProductDeadEnd title="pp.failed" body="pp.failedBody" />;
 }
 
 function titleCase(value: string) {

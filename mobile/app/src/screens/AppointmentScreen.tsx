@@ -14,6 +14,9 @@ import { whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import { AppButton, AppLink } from "../components/AppButton";
+import { label, problem } from "@/lib/strings/page-copy";
+
+import { useT } from "../lib/strings";
 
 /**
  * Asking to come in at a particular time.
@@ -35,19 +38,17 @@ import { AppButton, AppLink } from "../components/AppButton";
  * rule meets them.
  */
 export function AppointmentScreen() {
+  const t = useT();
   return (
     <div className="px-4 pt-5 pb-10">
       <header>
         <p className="text-[10px] font-semibold tracking-[0.3em] text-gold-deep uppercase">
-          Appointment
+          {t("appt.eyebrow")}
         </p>
         <h1 className="font-display mt-2.5 text-2xl leading-tight text-primary">
-          Tell us when you are coming
+          {t("appt.title")}
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-warmgrey">
-          We will call to confirm. Nothing is held until we have spoken &mdash; this tells us when
-          to expect you and what to have ready on the tray.
-        </p>
+        <p className="mt-3 text-sm leading-relaxed text-warmgrey">{t("appt.lead")}</p>
       </header>
 
       <Hours />
@@ -58,12 +59,12 @@ export function AppointmentScreen() {
 
 /** The shop's own hours, so the closed day is known before it is enforced. */
 function Hours() {
+  const t = useT();
   return (
     <section className="card-lift-sm mt-5 flex items-start gap-3 rounded-xl border border-gold/15 bg-champagne/30 px-4 py-3.5">
       <Clock className="mt-0.5 h-4 w-4 shrink-0 text-gold-deep" aria-hidden />
       <p className="text-[12px] leading-relaxed text-ink">
-        Open Saturday to Thursday, 11:00am to 8:00pm.{" "}
-        <span className="text-warmgrey">Closed on Friday.</span>
+        {t("appt.hours")} <span className="text-warmgrey">{t("appt.closed")}</span>
       </p>
     </section>
   );
@@ -138,6 +139,7 @@ function todayValue(): string {
 }
 
 function Form() {
+  const t = useT();
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [problems, setProblems] = useState<Partial<Record<keyof Fields, string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -167,7 +169,7 @@ function Form() {
       const found: Partial<Record<keyof Fields, string>> = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0] as keyof Fields | undefined;
-        if (key && !found[key]) found[key] = issue.message;
+        if (key && !found[key]) found[key] = problem(issue.message, t.lang);
       }
       setProblems(found);
       return;
@@ -178,11 +180,7 @@ function Form() {
       const reference = await requestAppointment(parsed.data satisfies Appointment);
       setSent({ day: parsed.data.day, slot: parsed.data.slot, reference });
     } catch (error) {
-      setFailure(
-        error instanceof Error
-          ? error.message
-          : "That did not send. Please try again, or message us on WhatsApp.",
-      );
+      setFailure(error instanceof Error ? problem(error.message, t.lang) : t("appt.failed"));
     } finally {
       setSending(false);
     }
@@ -194,9 +192,9 @@ function Form() {
         <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-champagne/60">
           <Check className="h-5 w-5 text-primary" aria-hidden />
         </span>
-        <h2 className="font-display mt-3 text-lg text-primary">Asked for</h2>
+        <h2 className="font-display mt-3 text-lg text-primary">{t("appt.askedFor")}</h2>
         <p className="mt-2 text-[13px] leading-relaxed text-ink">
-          {appointmentDay(sent.day)}, {sent.slot}
+          {appointmentDay(sent.day, t.lang)}، {label(sent.slot, t.lang)}
         </p>
         {sent.reference ? (
           <p className="nums mt-1.5 text-[11px] tracking-widest text-warmgrey uppercase">
@@ -207,19 +205,22 @@ function Form() {
           Said again, at the one moment somebody might otherwise stop reading
           and write the day in their diary.
         */}
-        <p className="mt-3 text-[13px] leading-relaxed text-warmgrey">
-          This is not confirmed yet. Somebody from the shop will call to agree the time with you.
-        </p>
+        <p className="mt-3 text-[13px] leading-relaxed text-warmgrey">{t("appt.notConfirmed")}</p>
 
         <AppLink
           href={whatsappLink(
-            `Assalam o Alaikum, I have asked for an appointment on ${appointmentDay(sent.day)}, ${sent.slot}.`,
+            t("appt.waMessage", {
+              when:
+                t.lang === "ur"
+                  ? `${appointmentDay(sent.day, "ur")}، ${label(sent.slot, "ur")}`
+                  : `${appointmentDay(sent.day)}, ${sent.slot}`,
+            }),
           )}
           className="mt-5 bg-[#25D366] text-white"
           variant="quiet"
         >
           <WhatsAppIcon className="h-4 w-4" aria-hidden />
-          Confirm it on WhatsApp
+          {t("appt.confirmWa")}
         </AppLink>
       </section>
     );
@@ -228,9 +229,9 @@ function Form() {
   return (
     <form onSubmit={onSubmit} noValidate>
       <section className="card-lift mt-6 rounded-xl border border-gold/15 bg-ivory p-5">
-        <h2 className="font-display mb-4 text-lg text-primary">When suits you</h2>
+        <h2 className="font-display mb-4 text-lg text-primary">{t("appt.when")}</h2>
 
-        <Field label="Day" htmlFor="appt-day" problem={problems.day}>
+        <Field label={t("appt.day")} htmlFor="appt-day" problem={problems.day}>
           <input
             id="appt-day"
             type="date"
@@ -241,7 +242,7 @@ function Form() {
           />
         </Field>
 
-        <Field label="Time" htmlFor="appt-slot" problem={problems.slot}>
+        <Field label={t("appt.time")} htmlFor="appt-slot" problem={problems.slot}>
           {/*
             Windows rather than an hour. The shop is a counter with one scale
             and a tray, not a clinic with a rota, and offering 3:15 would
@@ -255,13 +256,13 @@ function Form() {
                 aria-pressed={fields.slot === slot}
                 onClick={() => set("slot", slot)}
                 className={cn(
-                  "rounded-xl border px-4 py-3 text-left text-sm transition-colors",
+                  "rounded-xl border px-4 py-3 text-start text-sm transition-colors",
                   fields.slot === slot
                     ? "border-gold bg-champagne/50 font-semibold text-primary"
                     : "border-gold/25 bg-white text-ink",
                 )}
               >
-                {slot}
+                {label(slot, t.lang)}
               </button>
             ))}
           </div>
@@ -269,9 +270,9 @@ function Form() {
       </section>
 
       <section className="card-lift mt-5 rounded-xl border border-gold/15 bg-ivory p-5">
-        <h2 className="font-display mb-4 text-lg text-primary">Where to reach you</h2>
+        <h2 className="font-display mb-4 text-lg text-primary">{t("appt.reach")}</h2>
 
-        <Field label="Your name" htmlFor="appt-name" problem={problems.name}>
+        <Field label={t("contact.name")} htmlFor="appt-name" problem={problems.name}>
           <input
             id="appt-name"
             value={fields.name}
@@ -281,7 +282,7 @@ function Form() {
           />
         </Field>
 
-        <Field label="Phone" htmlFor="appt-phone" problem={problems.phone}>
+        <Field label={t("contact.phone")} htmlFor="appt-phone" problem={problems.phone}>
           <input
             id="appt-phone"
             value={fields.phone}
@@ -294,10 +295,10 @@ function Form() {
         </Field>
 
         <Field
-          label="What about?"
+          label={t("appt.reason")}
           htmlFor="appt-reason"
           problem={problems.reason}
-          note="So the right pieces are on the tray when you arrive."
+          note={t("appt.reasonNote")}
         >
           <select
             id="appt-reason"
@@ -305,16 +306,16 @@ function Form() {
             onChange={(e) => set("reason", e.target.value)}
             className={field}
           >
-            <option value="">Not sure</option>
+            <option value="">{t("appt.notSure")}</option>
             {APPOINTMENT_REASONS.map((reason) => (
               <option key={reason} value={reason}>
-                {reason}
+                {label(reason, t.lang)}
               </option>
             ))}
           </select>
         </Field>
 
-        <Field label="Anything else (optional)" htmlFor="appt-message" problem={problems.message}>
+        <Field label={t("appt.more")} htmlFor="appt-message" problem={problems.message}>
           <textarea
             id="appt-message"
             value={fields.message}
@@ -337,12 +338,10 @@ function Form() {
         ) : (
           <CalendarCheck className="h-4 w-4" aria-hidden />
         )}
-        {sending ? "Sending…" : "Ask for this time"}
+        {sending ? t("appt.sending") : t("appt.ask")}
       </AppButton>
 
-      <p className="mt-4 text-[11px] leading-relaxed text-warmgrey">
-        Nothing is charged and nothing is held. We will call to agree the time.
-      </p>
+      <p className="mt-4 text-[11px] leading-relaxed text-warmgrey">{t("appt.nothingHeld")}</p>
     </form>
   );
 }

@@ -23,15 +23,17 @@ import { Footer } from "@/components/layout/Footer";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
 import { ActionLink } from "@/components/ui/ActionButton";
 import { SITE, STORES, shareImageUrl, whatsappLink } from "@/lib/site";
+import { LANG_BOOT_SCRIPT, applyLang, getLang, useLang } from "@/lib/i18n";
+import { useT, type SiteKey } from "@/lib/strings/site";
 
 /** Where a lost visitor is most likely to have been heading. */
-const RECOVERY_LINKS = [
-  { to: "/collections", label: "All collections" },
-  { to: "/bridal", label: "Bridal" },
-  { to: "/new-arrivals", label: "New arrivals" },
-  { to: "/gold-rate-in-mandi-bahauddin-today", label: "Today's gold rate" },
-  { to: "/stores", label: "Visit the shop" },
-  { to: "/contact", label: "Contact" },
+const RECOVERY_LINKS: { to: string; label: SiteKey }[] = [
+  { to: "/collections", label: "nf.allCollections" },
+  { to: "/bridal", label: "nf.bridal" },
+  { to: "/new-arrivals", label: "nf.newArrivals" },
+  { to: "/gold-rate-in-mandi-bahauddin-today", label: "nf.todayRate" },
+  { to: "/stores", label: "nf.visit" },
+  { to: "/contact", label: "nf.contact" },
 ];
 
 /**
@@ -42,6 +44,7 @@ const RECOVERY_LINKS = [
  * looking for a specific piece and someone at the shop can find it for them.
  */
 function NotFoundComponent() {
+  const t = useT();
   return (
     <div className="min-h-screen bg-ivory">
       <AnnouncementBar />
@@ -50,26 +53,19 @@ function NotFoundComponent() {
       <main>
         <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-[11px] uppercase tracking-widest text-gold">Error 404</p>
+            <p className="text-[11px] uppercase tracking-widest text-gold">{t("nf.eyebrow")}</p>
             <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              We could not find that page
+              {t("nf.title")}
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-champagne/80">
-              The address may have changed, or the piece you were looking at has been sold. Tell us
-              what you were after and we will send photographs and a current price.
+              {t("nf.body")}
             </p>
             <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-              <ActionLink
-                href={whatsappLink(
-                  "Assalam-o-Alaikum, I was looking for a piece on your website but the page did not open.",
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Ask on WhatsApp
+              <ActionLink href={whatsappLink(t("nf.wa"))} target="_blank" rel="noopener noreferrer">
+                {t("nf.ask")}
               </ActionLink>
               <ActionLink variant="ghostLight" href="/collections">
-                Browse the catalogue
+                {t("nf.browse")}
               </ActionLink>
             </div>
           </div>
@@ -77,7 +73,7 @@ function NotFoundComponent() {
 
         <section className="section-y mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
           <h2 className="font-display text-2xl font-light tracking-wide text-primary">
-            Or start from here
+            {t("nf.start")}
           </h2>
           <div className="hairline mx-auto mt-6 max-w-24" />
           <ul className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm">
@@ -87,13 +83,13 @@ function NotFoundComponent() {
                   to={link.to}
                   className="text-warmgrey underline-offset-4 transition-colors hover:text-primary hover:underline"
                 >
-                  {link.label}
+                  {t(link.label)}
                 </Link>
               </li>
             ))}
           </ul>
           <p className="mt-10 text-xs text-warmgrey">
-            {SITE.address} · {SITE.whatsappDisplay}
+            {t("shop.address")} · <span dir="ltr">{SITE.whatsappDisplay}</span>
           </p>
         </section>
       </main>
@@ -109,6 +105,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const t = useT();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
@@ -116,12 +113,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{t("err.title")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t("err.body")}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -130,13 +123,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            {t("err.retry")}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            {t("err.home")}
           </a>
         </div>
       </div>
@@ -299,6 +292,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: LANG_BOOT_SCRIPT }} />
         <HeadContent />
         {/*
           The server sends every revealed section at opacity 0 and JavaScript
@@ -319,6 +313,23 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Turns the document to the chosen language once the page is live.
+ *
+ * The server and the hydrating render are English (see useLang), so the
+ * first effect can run with "en" for a visitor who chose Urdu; acting on that
+ * would show the held page in English for a frame. It waits instead for the
+ * render that carries the stored choice, which comes straight after.
+ */
+function LangSync() {
+  const lang = useLang();
+  useEffect(() => {
+    if (lang !== getLang()) return;
+    applyLang(lang);
+  }, [lang]);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // Keyed on the pathname alone, not the full href: the collection filters and
@@ -337,6 +348,8 @@ function RootComponent() {
       <PushBridge />
       {/* Production only: the offline page for the website and the Android app. */}
       <ServiceWorker />
+
+      <LangSync />
     </QueryClientProvider>
   );
 }

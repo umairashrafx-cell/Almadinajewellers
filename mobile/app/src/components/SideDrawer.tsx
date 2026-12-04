@@ -19,6 +19,8 @@ import { SITE, whatsappLink } from "@/lib/site";
 
 import { openShop } from "../lib/shop";
 import type { View } from "../lib/views";
+import { useSharedT } from "@/lib/strings/shared";
+import { useT, type AppKey } from "../lib/strings";
 
 /**
  * Everything the bottom bar has no room for.
@@ -59,8 +61,8 @@ import type { View } from "../lib/views";
  * arrangement as a piece opened over the grid.
  */
 type Entry =
-  | { kind: "view"; id: View; label: string; icon: LucideIcon }
-  | { kind: "page"; path: string; label: string; icon: LucideIcon };
+  | { kind: "view"; id: View; label: AppKey; icon: LucideIcon }
+  | { kind: "page"; path: string; label: AppKey; icon: LucideIcon };
 
 const ENTRIES: readonly Entry[] = [
   /*
@@ -69,15 +71,15 @@ const ENTRIES: readonly Entry[] = [
    * opens the app to check what they owe, and that is a reason to open it more
    * often than any other row in this list.
    */
-  { kind: "view", id: "account", label: "Mera hisaab", icon: Wallet },
-  { kind: "view", id: "appointment", label: "Book an appointment", icon: CalendarCheck },
-  { kind: "view", id: "calculator", label: "Gold calculator", icon: Calculator },
-  { kind: "view", id: "zakat", label: "Zakat calculator", icon: HandCoins },
-  { kind: "view", id: "store", label: "Our store", icon: Store },
-  { kind: "view", id: "story", label: "Our story", icon: BookOpen },
-  { kind: "view", id: "contact", label: "Contact", icon: Phone },
-  { kind: "view", id: "settings", label: "Settings", icon: Settings },
-  { kind: "page", path: "/collections", label: "Our Website", icon: Globe },
+  { kind: "view", id: "account", label: "drawer.account", icon: Wallet },
+  { kind: "view", id: "appointment", label: "drawer.appointment", icon: CalendarCheck },
+  { kind: "view", id: "calculator", label: "drawer.calculator", icon: Calculator },
+  { kind: "view", id: "zakat", label: "drawer.zakat", icon: HandCoins },
+  { kind: "view", id: "store", label: "drawer.store", icon: Store },
+  { kind: "view", id: "story", label: "drawer.story", icon: BookOpen },
+  { kind: "view", id: "contact", label: "drawer.contact", icon: Phone },
+  { kind: "view", id: "settings", label: "drawer.settings", icon: Settings },
+  { kind: "page", path: "/collections", label: "drawer.website", icon: Globe },
 ];
 
 type Props = {
@@ -87,6 +89,8 @@ type Props = {
 
 export function SideDrawer({ onClose, onView }: Props) {
   const panel = useRef<HTMLDivElement>(null);
+  const t = useT();
+  const s = useSharedT();
 
   /*
    * The page underneath stays put while this is open.
@@ -120,7 +124,7 @@ export function SideDrawer({ onClose, onView }: Props) {
       <button
         type="button"
         onClick={onClose}
-        aria-label="Close the menu"
+        aria-label={t("shell.closeMenu")}
         className="page-enter absolute inset-0 bg-primary-deep/70"
       />
 
@@ -128,50 +132,53 @@ export function SideDrawer({ onClose, onView }: Props) {
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label="Menu"
+        aria-label={t("shell.menu")}
         className="drawer-in relative flex h-full w-[82%] max-w-[320px] flex-col overflow-y-auto bg-ivory shadow-[0_0_40px_oklch(0.16_0.035_160/0.35)]"
       >
         <div className="flex items-start justify-between gap-3 border-b border-gold/20 px-5 py-5">
           <p className="font-display text-primary uppercase">
-            <span className="block text-lg leading-none tracking-[0.2em]">Al-Madina</span>
+            <span className="block text-lg leading-none tracking-[0.2em]">{t("brand.top")}</span>
             <span className="mt-1.5 block text-[9px] leading-none tracking-[0.42em] text-gold-deep">
-              Jewellers
+              {t("brand.bottom")}
             </span>
             <span className="mt-3 block text-[10px] leading-none tracking-widest text-warmgrey normal-case">
-              Since {SITE.founded}
+              {s("shop.since", { year: SITE.founded })}
             </span>
           </p>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close the menu"
+            aria-label={t("shell.closeMenu")}
             className="tap card-lift-sm -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-gold/25 bg-white text-ink active:bg-champagne/40"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
 
-        <nav aria-label="More" className="flex-1 px-3 py-3">
+        <nav aria-label={t("shell.more")} className="flex-1 px-3 py-3">
           <ul>
             {ENTRIES.map((entry) => (
               <li key={entry.label}>
                 <button
                   type="button"
                   onClick={() => (entry.kind === "view" ? onView(entry.id) : openShop(entry.path))}
-                  className="tap-flat flex w-full items-center gap-3.5 rounded-xl px-2.5 py-3.5 text-left active:bg-champagne/40"
+                  className="tap-flat flex w-full items-center gap-3.5 rounded-xl px-2.5 py-3.5 text-start active:bg-champagne/40"
                 >
                   <entry.icon className="h-[18px] w-[18px] shrink-0 text-gold-deep" aria-hidden />
                   <span className="flex-1">
-                    <span className="block text-sm font-medium text-ink">{entry.label}</span>
+                    <span className="block text-sm font-medium text-ink">{t(entry.label)}</span>
                     {entry.kind === "page" ? (
                       <span className="mt-0.5 block text-[10px] tracking-wide text-warmgrey">
-                        Opens the website
+                        {t("drawer.opensWebsite")}
                       </span>
                     ) : null}
                   </span>
                   {entry.kind === "view" ? (
-                    <ChevronRight className="h-4 w-4 shrink-0 text-warmgrey" aria-hidden />
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-warmgrey rtl:-scale-x-100"
+                      aria-hidden
+                    />
                   ) : null}
                 </button>
               </li>
@@ -187,14 +194,14 @@ export function SideDrawer({ onClose, onView }: Props) {
         */}
         <div className="border-t border-gold/20 px-5 py-5">
           <a
-            href={whatsappLink("Assalam o Alaikum, I have a question about your jewellery.")}
+            href={whatsappLink(t("wa.question"))}
             className="tap-flat card-lift-sm flex items-center justify-center gap-2.5 rounded-full bg-[#25D366] px-5 py-3 text-sm font-semibold text-white active:bg-[#1fb356]"
           >
             <WhatsAppIcon className="h-4 w-4" aria-hidden />
-            WhatsApp the shop
+            {t("drawer.whatsapp")}
           </a>
 
-          <p className="mt-4 text-[11px] leading-relaxed text-warmgrey">{SITE.address}</p>
+          <p className="mt-4 text-[11px] leading-relaxed text-warmgrey">{s("shop.address")}</p>
           <p className="nums mt-1.5 text-[11px] leading-relaxed text-warmgrey">
             {SITE.cellNumbers.join(" · ")}
           </p>

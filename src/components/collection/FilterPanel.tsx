@@ -10,11 +10,12 @@ import {
   type Filters,
   type Range,
 } from "@/lib/filters";
+import { useT, type SiteKey } from "@/lib/strings/site";
 
-const METAL_LABELS: Record<string, string> = {
-  gold: "Gold",
-  silver: "Silver",
-  diamond: "Diamond",
+const METAL_LABELS: Record<string, SiteKey> = {
+  gold: "filter.gold",
+  silver: "filter.silver",
+  diamond: "filter.diamond",
 };
 
 type Props = {
@@ -89,31 +90,32 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
   };
 
   const dirty = isDirty(filters, bounds);
+  const t = useT();
   const priceStep = Math.max(1000, Math.round((bounds.price[1] - bounds.price[0]) / 100));
 
   return (
     <div className="space-y-9">
       <div className="flex items-center justify-between">
-        <PanelHeading>Refine</PanelHeading>
+        <PanelHeading>{t("coll.refine")}</PanelHeading>
         {dirty && (
           <button
             type="button"
             onClick={onClear}
             className="text-[11px] font-medium uppercase tracking-widest text-warmgrey underline underline-offset-4 transition-colors hover:text-gold"
           >
-            Clear all
+            {t("filter.clear")}
           </button>
         )}
       </div>
 
       {/* Metal */}
       <div>
-        <FacetHeading>Metal</FacetHeading>
+        <FacetHeading>{t("filter.metal")}</FacetHeading>
         <div className="mt-3">
           {optionsFor(products, "metals").map((m) => (
             <CheckboxRow
               key={m}
-              label={METAL_LABELS[m] ?? m}
+              label={METAL_LABELS[m] ? t(METAL_LABELS[m]) : m}
               count={countFor(products, filters, "metals", m)}
               checked={filters.metals.includes(m)}
               onToggle={() => toggle("metals", m)}
@@ -126,12 +128,12 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
 
       {/* Karat / purity */}
       <div>
-        <FacetHeading>Purity</FacetHeading>
+        <FacetHeading>{t("filter.purity")}</FacetHeading>
         <div className="mt-3">
           {optionsFor(products, "karats").map((k) => (
             <CheckboxRow
               key={k}
-              label={k === "925" ? "925 Sterling" : k}
+              label={k === "925" ? t("filter.sterling") : k}
               count={countFor(products, filters, "karats", k)}
               checked={filters.karats.includes(k)}
               onToggle={() => toggle("karats", k)}
@@ -144,7 +146,7 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
 
       {/* Price */}
       <div>
-        <FacetHeading>Price</FacetHeading>
+        <FacetHeading>{t("filter.price")}</FacetHeading>
         <p className="nums mt-3 text-sm text-ink">
           {formatPKR(filters.price[0])} — {formatPKR(filters.price[1])}
         </p>
@@ -155,7 +157,7 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
           step={priceStep}
           value={filters.price}
           onValueChange={(v) => onChange({ ...filters, price: [v[0], v[1]] as Range })}
-          aria-label="Price range in rupees"
+          aria-label={t("filter.priceRange")}
         />
       </div>
 
@@ -163,7 +165,7 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
 
       {/* Weight */}
       <div>
-        <FacetHeading>Weight</FacetHeading>
+        <FacetHeading>{t("filter.weight")}</FacetHeading>
         <p className="nums mt-3 text-sm text-ink">
           {filters.weight[0].toFixed(0)} g — {filters.weight[1].toFixed(0)} g
         </p>
@@ -174,7 +176,7 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
           step={1}
           value={filters.weight}
           onValueChange={(v) => onChange({ ...filters, weight: [v[0], v[1]] as Range })}
-          aria-label="Gross weight range in grams"
+          aria-label={t("filter.weightRange")}
         />
       </div>
 
@@ -182,7 +184,7 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
 
       {/* Stones */}
       <div>
-        <FacetHeading>Stones</FacetHeading>
+        <FacetHeading>{t("filter.stones")}</FacetHeading>
         <div className="mt-3">
           {optionsFor(products, "stones").map((s) => (
             <CheckboxRow

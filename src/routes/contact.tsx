@@ -26,6 +26,8 @@ import {
 } from "@/lib/enquiries";
 import { SITE, STORES, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { label, pageCopy, problem } from "@/lib/strings/page-copy";
+import { useT } from "@/lib/strings/site";
 
 export const Route = createFileRoute("/contact")({
   head: () => {
@@ -75,6 +77,8 @@ const FAQS = [
 
 function ContactPage() {
   const store = STORES[0]!;
+  const t = useT();
+  const faqs = t.lang === "ur" ? pageCopy("ur").contactFaqs : FAQS;
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -88,21 +92,24 @@ function ContactPage() {
               <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
                 <li>
                   <Link to="/" className="transition-colors hover:text-gold">
-                    Home
+                    {t("crumb.home")}
                   </Link>
                 </li>
-                <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                <ChevronRight
+                  className="h-3 w-3 rtl:-scale-x-100"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 <li aria-current="page" className="text-gold">
-                  Contact
+                  {t("contact.crumb")}
                 </li>
               </ol>
             </nav>
             <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              Contact Us
+              {t("contact.title")}
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">
-              WhatsApp is the fastest way to reach us. Or send the form below and we will call you
-              back.
+              {t("contact.lead")}
             </p>
           </div>
         </section>
@@ -113,24 +120,24 @@ function ContactPage() {
             <Reveal>
               <div className="border-t border-gold/40 pt-6">
                 <h2 className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                  WhatsApp
+                  {t("contact.whatsapp")}
                 </h2>
                 <a
-                  href={whatsappLink("Assalam-o-Alaikum, I have a question about your jewellery.")}
+                  href={whatsappLink(t("contact.waQuestion"))}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="nums mt-3 block font-display text-2xl font-light text-primary transition-colors hover:text-gold"
                 >
-                  {SITE.whatsappDisplay}
+                  <bdi>{SITE.whatsappDisplay}</bdi>
                 </a>
-                <p className="mt-2 text-xs text-warmgrey">Usually answered the same day.</p>
+                <p className="mt-2 text-xs text-warmgrey">{t("contact.sameDay")}</p>
               </div>
             </Reveal>
 
             <Reveal delay={80}>
               <div className="border-t border-gold/40 pt-6">
                 <h2 className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                  Phone
+                  {t("contact.phone")}
                 </h2>
                 <ul className="mt-3 space-y-1">
                   {store.phones.map((phone) => (
@@ -139,13 +146,14 @@ function ContactPage() {
                         href={`tel:${phone.replace(/\s/g, "")}`}
                         className="nums font-display text-2xl font-light text-primary transition-colors hover:text-gold"
                       >
-                        {phone}
+                        <bdi>{phone}</bdi>
                       </a>
                     </li>
                   ))}
                 </ul>
                 <p className="mt-2 text-xs text-warmgrey">
-                  {store.hours} · {store.closed}
+                  {t.lang === "ur" ? t("shop.hours") : store.hours} ·{" "}
+                  {t.lang === "ur" ? t("footer.closed") : store.closed}
                 </p>
               </div>
             </Reveal>
@@ -153,16 +161,16 @@ function ContactPage() {
             <Reveal delay={160}>
               <div className="border-t border-gold/40 pt-6">
                 <h2 className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                  Visit
+                  {t("contact.visit")}
                 </h2>
                 <address className="mt-3 not-italic leading-relaxed text-ink">
-                  {store.address}
+                  {t.lang === "ur" ? t("shop.address") : store.address}
                 </address>
                 <Link
                   to="/stores"
                   className="mt-3 inline-block border-b border-gold pb-0.5 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold"
                 >
-                  Map &amp; directions
+                  {t("contact.map")}
                 </Link>
               </div>
             </Reveal>
@@ -175,15 +183,15 @@ function ContactPage() {
         <section id="faq" className="section-y scroll-mt-24">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
-              eyebrow="Questions"
-              title="Frequently Asked"
-              description="Ordering, pricing, delivery and buy-back."
+              eyebrow={t("contact.questions")}
+              title={t("contact.faq")}
+              description={t("contact.faqLead")}
             />
 
             <Accordion type="single" collapsible className="mt-12 border-t border-gold/30">
-              {FAQS.map((faq) => (
-                <AccordionItem key={faq.q} value={faq.q}>
-                  <AccordionTrigger className="text-left">{faq.q}</AccordionTrigger>
+              {faqs.map((faq, i) => (
+                <AccordionItem key={FAQS[i]?.q ?? faq.q} value={FAQS[i]?.q ?? faq.q}>
+                  <AccordionTrigger className="text-start">{faq.q}</AccordionTrigger>
                   <AccordionContent>{faq.a}</AccordionContent>
                 </AccordionItem>
               ))}
@@ -203,6 +211,7 @@ function ContactPage() {
 function ContactForm() {
   const [sent, setSent] = useState<ContactEnquiry | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const t = useT();
 
   const {
     register,
@@ -212,13 +221,15 @@ function ContactForm() {
     resolver: zodResolver(contactEnquirySchema),
   });
 
+  const err = (message: string | undefined) => (message ? problem(message, t.lang) : message);
+
   const onSubmit = async (values: ContactEnquiry) => {
     setFailure(null);
     try {
       await submitContactEnquiry(values);
       setSent(values);
     } catch (error) {
-      setFailure((error as Error).message);
+      setFailure(problem((error as Error).message, t.lang));
     }
   };
 
@@ -230,22 +241,28 @@ function ContactForm() {
             <Check className="h-6 w-6 text-primary" strokeWidth={2} />
           </span>
           <h2 className="mt-8 font-display text-3xl font-light tracking-wide text-primary sm:text-4xl">
-            Message received
+            {t("contact.received")}
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-warmgrey">
-            Thank you, {sent.name.trim().split(" ")[0]}. We will get back to you on{" "}
-            <span className="nums">{sent.phone.trim()}</span>, usually the same day.
+            {t.rich("contact.thanks", {
+              name: sent.name.trim().split(" ")[0],
+              phone: (
+                <span className="nums" dir="ltr">
+                  {sent.phone.trim()}
+                </span>
+              ),
+            })}
           </p>
           <ActionLink
             className="mt-8"
             variant="outline"
             href={whatsappLink(
-              `Assalam-o-Alaikum, I have just sent an enquiry through your website.\nName: ${sent.name.trim()}${sent.subject ? `\nAbout: ${sent.subject}` : ""}`,
+              `${t("contact.waSent")}\n${t("contact.waName", { name: sent.name.trim() })}${sent.subject ? `\n${t("contact.waAbout", { subject: label(sent.subject, t.lang) })}` : ""}`,
             )}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Continue on WhatsApp
+            {t("contact.continueWa")}
           </ActionLink>
         </div>
       </section>
@@ -256,14 +273,14 @@ function ContactForm() {
     <section className="section-y bg-champagne/25">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          eyebrow="Send a Message"
-          title="How can we help?"
-          description="Tell us what you are looking for and we will come back to you with weights, prices and photographs."
+          eyebrow={t("contact.sendEyebrow")}
+          title={t("contact.help")}
+          description={t("contact.helpLead")}
         />
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-12 space-y-6">
           <div className="grid gap-6 sm:grid-cols-2">
-            <Field label="Your name" error={errors.name?.message} required>
+            <Field label={t("contact.name")} error={err(errors.name?.message)} required>
               <input
                 {...register("name")}
                 type="text"
@@ -273,7 +290,7 @@ function ContactForm() {
               />
             </Field>
 
-            <Field label="Phone" error={errors.phone?.message} required>
+            <Field label={t("contact.phone")} error={err(errors.phone?.message)} required>
               <input
                 {...register("phone")}
                 type="tel"
@@ -285,7 +302,7 @@ function ContactForm() {
               />
             </Field>
 
-            <Field label="Email" error={errors.email?.message}>
+            <Field label={t("contact.email")} error={err(errors.email?.message)}>
               <input
                 {...register("email")}
                 type="email"
@@ -295,24 +312,24 @@ function ContactForm() {
               />
             </Field>
 
-            <Field label="Subject" error={errors.subject?.message}>
+            <Field label={t("contact.subject")} error={err(errors.subject?.message)}>
               <select {...register("subject")} className={inputClass} defaultValue="">
-                <option value="">General enquiry</option>
+                <option value="">{t("contact.general")}</option>
                 {CONTACT_SUBJECTS.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {label(s, t.lang)}
                   </option>
                 ))}
               </select>
             </Field>
           </div>
 
-          <Field label="Message" error={errors.message?.message} required>
+          <Field label={t("contact.message")} error={err(errors.message?.message)} required>
             <textarea
               {...register("message")}
               rows={5}
               aria-invalid={Boolean(errors.message)}
-              placeholder="The piece, the weight, the occasion — whatever helps us answer properly."
+              placeholder={t("contact.messagePlaceholder")}
               className={cn(inputClass, "resize-y")}
             />
           </Field>
@@ -325,21 +342,19 @@ function ContactForm() {
 
           <div className="flex flex-wrap items-center gap-6 pt-2">
             <ActionButton type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Sending…" : "Send Message"}
+              {isSubmitting ? t("contact.sending") : t("contact.send")}
             </ActionButton>
             <a
-              href={whatsappLink("Assalam-o-Alaikum, I have a question about your jewellery.")}
+              href={whatsappLink(t("contact.waQuestion"))}
               target="_blank"
               rel="noopener noreferrer"
               className="border-b border-gold pb-0.5 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold"
             >
-              Or message on WhatsApp
+              {t("contact.orWa")}
             </a>
           </div>
 
-          <p className="text-xs leading-relaxed text-warmgrey">
-            We use your details only to answer this enquiry. Nothing is shared with anyone else.
-          </p>
+          <p className="text-xs leading-relaxed text-warmgrey">{t("contact.privacy")}</p>
         </form>
       </div>
     </section>
@@ -364,7 +379,7 @@ function Field({
     <label className="block">
       <span className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
         {label}
-        {required && <span className="ml-1 text-gold-deep">*</span>}
+        {required && <span className="ms-1 text-gold-deep">*</span>}
       </span>
       {children}
       {error && (

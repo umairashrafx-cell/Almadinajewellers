@@ -10,6 +10,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 import { SITE, whatsappLink } from "@/lib/site";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 export const Route = createFileRoute("/policies")({
   head: () => {
@@ -104,7 +105,7 @@ function PoliciesPage() {
       <AnnouncementBar />
       <Header />
 
-      <main>
+      <EnglishMain>
         <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <nav aria-label="Breadcrumb">
@@ -191,7 +192,7 @@ function PoliciesPage() {
             </div>
           </div>
         </section>
-      </main>
+      </EnglishMain>
 
       <Footer />
       <FloatingWhatsApp />

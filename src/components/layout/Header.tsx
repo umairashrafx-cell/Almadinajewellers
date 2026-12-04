@@ -7,6 +7,7 @@ import {
   Gem,
   Hammer,
   Heart,
+  Languages,
   MapPin,
   Menu,
   Search,
@@ -28,18 +29,21 @@ import { categoryTree, fetchCategories } from "@/lib/catalogue";
 import { categories as fallbackCategories } from "@/data/products";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { LangSwitch } from "@/components/layout/LangSwitch";
+import { categoryLabel } from "@/lib/strings/page-copy";
+import { useT, type SiteKey } from "@/lib/strings/site";
 
 type NavIcon = ComponentType<{ className?: string; strokeWidth?: number }>;
 
-const NAV: { label: string; to: string; icon: NavIcon; mega?: boolean }[] = [
-  { label: "Collections", to: "/collections", icon: Gem, mega: true },
-  { label: "Bridal", to: "/bridal", icon: RingIcon },
-  { label: "New Arrivals", to: "/new-arrivals", icon: Star },
-  { label: "Gold Rate", to: "/gold-rate-in-mandi-bahauddin-today", icon: GoldBarsIcon },
-  { label: "Sell Gold", to: "/sell-your-gold", icon: Tag },
-  { label: "Custom Order", to: "/custom-order", icon: Hammer },
-  { label: "Our Story", to: "/our-story", icon: BookOpen },
-  { label: "Stores", to: "/stores", icon: MapPin },
+const NAV: { label: SiteKey; to: string; icon: NavIcon; mega?: boolean }[] = [
+  { label: "nav.collections", to: "/collections", icon: Gem, mega: true },
+  { label: "nav.bridal", to: "/bridal", icon: RingIcon },
+  { label: "nav.newArrivals", to: "/new-arrivals", icon: Star },
+  { label: "nav.goldRate", to: "/gold-rate-in-mandi-bahauddin-today", icon: GoldBarsIcon },
+  { label: "nav.sellGold", to: "/sell-your-gold", icon: Tag },
+  { label: "nav.customOrder", to: "/custom-order", icon: Hammer },
+  { label: "nav.ourStory", to: "/our-story", icon: BookOpen },
+  { label: "nav.stores", to: "/stores", icon: MapPin },
 ];
 
 /*
@@ -83,7 +87,7 @@ const ICON_BUTTON =
   "relative grid h-11 w-11 place-items-center rounded-full transition-colors duration-[250ms] hover:text-gold-mid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid [&>svg]:transition-transform [&>svg]:duration-[250ms] hover:[&>svg]:scale-[1.08] motion-reduce:hover:[&>svg]:scale-100";
 
 const BADGE =
-  "nums absolute right-0 top-0.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-gold-deep px-1 text-[10px] font-semibold leading-none text-white";
+  "nums absolute end-0 top-0.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-gold-deep px-1 text-[10px] font-semibold leading-none text-white";
 
 /**
  * Sticky header: ivory everywhere, glass over a hero.
@@ -103,6 +107,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const { skus } = useWishlist();
   const { count: cartCount } = useCart();
+  const t = useT();
 
   /*
    * The mega menu reads the live categories, falling back to the bundled list
@@ -163,7 +168,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
         */}
         <Link
           to="/"
-          aria-label={`${SITE.name} home`}
+          aria-label={t("nav.home", { shop: SITE.name })}
           className="shrink-0 rounded-md leading-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-mid"
         >
           <img
@@ -184,7 +189,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
         </Link>
 
         <nav
-          aria-label="Main"
+          aria-label={t("nav.main")}
           className="hidden min-w-0 flex-1 items-center justify-center gap-1 min-[1280px]:flex min-[1400px]:gap-1.5 min-[1840px]:gap-2.5"
         >
           {NAV.map((item) => {
@@ -197,7 +202,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                   )}
                   strokeWidth={1.7}
                 />
-                {item.label}
+                {t(item.label)}
                 {item.mega ? (
                   <ChevronDown
                     className="h-3.5 w-3.5 shrink-0 transition-transform duration-[250ms] group-hover/mega:rotate-180 group-focus-within/mega:rotate-180 motion-reduce:transition-none"
@@ -219,10 +224,10 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                   pointer crosses it from the pill to the panel without the
                   menu closing underneath it.
                 */}
-                <div className="invisible absolute left-0 top-full z-10 w-[560px] pt-5 opacity-0 transition-[opacity,visibility] duration-300 group-focus-within/mega:visible group-focus-within/mega:opacity-100 group-hover/mega:visible group-hover/mega:opacity-100">
+                <div className="invisible absolute start-0 top-full z-10 w-[560px] pt-5 opacity-0 transition-[opacity,visibility] duration-300 group-focus-within/mega:visible group-focus-within/mega:opacity-100 group-hover/mega:visible group-hover/mega:opacity-100">
                   <div className="rounded-2xl border border-border bg-ivory p-8 shadow-[0_18px_40px_rgb(80_55_20/0.12)]">
                     <p className="font-nav text-[11px] font-medium uppercase tracking-[0.3em] text-gold-deep">
-                      Collections
+                      {t("nav.collections")}
                     </p>
                     <div className="mt-5 grid grid-cols-2 gap-x-8 gap-y-4">
                       {tree.map((c) => (
@@ -232,7 +237,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                             params={{ slug: c.slug }}
                             className="font-display text-lg text-ink transition-colors hover:text-gold-deep"
                           >
-                            {c.name}
+                            {categoryLabel(c.name, t.lang)}
                           </Link>
                           {c.children.length > 0 ? (
                             <ul className="mt-1.5 space-y-1">
@@ -243,7 +248,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                                     params={{ slug: child.slug }}
                                     className="text-sm text-warmgrey transition-colors hover:text-gold-deep"
                                   >
-                                    {child.name}
+                                    {categoryLabel(child.name, t.lang)}
                                   </Link>
                                 </li>
                               ))}
@@ -269,7 +274,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
           On a phone the wishlist moves into the drawer — with its count —
           which is what makes room for WhatsApp beside search and the bag.
         */}
-        <div className="ml-auto flex shrink-0 items-center gap-0.5 min-[768px]:gap-1.5 min-[1280px]:ml-0 min-[1280px]:gap-2 min-[1400px]:gap-3">
+        <div className="ms-auto flex shrink-0 items-center gap-0.5 min-[768px]:gap-1.5 min-[1280px]:ms-0 min-[1280px]:gap-2 min-[1400px]:gap-3">
           <span
             className={cn(
               "mx-1 hidden h-8 w-px min-[1280px]:block",
@@ -278,10 +283,14 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
             aria-hidden="true"
           />
 
+          {/* From tablet width up; on a phone the row has no room for it and
+              it sits in the menu instead, first, where it is found. */}
+          <LangSwitch className={cn(iconTone, "hidden min-[768px]:inline-grid")} />
+
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            aria-label="Search"
+            aria-label={t("nav.search")}
             className={cn(ICON_BUTTON, iconTone)}
           >
             <Search className="h-[23px] w-[23px]" strokeWidth={1.4} />
@@ -289,7 +298,9 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
 
           <Link
             to="/wishlist"
-            aria-label={skus.length > 0 ? `Wishlist, ${skus.length} saved` : "Wishlist"}
+            aria-label={
+              skus.length > 0 ? t("nav.wishlistCount", { n: skus.length }) : t("nav.wishlist")
+            }
             className={cn(ICON_BUTTON, iconTone, "hidden min-[768px]:grid")}
           >
             <Heart className="h-[23px] w-[23px]" strokeWidth={1.4} />
@@ -298,7 +309,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
 
           <Link
             to="/cart"
-            aria-label={cartCount > 0 ? `Your order, ${cartCount} pieces` : "Your order"}
+            aria-label={cartCount > 0 ? t("nav.orderCount", { n: cartCount }) : t("nav.order")}
             className={cn(ICON_BUTTON, iconTone)}
           >
             <ShoppingBag className="h-[23px] w-[23px]" strokeWidth={1.4} />
@@ -309,7 +320,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
             href={`https://wa.me/${SITE.whatsapp}`}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Chat on WhatsApp"
+            aria-label={t("nav.whatsapp")}
             className={cn(ICON_BUTTON, iconTone)}
           >
             <WhatsAppIcon className="h-[25px] w-[25px]" />
@@ -324,8 +335,8 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
             href={SITE.playStore}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Get our app on Google Play"
-            title="Get our app on Google Play"
+            aria-label={t("nav.playStore")}
+            title={t("nav.playStore")}
             className={cn(ICON_BUTTON, iconTone, "hide-in-app hidden min-[768px]:grid")}
           >
             <GooglePlayIcon className="h-[22px] w-[22px]" />
@@ -334,7 +345,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-label={menuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
             aria-expanded={menuOpen}
             aria-controls="site-menu"
             className={cn(ICON_BUTTON, iconTone, "min-[1280px]:hidden")}
@@ -355,9 +366,24 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
           className="max-h-[calc(100dvh-var(--header-h))] overflow-y-auto border-t border-border bg-ivory min-[1280px]:hidden"
         >
           <nav
-            aria-label="Main"
+            aria-label={t("nav.main")}
             className="mx-auto grid max-w-3xl gap-2.5 px-4 py-5 min-[640px]:grid-cols-2 min-[640px]:px-6"
           >
+            <LangSwitch
+              onSwitched={() => setMenuOpen(false)}
+              className={cn(
+                PILL,
+                PILL_IVORY,
+                "h-14 justify-start gap-3 px-4 text-[13px] tracking-[1.4px] min-[768px]:hidden",
+              )}
+              icon={
+                <Languages
+                  className="h-5 w-5 shrink-0 text-gold-mid transition-colors group-hover/pill:text-ink"
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
+              }
+            />
             {NAV.map((item) => (
               <Link
                 key={item.label}
@@ -373,7 +399,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                   className="h-5 w-5 shrink-0 text-gold-mid transition-colors group-hover/pill:text-ink group-data-[status=active]/pill:text-ink"
                   strokeWidth={1.7}
                 />
-                {item.label}
+                {t(item.label)}
               </Link>
             ))}
             <Link
@@ -390,9 +416,9 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                 strokeWidth={1.7}
                 aria-hidden="true"
               />
-              Wishlist
+              {t("nav.wishlist")}
               {skus.length > 0 && (
-                <span className="nums ml-auto grid h-[19px] min-w-[19px] place-items-center rounded-full bg-gold-deep px-1 text-[10px] font-semibold leading-none tracking-normal text-white">
+                <span className="nums ms-auto grid h-[19px] min-w-[19px] place-items-center rounded-full bg-gold-deep px-1 text-[10px] font-semibold leading-none tracking-normal text-white">
                   {skus.length}
                 </span>
               )}
@@ -410,7 +436,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
               )}
             >
               <GooglePlayIcon className="h-5 w-5 shrink-0 text-gold-mid transition-colors group-hover/pill:text-ink" />
-              Get the App
+              {t("nav.getApp")}
             </a>
           </nav>
         </div>

@@ -11,6 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fetchCategories } from "@/lib/catalogue";
 import { SITE } from "@/lib/site";
 import { CARD_SIZES, CARD_WIDTHS, responsiveImage } from "@/lib/images";
+import { categoryLabel } from "@/lib/strings/page-copy";
+import { useT } from "@/lib/strings/site";
 
 const title = "Collections — Al-Madina Jewellers";
 const description =
@@ -43,6 +45,7 @@ function CollectionsIndex() {
   // Seeded from the loader, so the first render is the real grid rather than
   // six skeletons. The query still refreshes it in the background.
   const loaded = Route.useLoaderData();
+  const t = useT();
 
   const { data, isPending } = useQuery({
     queryKey: ["categories"],
@@ -59,14 +62,16 @@ function CollectionsIndex() {
         <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <h1 className="font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              Collections
+              {t("coll.title")}
             </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">{description}</p>
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">
+              {t.lang === "ur" ? t("coll.lead") : description}
+            </p>
           </div>
         </section>
 
         <section className="band-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <SectionHeading eyebrow="The House" title="Browse the catalogue" />
+          <SectionHeading eyebrow={t("home.house")} title={t("coll.browseCatalogue")} />
 
           <div className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6">
             {isPending
@@ -79,11 +84,11 @@ function CollectionsIndex() {
                       to="/collections/$slug"
                       params={{ slug: cat.slug }}
                       className="group relative block aspect-[3/4] overflow-hidden bg-muted"
-                      aria-label={`Browse ${cat.name}`}
+                      aria-label={t("home.browse", { name: categoryLabel(cat.name, t.lang) })}
                     >
                       <img
                         {...responsiveImage(cat.image, CARD_WIDTHS, CARD_SIZES)}
-                        alt={cat.name}
+                        alt={categoryLabel(cat.name, t.lang)}
                         loading="lazy"
                         decoding="async"
                         className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
@@ -97,7 +102,7 @@ function CollectionsIndex() {
                       />
                       <span className="absolute inset-x-0 bottom-0 p-5 text-center">
                         <span className="block font-display text-xl tracking-wide text-ivory sm:text-2xl">
-                          {cat.name}
+                          {categoryLabel(cat.name, t.lang)}
                         </span>
                         <span className="mx-auto mt-3 block h-px w-8 bg-gold transition-all duration-500 group-hover:w-16" />
                       </span>

@@ -7,15 +7,18 @@ import { GooglePlayIcon } from "@/components/ui/GooglePlayIcon";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { SITE, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { categoryLabel } from "@/lib/strings/page-copy";
+import { useT, type SiteKey } from "@/lib/strings/site";
 
 /**
  * Footer navigation. Every entry resolves to a real page that answers it —
  * hallmarking, buy-back and delivery each have their own page rather than a
  * section of another one.
  */
-const COLUMNS = [
+const COLUMNS: { title: string; key: SiteKey; links: { label: string; to: string }[] }[] = [
   {
     title: "Collections",
+    key: "footer.collections",
     links: [
       { label: "Bridal Sets", to: "/collections/bridal-sets" },
       { label: "Gold Bangles", to: "/collections/gold-bangles" },
@@ -27,6 +30,7 @@ const COLUMNS = [
   },
   {
     title: "Information",
+    key: "footer.information",
     links: [
       /*
        * First in this column, because it is the one link here a returning
@@ -49,6 +53,22 @@ const COLUMNS = [
     ],
   },
 ];
+
+/** The Information column's links, in Urdu. Collections use categoryLabel. */
+const INFO_KEYS: Record<string, SiteKey> = {
+  "My Account": "footer.myAccount",
+  "Our Story": "footer.ourStory",
+  "Our Founder": "footer.founder",
+  "Gold Rate": "footer.goldRate",
+  "Sell Your Gold": "footer.sell",
+  "Custom Order": "footer.customOrder",
+  "Hallmarking & Purity": "footer.hallmarking",
+  "Buy-Back & Exchange": "footer.buyBack",
+  "Delivery & Payment": "footer.delivery",
+  FAQ: "footer.faq",
+  Contact: "footer.contact",
+  "Privacy Policy": "footer.privacy",
+};
 
 /**
  * A footer link, sized for whatever is pointing at it.
@@ -79,6 +99,11 @@ function columnId(title: string) {
 }
 
 export function Footer() {
+  const t = useT();
+  const linkLabel = (label: string) => {
+    const key = INFO_KEYS[label];
+    return key ? t(key) : categoryLabel(label, t.lang);
+  };
   return (
     <footer className="relative isolate overflow-hidden bg-primary-deep text-champagne">
       {/*
@@ -156,7 +181,7 @@ export function Footer() {
                 id={columnId(col.title)}
                 className="text-[11px] font-medium uppercase tracking-[0.3em] text-gold"
               >
-                {col.title}
+                {t(col.key)}
               </p>
               {/*
                 On a touch device each row is a real 44px tall, and the gap
@@ -179,11 +204,11 @@ export function Footer() {
                     {/* Anchor links need a plain <a>; Link would not scroll to the hash. */}
                     {l.to.includes("#") ? (
                       <a href={l.to} className={FOOTER_LINK}>
-                        {l.label}
+                        {linkLabel(l.label)}
                       </a>
                     ) : (
                       <Link to={l.to} className={FOOTER_LINK}>
-                        {l.label}
+                        {linkLabel(l.label)}
                       </Link>
                     )}
                   </li>
@@ -197,15 +222,15 @@ export function Footer() {
               id="footer-visit"
               className="text-[11px] font-medium uppercase tracking-[0.3em] text-gold"
             >
-              Visit Us
+              {t("footer.visit")}
             </p>
             <address
               aria-labelledby="footer-visit"
               className="mt-6 space-y-2 text-sm not-italic text-champagne/75"
             >
-              <p>{SITE.address}</p>
-              <p className="nums">Sat – Thu, 11:00am – 8:00pm</p>
-              <p>Closed on Friday</p>
+              <p>{t("shop.address")}</p>
+              <p className="nums">{t("footer.hours")}</p>
+              <p>{t("footer.closed")}</p>
               {SITE.phones.map((phone) => (
                 <p key={phone}>
                   <a
@@ -213,7 +238,7 @@ export function Footer() {
                     href={`tel:${phone.replace(/\s/g, "")}`}
                     className={cn(FOOTER_LINK, "nums")}
                   >
-                    {phone}
+                    <bdi>{phone}</bdi>
                   </a>
                 </p>
               ))}
@@ -225,7 +250,7 @@ export function Footer() {
               id="footer-connect"
               className="text-[11px] font-medium uppercase tracking-[0.3em] text-gold"
             >
-              Connect
+              {t("footer.connect")}
             </p>
             <ul
               aria-labelledby="footer-connect"
@@ -234,7 +259,7 @@ export function Footer() {
               <li>
                 <a
                   href={whatsappLink(
-                    `Assalam-o-Alaikum, I would like to know more about ${SITE.name}.`,
+                    t("wa.knowMore", { shop: t.lang === "ur" ? t("shop.name") : SITE.name }),
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -243,7 +268,7 @@ export function Footer() {
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gold/15 text-gold transition-colors group-hover:bg-gold group-hover:text-primary">
                     <WhatsAppIcon className="h-4 w-4" />
                   </span>
-                  <span className="nums">{SITE.whatsappDisplay}</span>
+                  <bdi className="nums">{SITE.whatsappDisplay}</bdi>
                 </a>
               </li>
               <li>
@@ -293,7 +318,7 @@ export function Footer() {
               <GooglePlayIcon className="h-6 w-6 shrink-0 text-gold transition-colors group-hover:text-primary" />
               <span className="leading-tight">
                 <span className="block text-[10px] uppercase tracking-[0.2em] text-champagne/70 transition-colors group-hover:text-primary/80">
-                  Get it on
+                  {t("footer.getItOn")}
                 </span>
                 <span className="block text-sm font-semibold text-champagne transition-colors group-hover:text-primary">
                   Google Play
@@ -301,10 +326,7 @@ export function Footer() {
               </span>
             </a>
 
-            <p className="mt-6 text-xs leading-relaxed text-champagne/60">
-              Every piece is hallmarked and weighed in front of you. Payment is arranged in store,
-              or in full before a piece is posted.
-            </p>
+            <p className="mt-6 text-xs leading-relaxed text-champagne/60">{t("footer.promise")}</p>
           </div>
         </div>
 
@@ -359,12 +381,12 @@ export function Footer() {
           </div>
 
           <p className="font-display text-base tracking-wide text-gold sm:order-2">
-            {SITE.tagline}
+            {t("shop.tagline")}
           </p>
 
           {/* Build credit, kept quiet and last in the reading order. */}
           <p className="flex items-center gap-2 sm:order-3">
-            Project built by
+            {t("footer.builtBy")}
             {/*
               Automa8's own wordmark, from its v1.0 brand kit: the version drawn
               for dark grounds. 24px tall draws it 124px wide, just over the

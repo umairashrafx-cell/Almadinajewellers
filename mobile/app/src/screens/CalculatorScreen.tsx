@@ -10,6 +10,7 @@ import { Kept } from "../components/Kept";
 import { useApprox } from "../components/Money";
 import type { Cached } from "../lib/cache";
 import { shareImage } from "../lib/share";
+import { useT } from "../lib/strings";
 
 /**
  * The board above, as a picture, through the phone's own share sheet.
@@ -32,6 +33,7 @@ import { shareImage } from "../lib/share";
 function ShareChart({ snapshot }: { snapshot: RateSnapshot }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const t = useT();
 
   async function run() {
     setBusy(true);
@@ -40,11 +42,11 @@ function ShareChart({ snapshot }: { snapshot: RateSnapshot }) {
       await shareImage({
         blob: await renderRateCard(snapshot),
         filename: `al-madina-gold-rate-${snapshot.date}.jpg`,
-        title: "Today's Gold Rate",
+        title: t("calc.shareTitle"),
         text: `${SITE.name} · ${SITE.origin}/gold-rate-in-mandi-bahauddin-today`,
       });
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : "The picture could not be made.");
+      setFailure(e instanceof Error ? e.message : t("calc.pictureFailed"));
     } finally {
       setBusy(false);
     }
@@ -56,14 +58,14 @@ function ShareChart({ snapshot }: { snapshot: RateSnapshot }) {
         type="button"
         onClick={() => void run()}
         disabled={busy}
-        className="-mr-1 inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] font-semibold tracking-wider text-gold-deep uppercase transition-colors active:bg-champagne/50 disabled:opacity-60"
+        className="-me-1 inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] font-semibold tracking-wider text-gold-deep uppercase transition-colors active:bg-champagne/50 disabled:opacity-60"
       >
         {busy ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
         ) : (
           <ImageDown className="h-3.5 w-3.5" aria-hidden />
         )}
-        {busy ? "Making…" : "Share"}
+        {busy ? t("calc.making") : t("calc.share")}
       </button>
       {failure ? (
         <span role="status" className="text-[11px] text-destructive">
@@ -94,19 +96,17 @@ export function CalculatorScreen({
   showZakat: () => void;
 }) {
   const approx = useApprox();
+  const t = useT();
 
   if (!rates.data) {
     return (
       <div className="grid min-h-[60vh] place-items-center px-6 text-center">
-        <p className="max-w-xs text-sm leading-relaxed text-warmgrey">
-          The calculator works from the day&rsquo;s rates. Open the rate screen once with a
-          connection and it will work without one from then on.
-        </p>
+        <p className="max-w-xs text-sm leading-relaxed text-warmgrey">{t("calc.needsRates")}</p>
       </div>
     );
   }
 
-  const ageNote = rateAgeNote(rates.data);
+  const ageNote = rateAgeNote(rates.data, undefined, t.lang);
 
   return (
     <div className="px-4 pt-6 pb-10">
@@ -118,7 +118,7 @@ export function CalculatorScreen({
       />
 
       <h1 className="font-display text-2xl font-light tracking-wide text-primary">
-        What is my gold worth?
+        {t("calc.title")}
       </h1>
       <div className="hairline mt-5 max-w-24" />
 
@@ -146,7 +146,9 @@ export function CalculatorScreen({
           over it reads as a thing to press before the numbers are read.
         */}
         <div className="flex w-full items-center justify-between gap-1.5">
-          <p className="text-[11px] text-warmgrey">Per tola · {formatRateStamp(rates.data)}</p>
+          <p className="text-[11px] text-warmgrey">
+            {t("calc.perTolaStamp", { stamp: formatRateStamp(rates.data, t.lang) })}
+          </p>
           <ShareChart snapshot={rates.data} />
         </div>
       </dl>
@@ -189,16 +191,14 @@ export function CalculatorScreen({
       <button
         type="button"
         onClick={showZakat}
-        className="card-lift-sm mt-6 flex w-full items-center gap-3.5 rounded-xl border border-gold/20 bg-white px-4 py-4 text-left transition-colors active:bg-champagne/40"
+        className="card-lift-sm mt-6 flex w-full items-center gap-3.5 rounded-xl border border-gold/20 bg-white px-4 py-4 text-start transition-colors active:bg-champagne/40"
       >
         <HandCoins className="h-5 w-5 shrink-0 text-gold-deep" aria-hidden />
         <span className="flex-1">
-          <span className="block text-sm font-semibold text-ink">Work out your zakat</span>
-          <span className="mt-0.5 block text-xs text-warmgrey">
-            Gold, silver and savings, against today&rsquo;s nisab
-          </span>
+          <span className="block text-sm font-semibold text-ink">{t("calc.zakat")}</span>
+          <span className="mt-0.5 block text-xs text-warmgrey">{t("calc.zakatDetail")}</span>
         </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-warmgrey" aria-hidden />
+        <ChevronRight className="h-4 w-4 shrink-0 text-warmgrey rtl:-scale-x-100" aria-hidden />
       </button>
     </div>
   );

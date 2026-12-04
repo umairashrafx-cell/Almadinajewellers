@@ -116,6 +116,20 @@ body,
   }
 }
 
+/* In Urdu the drawer lives on the right edge, so it arrives from there. */
+[dir="rtl"] .drawer-in {
+  animation-name: drawer-in-rtl;
+}
+
+@keyframes drawer-in-rtl {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .drawer-in {
     animation: none;

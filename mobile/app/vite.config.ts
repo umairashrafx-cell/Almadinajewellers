@@ -69,6 +69,12 @@ export default defineConfig(({ command, mode }) => {
      */
     define: { __APP_SHELL__: "true" },
 
+    // The dev server serves only mobile/ by default, and a url() in a shared
+    // stylesheet (the Urdu face in src/lib/urdu-font.css) points into the
+    // repository's src/assets. Imported modules are let through regardless;
+    // a font is not, and came back 403. Development only: a build copies it.
+    server: { fs: { allow: [repo] } },
+
     resolve: {
       alias: { "@": resolve(repo, "src") },
       // One React, however the shared components reach it.

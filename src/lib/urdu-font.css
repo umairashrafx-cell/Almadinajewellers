@@ -1,0 +1,31 @@
+/*
+ * The Urdu face, self-hosted, and only ever fetched in Urdu.
+ *
+ * Noto Naskh Arabic, the Arabic-script subset Fontsource cuts from Google's
+ * build (94 KB, one variable file covering 400 to 700). Naskh rather than
+ * Nastaliq on purpose: Nastaliq's tall stacked joins need roughly twice the
+ * line height Naskh does, and this interface is full of one-line buttons, tab
+ * labels and table cells that would clip it. Licence: OFL, beside the file.
+ *
+ * This stylesheet is imported dynamically by loadUrduFont() in i18n.ts, so an
+ * English reader's browser never sees the @font-face at all. The family name
+ * already sits in every font stack in styles.css, after the Latin face: until
+ * this file arrives it names nothing and is skipped, and once it has arrived
+ * the unicode-range keeps it to Arabic-script characters — Latin letters and
+ * Western digits stay in Inter and Cormorant, which is what keeps Rs figures
+ * and tola weights looking like the rest of the shop.
+ *
+ * size-adjust, because Naskh drawn at the Latin face's size reads a size
+ * smaller: its letters sit low and narrow next to Inter's x-height. 112% brings
+ * the two to the same visual weight without touching a single font-size class.
+ */
+@font-face {
+  font-family: "AMJ Urdu";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("../assets/fonts/noto-naskh-arabic.woff2") format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC;
+  size-adjust: 112%;
+}

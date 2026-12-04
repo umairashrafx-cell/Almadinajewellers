@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { PHONE } from "@/lib/phone";
 import { throttleMessage } from "@/lib/throttle";
+import { dateLocale, type Lang } from "./i18n";
 
 /**
  * Appointments, end to end.
@@ -105,10 +106,14 @@ function lastBookableDay(): Date {
 }
 
 /** "Saturday 15 November", the way the shop would say it back on the phone. */
-export function appointmentDay(value: string): string {
+export function appointmentDay(value: string, lang: Lang = "en"): string {
   const date = localDate(value);
   if (!date) return value;
-  return date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  return date.toLocaleDateString(dateLocale(lang), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
 }
 
 /* ---------------------------------------------------------------- what is asked */

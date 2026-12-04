@@ -6,6 +6,7 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useT } from "@/lib/strings/site";
 
 /** Accessible price points: 2 / 3 / 4 column responsive grid. */
 export function EverydayGold({ initial }: { initial?: HomeRails | undefined }) {
@@ -18,6 +19,7 @@ export function EverydayGold({ initial }: { initial?: HomeRails | undefined }) {
   });
 
   const products = data?.everyday ?? [];
+  const t = useT();
   // The eyebrow quotes the real entry price rather than a fixed claim.
   const from = products.length > 0 ? products[0]! : undefined;
 
@@ -28,9 +30,13 @@ export function EverydayGold({ initial }: { initial?: HomeRails | undefined }) {
     <section className="section-y bg-ivory">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          eyebrow={from ? `From ${formatPKR(from.salePricePkr ?? from.pricePkr)}` : "Everyday"}
-          title="Everyday Gold"
-          description="Light, wearable pieces for daily use and gifting — same hallmark, same buy-back."
+          eyebrow={
+            from
+              ? t("home.from", { price: formatPKR(from.salePricePkr ?? from.pricePkr) })
+              : t("home.everyday")
+          }
+          title={t("home.everydayGold")}
+          description={t("home.everydayLead")}
         />
 
         <div className="mt-14 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">

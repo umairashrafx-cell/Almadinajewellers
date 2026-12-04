@@ -39,6 +39,7 @@ import {
 } from "@/lib/custom-orders";
 import { SITE, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 /**
  * Have something made.
@@ -99,7 +100,7 @@ function CustomOrderPage() {
       <Header />
       <BreadcrumbSchema trail={[{ name: "Custom Order", path: "/custom-order" }]} />
 
-      <main>
+      <EnglishMain>
         <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <nav aria-label="Breadcrumb">
@@ -154,7 +155,7 @@ function CustomOrderPage() {
             <CustomOrderForm />
           </div>
         </section>
-      </main>
+      </EnglishMain>
 
       <Footer />
       <FloatingWhatsApp />

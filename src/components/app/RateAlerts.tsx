@@ -9,6 +9,7 @@ import {
   type AlertState,
   type PushStatus,
 } from "@/lib/push";
+import { useSharedT } from "@/lib/strings/shared";
 
 /**
  * Asks, inside the app, whether to send the day's rate.
@@ -34,6 +35,7 @@ export function RateAlerts() {
   /** Told of every change, not only the morning's. Chosen in the app's Settings. */
   const [every, setEvery] = useState(false);
   const [busy, setBusy] = useState(false);
+  const t = useSharedT();
 
   const show = ({ state: next, prefs }: PushStatus) => {
     setState(next !== "ready" ? next : prefs.rate === "off" ? "off" : "on");
@@ -74,47 +76,31 @@ export function RateAlerts() {
         <div className="min-w-0">
           <h2 className="font-display text-xl font-light tracking-wide text-primary">
             {state !== "on"
-              ? "Know the rate before you ask"
+              ? t("alerts.askTitle")
               : every
-                ? "You will be told when the rate changes"
-                : "You will be told each morning"}
+                ? t("alerts.everyTitle")
+                : t("alerts.dailyTitle")}
           </h2>
 
           <p className="mt-3 text-sm leading-relaxed text-warmgrey">
-            {state === "on" && every ? (
-              <>
-                We send a notification the morning the board is set, and again whenever the shop
-                changes a gold rate during the day. Nothing else — no offers. You can go back to
-                once a day in the app's Settings.
-              </>
-            ) : state === "on" ? (
-              <>
-                We send one notification the morning the board is set, with the day's 24K and 22K
-                rates on it. Nothing else — no offers, and never more than once a day.
-              </>
-            ) : state === "blocked" ? (
-              <>
-                Notifications are turned off for this app on your phone. Open Settings → Apps →
-                Al-Madina Jewellers → Notifications to allow them, and then come back here.
-              </>
-            ) : (
-              <>
-                We will send you one notification the morning the shop sets the board, with the
-                day's 24K and 22K rates on it. Nothing else — no offers, and never more than once a
-                day. You can turn it off here whenever you like.
-              </>
-            )}
+            {state === "on" && every
+              ? t("alerts.everyBody")
+              : state === "on"
+                ? t("alerts.dailyBody")
+                : state === "blocked"
+                  ? t("alerts.blockedBody")
+                  : t("alerts.offerBody")}
           </p>
 
           {state !== "blocked" && (
             <div className="mt-6">
               {state === "on" ? (
                 <ActionButton variant="outline" disabled={busy} onClick={act(disableRateAlerts)}>
-                  {busy ? "Just a moment" : "Turn off rate alerts"}
+                  {busy ? t("alerts.moment") : t("alerts.turnOff")}
                 </ActionButton>
               ) : (
                 <ActionButton disabled={busy} onClick={act(enableRateAlerts)}>
-                  {busy ? "Just a moment" : "Tell me the day's rate"}
+                  {busy ? t("alerts.moment") : t("alerts.turnOn")}
                 </ActionButton>
               )}
             </div>

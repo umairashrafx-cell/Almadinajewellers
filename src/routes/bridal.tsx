@@ -29,6 +29,7 @@ import {
 } from "@/lib/enquiries";
 import { SITE, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 export const Route = createFileRoute("/bridal")({
   /*
@@ -77,7 +78,7 @@ function BridalPage() {
       <AnnouncementBar />
       <Header overHero />
 
-      <main>
+      <EnglishMain>
         {/* Cinematic hero */}
         <section className="relative -mt-[var(--header-h)] flex min-h-[85vh] items-end overflow-hidden">
           <img
@@ -202,7 +203,7 @@ function BridalPage() {
         </section>
 
         <Consultation />
-      </main>
+      </EnglishMain>
 
       <Footer />
       <FloatingWhatsApp />

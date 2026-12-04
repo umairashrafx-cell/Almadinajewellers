@@ -8,6 +8,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { responsiveImage } from "@/lib/images";
+import { useT } from "@/lib/strings/site";
 
 /** Horizontal-scroll carousel of flagship bridal sets, heaviest first. */
 export function SignatureBridal({ initial }: { initial?: HomeRails | undefined }) {
@@ -20,6 +21,7 @@ export function SignatureBridal({ initial }: { initial?: HomeRails | undefined }
   });
 
   const sets = data?.bridal ?? [];
+  const t = useT();
 
   /*
    * A heading promising our heaviest sets, over an empty strip, reads as a
@@ -32,9 +34,9 @@ export function SignatureBridal({ initial }: { initial?: HomeRails | undefined }
     <section className="section-y bg-primary">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          eyebrow="Flagship"
-          title="Signature Bridal"
-          description="Our heaviest, most intricate sets. Each one is made to order and ready within ten days."
+          eyebrow={t("home.flagship")}
+          title={t("home.signature")}
+          description={t("home.signatureLead")}
           tone="light"
           align="left"
         />
@@ -74,7 +76,7 @@ export function SignatureBridal({ initial }: { initial?: HomeRails | undefined }
                       decoding="async"
                       className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                     />
-                    <span className="absolute left-0 top-0 bg-primary-deep/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-champagne">
+                    <span className="absolute start-0 top-0 bg-primary-deep/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-champagne">
                       {set.karat}
                     </span>
                   </div>
@@ -89,7 +91,9 @@ export function SignatureBridal({ initial }: { initial?: HomeRails | undefined }
                       {set.name}
                     </h3>
                     <p className="nums mt-2 text-xs text-champagne/70">
-                      {formatGrams(listedWeightG(set))} · {set.stones}
+                      <bdi>
+                        {formatGrams(listedWeightG(set))} · {set.stones}
+                      </bdi>
                     </p>
                     <div className="mt-4 flex-1" />
                     <div className="hairline opacity-40" />

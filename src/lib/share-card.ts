@@ -24,6 +24,7 @@ import {
 import { pdfFromJpeg } from "@/lib/pdf";
 import { dayName, pktDay, pktTime } from "@/lib/pkt";
 import { RATE_BOARD, formatRateDate, formatRateStamp, type RateSnapshot } from "@/lib/rates";
+import { getLang, loadUrduFont } from "@/lib/i18n";
 import { listedWeightG } from "@/lib/pricing";
 import { STATEMENT_ENTRIES } from "@/lib/share";
 import { SITE, formatGrams, formatPKR } from "@/lib/site";
@@ -52,8 +53,13 @@ const COLOUR = {
   ivory: "#FAF7F2",
 } as const;
 
-const DISPLAY = '"Cormorant Garamond", Georgia, serif';
-const SANS = '"Inter", ui-sans-serif, system-ui, sans-serif';
+/*
+ * "AMJ Urdu" sits behind the Latin faces, so it is reached only for a glyph
+ * they do not have: an Urdu-script name the shop typed into the ledger, say.
+ * Without it such a name falls to whatever the phone picks, or to boxes.
+ */
+const DISPLAY = '"Cormorant Garamond", "AMJ Urdu", Georgia, serif';
+const SANS = '"Inter", "AMJ Urdu", ui-sans-serif, system-ui, sans-serif';
 
 /** Instagram's feed portrait, which is also the shape that survives a forward. */
 export const CARD_W = 1080;
@@ -84,6 +90,9 @@ async function ensureFonts(): Promise<void> {
     document.fonts.load('400 46px "Cormorant Garamond"'),
     document.fonts.load('400 22px "Inter"'),
     document.fonts.load('600 46px "Inter"'),
+    // The Urdu face is fetched only for a reader who has chosen Urdu; canvas
+    // will not wait for it on its own the way a paragraph would.
+    getLang() === "ur" ? loadUrduFont() : undefined,
   ]);
 
   await document.fonts.ready;

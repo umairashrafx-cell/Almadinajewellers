@@ -18,6 +18,10 @@ import {
   zakatFor,
   type ZakatResult,
 } from "../lib/zakat";
+import type { Translate } from "@/lib/i18n";
+import { useSharedT } from "@/lib/strings/shared";
+
+import { useT, type AppKey } from "../lib/strings";
 
 /**
  * Zakat on what somebody owns, at the shop's rates.
@@ -35,13 +39,14 @@ import {
 
 type GoldRow = { id: number; amount: string; unit: WeightUnit; purity: string };
 
-const UNITS: { value: WeightUnit; label: string }[] = [
-  { value: "tola", label: "Tola" },
-  { value: "g", label: "Grams" },
+const UNITS: { value: WeightUnit; label: AppKey }[] = [
+  { value: "tola", label: "zakat.tola" },
+  { value: "g", label: "zakat.grams" },
 ];
 
 export function ZakatScreen({ rates }: { rates: Cached<RateSnapshot> }) {
   const id = useId();
+  const t = useT();
   const [gold, setGold] = useState<GoldRow[]>([{ id: 0, amount: "", unit: "tola", purity: "22K" }]);
   const [silver, setSilver] = useState<{ amount: string; unit: WeightUnit }>({
     amount: "",
@@ -66,10 +71,7 @@ export function ZakatScreen({ rates }: { rates: Cached<RateSnapshot> }) {
   if (!rates.data || !result) {
     return (
       <div className="grid min-h-[60vh] place-items-center px-6 text-center">
-        <p className="max-w-xs text-sm leading-relaxed text-warmgrey">
-          Zakat on gold is worked from the day&rsquo;s rates. Open the rate screen once with a
-          connection and this will work without one from then on.
-        </p>
+        <p className="max-w-xs text-sm leading-relaxed text-warmgrey">{t("zakat.needsRates")}</p>
       </div>
     );
   }
@@ -81,7 +83,7 @@ export function ZakatScreen({ rates }: { rates: Cached<RateSnapshot> }) {
   const updateGold = (rowId: number, patch: Partial<GoldRow>) =>
     setGold((rows) => rows.map((row) => (row.id === rowId ? { ...row, ...patch } : row)));
 
-  const metalText = describeMetal(gold, silver);
+  const metalText = describeMetal(gold, silver, t);
 
   return (
     <div className="px-4 pt-6 pb-10">
@@ -93,26 +95,26 @@ export function ZakatScreen({ rates }: { rates: Cached<RateSnapshot> }) {
       />
 
       <h1 className="font-display text-2xl font-light tracking-wide text-primary">
-        Zakat calculator
+        {t("zakat.title")}
       </h1>
       <div className="hairline mt-5 max-w-24" />
 
       <Ayah />
 
-      <Card title="Gold">
+      <Card title={t("zakat.gold")}>
         <ul className="space-y-4">
           {gold.map((row, index) => (
             <li key={row.id} className={cn(index > 0 && "border-t border-gold/15 pt-4")}>
               <div className="flex items-end gap-2">
                 <WeightInput
                   id={`${id}-gold-${row.id}`}
-                  label={gold.length > 1 ? `Gold ${index + 1}` : "Weight"}
+                  label={gold.length > 1 ? t("zakat.goldN", { n: index + 1 }) : t("zakat.weight")}
                   value={row.amount}
                   unit={row.unit}
                   onChange={(amount) => updateGold(row.id, { amount })}
                 />
                 <label className="w-28 shrink-0">
-                  <span className={label}>Purity</span>
+                  <span className={label}>{t("zakat.purity")}</span>
                   <select
                     value={row.purity}
                     onChange={(e) => updateGold(row.id, { purity: e.target.value })}
@@ -129,7 +131,7 @@ export function ZakatScreen({ rates }: { rates: Cached<RateSnapshot> }) {
                   <button
                     type="button"
                     onClick={() => setGold((rows) => rows.filter((r) => r.id !== row.id))}
-                    aria-label={`Remove gold ${index + 1}`}
+                    aria-label={t("zakat.removeGold", { n: index + 1 })}
                     className="grid h-12 w-10 shrink-0 place-items-center rounded-xl text-warmgrey active:bg-champagne/40"
                   >
                     <X className="h-4 w-4" aria-hidden />
@@ -161,20 +163,18 @@ export function ZakatScreen({ rates }: { rates: Cached<RateSnapshot> }) {
           className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-gold-deep"
         >
           <Plus className="h-4 w-4" aria-hidden />
-          Add gold of another purity
+          {t("zakat.addGold")}
         </button>
 
         {result.unpriced > 0 ? (
-          <p className="mt-2 text-[13px] text-destructive">
-            One of these purities has no rate today, so it is not counted.
-          </p>
+          <p className="mt-2 text-[13px] text-destructive">{t("zakat.unpriced")}</p>
         ) : null}
       </Card>
 
-      <Card title="Silver">
+      <Card title={t("zakat.silver")}>
         <WeightInput
           id={`${id}-silver`}
-          label="Weight"
+          label={t("zakat.weight")}
           value={silver.amount}
           unit={silver.unit}
           onChange={(amount) => setSilver((s) => ({ ...s, amount }))}
@@ -186,41 +186,41 @@ export function ZakatScreen({ rates }: { rates: Cached<RateSnapshot> }) {
         />
       </Card>
 
-      <Card title="Money">
+      <Card title={t("zakat.money")}>
         <RupeeInput
           id={`${id}-cash`}
-          label="Cash in hand"
+          label={t("zakat.cash")}
           value={money.cash}
           onChange={setMoneyField("cash")}
         />
         <RupeeInput
           id={`${id}-savings`}
-          label="Savings"
-          note="In the bank, a committee or a savings scheme."
+          label={t("zakat.savings")}
+          note={t("zakat.savingsNote")}
           value={money.savings}
           onChange={setMoneyField("savings")}
         />
         <RupeeInput
           id={`${id}-stock`}
-          label="Business stock"
-          note="At what it would sell for today."
+          label={t("zakat.stock")}
+          note={t("zakat.stockNote")}
           value={money.stock}
           onChange={setMoneyField("stock")}
         />
         <RupeeInput
           id={`${id}-owed`}
-          label="Owed to you"
-          note="Money lent that you expect to get back."
+          label={t("zakat.owed")}
+          note={t("zakat.owedNote")}
           value={money.owed}
           onChange={setMoneyField("owed")}
         />
       </Card>
 
-      <Card title="Liabilities">
+      <Card title={t("zakat.liabilities")}>
         <RupeeInput
           id={`${id}-debts`}
-          label="Debts due now"
-          note="Loans, bills and instalments you have to pay now — not the whole of a long loan."
+          label={t("zakat.debts")}
+          note={t("zakat.debtsNote")}
           value={money.debts}
           onChange={setMoneyField("debts")}
         />
@@ -280,25 +280,26 @@ function Result({
   metalText: string;
 }) {
   const entered = result.total > 0 || result.debts > 0;
+  const t = useT();
 
   return (
     <section
-      aria-label="Your zakat"
+      aria-label={t("zakat.yours")}
       className="card-lift mt-8 overflow-hidden rounded-xl border border-gold/40 bg-primary p-5 text-ivory"
     >
       <dl className="nums divide-y divide-gold/20 text-sm">
-        <Line label="Gold" value={formatPKR(result.goldValue)} />
-        <Line label="Silver" value={formatPKR(result.silverValue)} />
-        <Line label="Cash, savings & business" value={formatPKR(result.moneyValue)} />
+        <Line label={t("zakat.gold")} value={formatPKR(result.goldValue)} />
+        <Line label={t("zakat.silver")} value={formatPKR(result.silverValue)} />
+        <Line label={t("zakat.cashSavings")} value={formatPKR(result.moneyValue)} />
         {result.debts > 0 ? (
-          <Line label="Less debts" value={`− ${formatPKR(result.debts)}`} />
+          <Line label={t("zakat.lessDebts")} value={`− ${formatPKR(result.debts)}`} />
         ) : null}
-        <Line label="Wealth for zakat" value={formatPKR(result.net)} strong />
+        <Line label={t("zakat.wealth")} value={formatPKR(result.net)} strong />
       </dl>
 
       <div className="mt-6 border-t border-gold/25 pt-6">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-          {result.meetsNisab ? "Zakat due" : "No zakat due"}
+          {result.meetsNisab ? t("zakat.due") : t("zakat.noneDue")}
         </p>
         <p
           aria-live="polite"
@@ -310,16 +311,18 @@ function Result({
               {formatPKR(result.zakat)}
             </span>
           ) : (
-            <span className="text-3xl text-champagne/70">Enter what you own</span>
+            <span className="text-3xl text-champagne/70">{t("zakat.enter")}</span>
           )}
         </p>
         {result.meetsNisab ? (
-          <p className="nums mt-3 text-sm text-champagne/85">2.5% of {formatPKR(result.net)}</p>
+          <p className="nums mt-3 text-sm text-champagne/85">
+            {t("zakat.percent", { amount: formatPKR(result.net) })}
+          </p>
         ) : null}
         <p className="nums mt-3 text-[12px] leading-relaxed text-champagne/75">
-          {nisabLabel(result)} · {formatPKR(result.nisab.value)}
+          {nisabLabel(result, t)} · {formatPKR(result.nisab.value)}
           <br />
-          Gold rate of {formatRateDate(snapshot.date)}.
+          {t("zakat.rateOf", { date: formatRateDate(snapshot.date, t.lang) })}
         </p>
       </div>
 
@@ -337,37 +340,46 @@ function Result({
  * list of what somebody owns (25 November 2026). lib/zakat.ts still says why
  * each nisab applies.
  */
-function nisabLabel(result: ZakatResult): string {
+function nisabLabel(result: ZakatResult, t: Translate<AppKey>): string {
   return result.nisab.metal === "silver"
-    ? `Nisab ${SILVER_NISAB_TOLA} tola silver`
-    : `Nisab ${GOLD_NISAB_TOLA} tola gold`;
+    ? t("zakat.nisabSilver", { tola: SILVER_NISAB_TOLA })
+    : t("zakat.nisabGold", { tola: GOLD_NISAB_TOLA });
 }
 
 /** The result in words, for WhatsApp or wherever it is going. */
-function shareMessage(result: ZakatResult, snapshot: RateSnapshot, metalText: string): string {
+function shareMessage(
+  result: ZakatResult,
+  snapshot: RateSnapshot,
+  metalText: string,
+  t: Translate<AppKey>,
+  shop: string,
+): string {
   const nisabName =
     result.nisab.metal === "silver"
-      ? `silver, ${SILVER_NISAB_TOLA} tola`
-      : `gold, ${GOLD_NISAB_TOLA} tola`;
+      ? t("zakat.msg.nisabSilver", { tola: SILVER_NISAB_TOLA })
+      : t("zakat.msg.nisabGold", { tola: GOLD_NISAB_TOLA });
 
   return [
-    `*Zakat calculation · ${SITE.name}*`,
-    `Gold & silver (${metalText}): ${formatPKR(result.goldValue + result.silverValue)}`,
-    `Cash, savings & business: ${formatPKR(result.moneyValue)}`,
-    result.debts > 0 ? `Less debts: ${formatPKR(result.debts)}` : null,
-    `Wealth for zakat: ${formatPKR(result.net)}`,
-    `Nisab (${nisabName}): ${formatPKR(result.nisab.value)}`,
+    t("zakat.msg.title", { shop }),
+    t("zakat.msg.metal", {
+      metal: metalText,
+      value: formatPKR(result.goldValue + result.silverValue),
+    }),
+    t("zakat.msg.money", { value: formatPKR(result.moneyValue) }),
+    result.debts > 0 ? t("zakat.msg.debts", { value: formatPKR(result.debts) }) : null,
+    t("zakat.msg.wealth", { value: formatPKR(result.net) }),
+    t("zakat.msg.nisab", { name: nisabName, value: formatPKR(result.nisab.value) }),
     result.meetsNisab
-      ? `*Zakat due: ${formatPKR(result.zakat)}* (2.5%)`
-      : "*No zakat due* — below the nisab",
+      ? t("zakat.msg.due", { value: formatPKR(result.zakat) })
+      : t("zakat.msg.none"),
     "",
-    `At the gold rate of ${formatRateDate(snapshot.date)}. An estimate; a scholar has the last word.`,
+    t("zakat.msg.rate", { date: formatRateDate(snapshot.date, t.lang) }),
     "",
     ZAKAT_AYAH.arabic,
     ZAKAT_AYAH.urdu,
     `(${ZAKAT_AYAH.referenceUrdu} · ${ZAKAT_AYAH.reference})`,
     "",
-    `Worked out in the ${SITE.name} app: ${SITE.playStore}`,
+    t("zakat.msg.app", { shop, link: SITE.playStore }),
   ]
     .filter((line) => line !== null)
     .join("\n");
@@ -384,9 +396,11 @@ function ShareActions({
 }) {
   const [busy, setBusy] = useState<"picture" | "text" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const t = useT();
+  const s = useSharedT();
 
-  const title = "Zakat calculation";
-  const text = shareMessage(result, snapshot, metalText);
+  const title = t("zakat.shareTitle");
+  const text = shareMessage(result, snapshot, metalText, t, s("shop.name"));
 
   async function run(kind: "picture" | "text") {
     setBusy(kind);
@@ -418,7 +432,7 @@ function ShareActions({
         });
       }
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : "That could not be shared.");
+      setFailure(e instanceof Error ? e.message : t("zakat.shareFailed"));
     } finally {
       setBusy(null);
     }
@@ -427,7 +441,7 @@ function ShareActions({
   return (
     <div className="mt-6 border-t border-gold/25 pt-5">
       <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-gold">
-        Share this calculation
+        {t("zakat.share")}
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <AppButton
@@ -441,7 +455,7 @@ function ShareActions({
           ) : (
             <ImageDown className="h-4 w-4" aria-hidden />
           )}
-          {busy === "picture" ? "Making…" : "As picture"}
+          {busy === "picture" ? t("zakat.making") : t("zakat.asPicture")}
         </AppButton>
         <AppButton
           variant="quiet"
@@ -450,7 +464,7 @@ function ShareActions({
           className="px-3"
         >
           <Share2 className="h-4 w-4" aria-hidden />
-          As text
+          {t("zakat.asText")}
         </AppButton>
       </div>
       {failure ? (
@@ -463,16 +477,25 @@ function ShareActions({
 }
 
 /** "7.5 tola gold · 10 tola silver", as the weights were typed. */
-function describeMetal(gold: GoldRow[], silver: { amount: string; unit: WeightUnit }): string {
+function describeMetal(
+  gold: GoldRow[],
+  silver: { amount: string; unit: WeightUnit },
+  t: Translate<AppKey>,
+): string {
   const parts = gold
     .filter((row) => readAmount(row.amount) > 0)
-    .map((row) => `${weight(readAmount(row.amount), row.unit)} ${row.purity}`);
+    .map((row) => `${weight(readAmount(row.amount), row.unit, t)} ${row.purity}`);
   const silverAmount = readAmount(silver.amount);
-  if (silverAmount > 0) parts.push(`${weight(silverAmount, silver.unit)} silver`);
-  return parts.length ? parts.join(" · ") : "none";
+  if (silverAmount > 0) {
+    parts.push(`${weight(silverAmount, silver.unit, t)} ${t("zakat.msg.silverWord")}`);
+  }
+  return parts.length ? parts.join(" · ") : t("zakat.msg.none2");
 }
 
-function weight(amount: number, unit: WeightUnit): string {
+function weight(amount: number, unit: WeightUnit, t: Translate<AppKey>): string {
+  if (t.lang === "ur") {
+    return `${Number(amount.toFixed(3))} ${unit === "g" ? t("zakat.gramsWord") : t("zakat.tolaWord")}`;
+  }
   return `${Number(amount.toFixed(3))} ${unit === "g" ? "g" : "tola"}`;
 }
 
@@ -506,12 +529,14 @@ function WeightInput({
   unit: WeightUnit;
   onChange: (value: string) => void;
 }) {
+  const t = useT();
   return (
     <div className="min-w-0 flex-1">
       <label htmlFor={id} className={label}>
         {text}
       </label>
-      <div className="relative">
+      {/* Figures are typed left to right in either language, unit at the end. */}
+      <div className="relative" dir="ltr">
         <input
           id={id}
           type="text"
@@ -523,7 +548,7 @@ function WeightInput({
           className={cn(field, "nums h-12 pr-16 text-base")}
         />
         <span className="pointer-events-none absolute inset-y-0 right-4 mt-2 grid place-items-center text-sm text-ink/60">
-          {unit === "g" ? "grams" : "tola"}
+          {unit === "g" ? t("zakat.gramsWord") : t("zakat.tolaWord")}
         </span>
       </div>
     </div>
@@ -539,9 +564,10 @@ function UnitChoice({
   value: WeightUnit;
   onChange: (unit: WeightUnit) => void;
 }) {
+  const t = useT();
   return (
     <fieldset className="mt-2">
-      <legend className="sr-only">Unit</legend>
+      <legend className="sr-only">{t("zakat.unit")}</legend>
       <div className="grid w-44 grid-cols-2 gap-2">
         {UNITS.map((u) => (
           <label key={u.value} className="relative">
@@ -553,7 +579,7 @@ function UnitChoice({
               onChange={() => onChange(u.value)}
               className="peer sr-only"
             />
-            <span className={segment}>{u.label}</span>
+            <span className={segment}>{t(u.label)}</span>
           </label>
         ))}
       </div>
@@ -579,7 +605,7 @@ function RupeeInput({
       <label htmlFor={id} className={label}>
         {text}
       </label>
-      <div className="relative">
+      <div className="relative" dir="ltr">
         <span className="pointer-events-none absolute inset-y-0 left-4 mt-2 grid place-items-center text-sm text-ink/60">
           Rs.
         </span>
@@ -608,7 +634,10 @@ function Line({ label: text, value, strong }: { label: string; value: string; st
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
       <dt className={cn("text-champagne/85", strong && "font-semibold text-ivory")}>{text}</dt>
-      <dd className={cn("text-right text-ivory", strong && "font-semibold text-gold-light")}>
+      <dd
+        dir="ltr"
+        className={cn("text-end text-ivory", strong && "font-semibold text-gold-light")}
+      >
         {value}
       </dd>
     </div>

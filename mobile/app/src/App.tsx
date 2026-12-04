@@ -26,6 +26,8 @@ import { SettingsScreen } from "./screens/SettingsScreen";
 import { StoreScreen } from "./screens/StoreScreen";
 import { StoryScreen } from "./screens/StoryScreen";
 import { ZakatScreen } from "./screens/ZakatScreen";
+import { applyLang } from "@/lib/i18n";
+import { useT, type AppKey } from "./lib/strings";
 
 /**
  * The app's own screens, and a door to the rest of the shop.
@@ -59,12 +61,12 @@ type TabIcon = ComponentType<SVGProps<SVGSVGElement>>;
  * longest word in the bar and needs about forty-five of them at the house
  * size, which is why it is not "Custom Order".
  */
-const TABS: ReadonlyArray<{ id: View; label: string; icon: TabIcon }> = [
-  { id: "home", label: "Home", icon: Home },
-  { id: "rate", label: "Rates", icon: Gem },
-  { id: "pieces", label: "Shop", icon: NecklaceBustIcon },
-  { id: "saved", label: "Saved", icon: Heart },
-  { id: "custom", label: "Custom", icon: PencilRuler },
+const TABS: ReadonlyArray<{ id: View; label: AppKey; icon: TabIcon }> = [
+  { id: "home", label: "tab.home", icon: Home },
+  { id: "rate", label: "tab.rate", icon: Gem },
+  { id: "pieces", label: "tab.pieces", icon: NecklaceBustIcon },
+  { id: "saved", label: "tab.saved", icon: Heart },
+  { id: "custom", label: "tab.custom", icon: PencilRuler },
 ];
 
 /** Whether a history entry is one with the drawer open over it. */
@@ -73,6 +75,15 @@ function drawerFromHistory(state: unknown): boolean {
 }
 
 export function App() {
+  const t = useT();
+
+  /*
+   * English or Urdu, applied to the document whenever it changes. main.tsx has
+   * already done this once before the first paint; this is the change made on
+   * the settings screen, which turns every screen at once.
+   */
+  useEffect(() => applyLang(t.lang), [t.lang]);
+
   /*
    * The screen, read out of the history entry the app is sitting on.
    *
@@ -327,14 +338,14 @@ export function App() {
         <button
           type="button"
           onClick={openDrawer}
-          aria-label="Open the menu"
+          aria-label={t("shell.openMenu")}
           aria-expanded={drawer}
           className={cn(
             /*
              * 44px square. Android asks for 48dp and WCAG for 44, and this one
              * sits in the corner a thumb reaches across the screen for.
              */
-            "tap -ml-1.5 inline-grid h-11 w-11 shrink-0 place-items-center rounded-full",
+            "tap -ms-1.5 inline-grid h-11 w-11 shrink-0 place-items-center rounded-full",
             "text-primary active:bg-champagne/50",
           )}
         >
@@ -348,9 +359,9 @@ export function App() {
           lockup says the whole name in the width of half of it.
         */}
         <p className="font-display text-primary uppercase">
-          <span className="block text-lg leading-none tracking-[0.2em]">Al-Madina</span>
+          <span className="block text-lg leading-none tracking-[0.2em]">{t("brand.top")}</span>
           <span className="mt-1 block text-[9px] leading-none tracking-[0.42em] text-gold-deep">
-            Jewellers
+            {t("brand.bottom")}
           </span>
         </p>
       </header>
@@ -447,7 +458,7 @@ export function App() {
         something to look at, not the thing to hit.
       */}
       <nav
-        aria-label="Sections"
+        aria-label={t("shell.sections")}
         className="chrome-bottom sticky bottom-0 z-30 grid grid-cols-5 border-t border-gold/20 bg-ivory"
       >
         {TABS.map(({ id, label, icon: Icon }) => {
@@ -478,7 +489,7 @@ export function App() {
                   aria-hidden
                 />
               </span>
-              {label}
+              {t(label)}
             </button>
           );
         })}

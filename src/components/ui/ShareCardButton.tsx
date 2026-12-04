@@ -3,6 +3,7 @@ import { Download, ImageDown, Loader2 } from "lucide-react";
 
 import { TileIcon, shareTile } from "@/components/ui/ShareTile";
 import { cn } from "@/lib/utils";
+import { useSharedT } from "@/lib/strings/shared";
 
 /**
  * Makes the picture, then hands it to the phone.
@@ -52,11 +53,14 @@ export function ShareCardButton({
   title,
   filename,
   className,
-  children = "Share as picture",
+  children,
   tile = false,
-  noun = "picture",
+  noun,
   share,
 }: Props) {
+  const t = useSharedT();
+  const label = children ?? t("share.asPicture");
+  const thing = noun ?? t("share.picture");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState(false);
@@ -104,7 +108,7 @@ export function ShareCardButton({
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setDownloaded(true);
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : `The ${noun} could not be made.`);
+      setFailure(e instanceof Error ? e.message : t("share.failed", { noun: thing }));
     } finally {
       setBusy(false);
     }
@@ -134,15 +138,15 @@ export function ShareCardButton({
         {tile ? <TileIcon>{icon}</TileIcon> : icon}
         {tile
           ? busy
-            ? "Making…"
+            ? t("share.making")
             : downloaded
-              ? "Saved"
-              : children
+              ? t("share.saved")
+              : label
           : busy
-            ? `Making the ${noun}…`
+            ? t("share.makingNoun", { noun: thing })
             : downloaded
-              ? "Saved to your device"
-              : children}
+              ? t("share.savedDevice")
+              : label}
       </button>
 
       {failure ? (

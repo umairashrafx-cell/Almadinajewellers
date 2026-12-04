@@ -34,6 +34,9 @@ import {
 import { SITE, absoluteUrl, productUrl } from "@/lib/site";
 import type { Product } from "@/data/products";
 import { BreadcrumbSchema } from "@/components/seo/BreadcrumbSchema";
+import { englishText } from "@/components/page/EnglishMain";
+import { categoryLabel } from "@/lib/strings/page-copy";
+import { useT } from "@/lib/strings/site";
 
 const PAGE_SIZE = 12;
 
@@ -233,7 +236,8 @@ function CollectionPage() {
 
   const shown = results.slice(0, visible);
   const category = data?.category ?? loaded;
-  const heading = category.name;
+  const t = useT();
+  const heading = categoryLabel(category.name, t.lang);
   const blurb = CATEGORY_BLURBS[slug];
   // From the loader, so the links are in the server HTML from the first byte.
   const children = data?.children ?? loadedChildren;
@@ -263,16 +267,24 @@ function CollectionPage() {
               <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
                 <li>
                   <Link to="/" className="transition-colors hover:text-gold">
-                    Home
+                    {t("crumb.home")}
                   </Link>
                 </li>
-                <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                <ChevronRight
+                  className="h-3 w-3 rtl:-scale-x-100"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 <li>
                   <Link to="/collections" className="transition-colors hover:text-gold">
-                    Collections
+                    {t("coll.title")}
                   </Link>
                 </li>
-                <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                <ChevronRight
+                  className="h-3 w-3 rtl:-scale-x-100"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 {parent ? (
                   <>
                     <li>
@@ -281,10 +293,14 @@ function CollectionPage() {
                         params={{ slug: parent.slug }}
                         className="transition-colors hover:text-gold"
                       >
-                        {parent.name}
+                        {categoryLabel(parent.name, t.lang)}
                       </Link>
                     </li>
-                    <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                    <ChevronRight
+                      className="h-3 w-3 rtl:-scale-x-100"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                   </>
                 ) : null}
                 <li aria-current="page" className="text-gold">
@@ -297,7 +313,12 @@ function CollectionPage() {
               {heading}
             </h1>
             {blurb && (
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">{blurb}</p>
+              <p
+                className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80"
+                {...englishText(t.lang)}
+              >
+                {blurb}
+              </p>
             )}
 
             {/*
@@ -307,7 +328,7 @@ function CollectionPage() {
               narrowing a list of necklaces, they are asking for a mala set.
             */}
             {children.length > 0 ? (
-              <nav aria-label={`Kinds of ${heading}`} className="mt-8">
+              <nav aria-label={t("coll.kindsOf", { name: heading })} className="mt-8">
                 <ul className="flex flex-wrap gap-2">
                   {children.map((child) => (
                     <li key={child.slug}>
@@ -316,7 +337,7 @@ function CollectionPage() {
                         params={{ slug: child.slug }}
                         className="inline-block rounded-full border border-gold/50 px-4 py-2 text-[12px] font-medium uppercase tracking-widest text-champagne transition-colors hover:bg-gold hover:text-primary"
                       >
-                        {child.name}
+                        {categoryLabel(child.name, t.lang)}
                       </Link>
                     </li>
                   ))}
@@ -354,11 +375,11 @@ function CollectionPage() {
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-gold/30 pb-4">
                 <p className="nums whitespace-nowrap text-xs text-warmgrey">
                   {isPending
-                    ? "Loading…"
-                    : `${results.length} ${results.length === 1 ? "piece" : "pieces"}`}
+                    ? t("coll.loading")
+                    : t(results.length === 1 ? "coll.piece" : "coll.pieces", { n: results.length })}
                 </p>
 
-                <div className="ml-auto flex items-center gap-3">
+                <div className="ms-auto flex items-center gap-3">
                   {/* Mobile filter trigger */}
                   <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
                     <DrawerTrigger asChild>
@@ -367,13 +388,13 @@ function CollectionPage() {
                         className="flex min-h-11 items-center gap-2 border border-gold px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:bg-champagne/50 lg:hidden"
                       >
                         <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        Filter
+                        {t("coll.filter")}
                       </button>
                     </DrawerTrigger>
                     <DrawerContent className="max-h-[85vh] bg-ivory">
-                      <DrawerHeader className="border-b border-gold/30 text-left">
+                      <DrawerHeader className="border-b border-gold/30 text-start">
                         <DrawerTitle className="font-display text-2xl font-light text-primary">
-                          Refine
+                          {t("coll.refine")}
                         </DrawerTitle>
                       </DrawerHeader>
                       <div className="overflow-y-auto px-4 py-6">
@@ -388,7 +409,9 @@ function CollectionPage() {
                       <div className="border-t border-gold/30 p-4">
                         <DrawerClose asChild>
                           <ActionButton className="w-full">
-                            Show {results.length} {results.length === 1 ? "piece" : "pieces"}
+                            {t(results.length === 1 ? "coll.showOne" : "coll.show", {
+                              n: results.length,
+                            })}
                           </ActionButton>
                         </DrawerClose>
                       </div>
@@ -396,7 +419,7 @@ function CollectionPage() {
                   </Drawer>
 
                   <label className="flex items-center gap-2">
-                    <span className="sr-only">Sort by</span>
+                    <span className="sr-only">{t("coll.sortBy")}</span>
                     <select
                       value={sort}
                       onChange={(e) => setSort(e.target.value as SortKey)}
@@ -404,7 +427,7 @@ function CollectionPage() {
                     >
                       {SORT_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>
-                          {o.label}
+                          {t(`sort.${o.value}`)}
                         </option>
                       ))}
                     </select>
@@ -438,7 +461,7 @@ function CollectionPage() {
                     already says which collection this is, and repeating it in
                     the layout would be furniture.
                   */}
-                  <h2 className="sr-only">Pieces in {heading}</h2>
+                  <h2 className="sr-only">{t("coll.piecesIn", { name: heading })}</h2>
                   <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:gap-x-6 xl:grid-cols-4">
                     {shown.map((product, i) => (
                       <Reveal key={product.id} delay={(i % 4) * 80}>
@@ -453,10 +476,10 @@ function CollectionPage() {
                         variant="outline"
                         onClick={() => setVisible((v) => v + PAGE_SIZE)}
                       >
-                        Load more
+                        {t("coll.loadMore")}
                       </ActionButton>
                       <p className="nums mt-4 text-xs text-warmgrey">
-                        Showing {shown.length} of {results.length}
+                        {t("coll.showing", { shown: shown.length, total: results.length })}
                       </p>
                     </div>
                   )}
@@ -510,46 +533,40 @@ function FilterSkeleton() {
  * things that will help: the rest of the catalogue, or asking us directly.
  */
 function NoPieces() {
+  const t = useT();
   return (
     <div className="py-24 text-center">
-      <h2 className="font-display text-2xl font-light text-primary">
-        Nothing in this collection yet
-      </h2>
-      <p className="mx-auto mt-3 max-w-md text-sm text-warmgrey">
-        We are photographing new pieces for it. In the meantime we almost certainly have something
-        in the shop — tell us what you are looking for and we will send pictures.
-      </p>
+      <h2 className="font-display text-2xl font-light text-primary">{t("coll.emptyTitle")}</h2>
+      <p className="mx-auto mt-3 max-w-md text-sm text-warmgrey">{t("coll.emptyBody")}</p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <ActionLink variant="outline" href="/collections">
-          Browse all collections
+          {t("coll.browseAll")}
         </ActionLink>
-        <ActionLink href="/custom-order">Have a piece made</ActionLink>
+        <ActionLink href="/custom-order">{t("coll.haveMade")}</ActionLink>
       </div>
     </div>
   );
 }
 
 function EmptyState({ onClear }: { onClear: () => void }) {
+  const t = useT();
   return (
     <div className="py-24 text-center">
-      <h2 className="font-display text-2xl font-light text-primary">
-        Nothing matches those filters
-      </h2>
-      <p className="mt-3 text-sm text-warmgrey">Try widening the price or weight range.</p>
+      <h2 className="font-display text-2xl font-light text-primary">{t("coll.noMatch")}</h2>
+      <p className="mt-3 text-sm text-warmgrey">{t("coll.widen")}</p>
       <ActionButton variant="outline" className="mt-8" onClick={onClear}>
-        Clear all filters
+        {t("coll.clearAll")}
       </ActionButton>
     </div>
   );
 }
 
 function ErrorState({ message }: { message?: string }) {
+  const t = useT();
   return (
     <div className="py-24 text-center">
-      <h2 className="font-display text-2xl font-light text-primary">This collection didn't load</h2>
-      <p className="mt-3 text-sm text-warmgrey">
-        {message ?? "Please refresh the page and try again."}
-      </p>
+      <h2 className="font-display text-2xl font-light text-primary">{t("coll.failed")}</h2>
+      <p className="mt-3 text-sm text-warmgrey">{message ?? t("coll.refresh")}</p>
     </div>
   );
 }
@@ -603,19 +620,18 @@ function CollectionItemList({ heading, products }: { heading: string; products: 
 
 /** No collection has this slug. Served with a 404 so the URL leaves the index. */
 function CollectionMissing() {
+  const t = useT();
   return (
     <div className="min-h-screen bg-ivory">
       <AnnouncementBar />
       <Header />
       <div className="section-y mx-auto max-w-2xl px-4 text-center">
         <h1 className="font-display text-4xl font-light tracking-wide text-primary">
-          No such collection
+          {t("coll.missing")}
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-warmgrey">
-          That link does not match anything we sell. The collections below are the current ones.
-        </p>
+        <p className="mt-4 text-sm leading-relaxed text-warmgrey">{t("coll.missingBody")}</p>
         <div className="mt-10 flex justify-center">
-          <ActionLink href="/collections">Browse collections</ActionLink>
+          <ActionLink href="/collections">{t("coll.browse")}</ActionLink>
         </div>
       </div>
       <Footer />

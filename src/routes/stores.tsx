@@ -11,6 +11,7 @@ import { ActionLink } from "@/components/ui/ActionButton";
 import { Reveal } from "@/components/ui/Reveal";
 import { StoreSchema } from "@/components/seo/StoreSchema";
 import { SITE, STORES, directionsUrl, mapEmbedUrl, reviewUrl } from "@/lib/site";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 export const Route = createFileRoute("/stores")({
   head: () => {
@@ -40,7 +41,7 @@ function StoresPage() {
 
       <StoreSchema />
 
-      <main>
+      <EnglishMain>
         <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <nav aria-label="Breadcrumb">
@@ -199,7 +200,7 @@ function StoresPage() {
             ))}
           </div>
         </section>
-      </main>
+      </EnglishMain>
 
       <Footer />
       <FloatingWhatsApp />

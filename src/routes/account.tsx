@@ -41,6 +41,7 @@ import { renderStatementCard, renderStatementPdf } from "@/lib/share-card";
 import { dayName } from "@/lib/pkt";
 import { SITE, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 export const Route = createFileRoute("/account")({
   head: () => ({
@@ -82,7 +83,7 @@ function AccountPage() {
       <AnnouncementBar />
       <Header />
 
-      <main className="band-y px-4 sm:px-6 lg:px-8">
+      <EnglishMain className="band-y px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl">
           {status === "loading" ? (
             <div className="space-y-4">
@@ -97,7 +98,7 @@ function AccountPage() {
             <Ledger customer={customer} />
           ) : null}
         </div>
-      </main>
+      </EnglishMain>
 
       <Footer />
       <FloatingWhatsApp />

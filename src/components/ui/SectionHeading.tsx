@@ -46,7 +46,7 @@ export function SectionHeading({
       className={cn(
         "reveal max-w-2xl",
         shown && "reveal-in",
-        align === "center" ? "mx-auto text-center" : "text-left",
+        align === "center" ? "mx-auto text-center" : "text-start",
         className,
       )}
     >

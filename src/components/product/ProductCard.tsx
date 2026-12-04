@@ -6,6 +6,7 @@ import { CARD_SIZES, CARD_WIDTHS, responsiveImage } from "@/lib/images";
 import { formatGrams, formatPKR, productEnquiryLink, similarPieceLink } from "@/lib/site";
 import { listedWeightG } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/strings/site";
 
 /**
  * Reusable product card.
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 export function ProductCard({ product }: { product: Product }) {
   const { has, toggle } = useWishlist();
   const wished = has(product.sku);
+  const t = useT();
   /*
    * A sold piece stays in the grid as a picture of what the workshop makes,
    * but it is not for sale: no price, no Sale or New badge, and the hover
@@ -55,7 +57,7 @@ export function ProductCard({ product }: { product: Product }) {
           {alternate ? (
             <img
               {...responsiveImage(product.images[1] ?? "", CARD_WIDTHS, CARD_SIZES)}
-              alt={`${product.name} alternate view`}
+              alt={t("card.alt", { name: product.name })}
               loading="lazy"
               decoding="async"
               aria-hidden="true"
@@ -65,24 +67,24 @@ export function ProductCard({ product }: { product: Product }) {
         </Link>
 
         {/* Karat badge */}
-        <span className="pointer-events-none absolute left-0 top-0 bg-primary/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-ivory">
+        <span className="pointer-events-none absolute start-0 top-0 bg-primary/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-ivory">
           {product.karat}
         </span>
 
         {/* Sold / Sale / New badge — Sold outranks the other two. */}
         {sold ? (
-          <span className="pointer-events-none absolute right-0 top-0 bg-ink px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-ivory">
-            Sold
+          <span className="pointer-events-none absolute end-0 top-0 bg-ink px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-ivory">
+            {t("card.sold")}
           </span>
         ) : (
           (product.isNew || onSale) && (
             <span
               className={cn(
-                "pointer-events-none absolute right-0 top-0 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-ivory",
+                "pointer-events-none absolute end-0 top-0 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-ivory",
                 onSale ? "bg-rose" : "bg-gold text-primary",
               )}
             >
-              {onSale ? "Sale" : "New"}
+              {onSale ? t("card.sale") : t("card.new")}
             </span>
           )
         )}
@@ -106,10 +108,12 @@ export function ProductCard({ product }: { product: Product }) {
           type="button"
           onClick={() => toggle(product.sku)}
           aria-label={
-            wished ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`
+            wished
+              ? t("card.unsave", { name: product.name })
+              : t("card.save", { name: product.name })
           }
           aria-pressed={wished}
-          className="absolute right-2 top-9 grid h-11 w-11 place-items-center bg-ivory/90 transition-opacity duration-300 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
+          className="absolute end-2 top-9 grid h-11 w-11 place-items-center bg-ivory/90 transition-opacity duration-300 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
         >
           <Heart
             className={cn("h-5 w-5", wished ? "fill-rose text-rose" : "text-primary")}
@@ -128,7 +132,7 @@ export function ProductCard({ product }: { product: Product }) {
           rel="noopener noreferrer"
           className="absolute inset-x-0 bottom-0 translate-y-full bg-gold py-3.5 text-center text-[11px] font-semibold uppercase tracking-widest text-primary transition-transform duration-300 ease-out focus-visible:translate-y-0 group-hover:translate-y-0"
         >
-          {sold ? "Ask for similar" : "Enquire"}
+          {sold ? t("card.similar") : t("card.enquire")}
         </a>
       </div>
 
@@ -152,13 +156,15 @@ export function ProductCard({ product }: { product: Product }) {
           </Link>
         </h3>
         <p className="nums mt-1 text-xs text-warmgrey">
-          {formatGrams(listedWeightG(product))} · {product.stones}
+          <bdi>
+            {formatGrams(listedWeightG(product))} · {product.stones}
+          </bdi>
         </p>
         <div className="mt-4 flex-1" />
         <div className="hairline" />
         {sold ? (
           <p className="mt-3 text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-            Sold
+            {t("card.sold")}
           </p>
         ) : (
           <p className="nums mt-3 flex items-baseline gap-2 text-[15px] font-semibold text-ink">

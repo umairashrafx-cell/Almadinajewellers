@@ -12,6 +12,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 import { SITE } from "@/lib/site";
+import { EnglishMain } from "@/components/page/EnglishMain";
 
 const FOUNDED = 1980;
 
@@ -65,7 +66,7 @@ function FounderPage() {
       <AnnouncementBar />
       <Header />
 
-      <main>
+      <EnglishMain>
         {/* Portrait and name, on the deep green the cutout was made for. */}
         <section className="relative overflow-hidden bg-primary">
           <div className="mx-auto grid max-w-7xl gap-0 px-4 sm:px-6 lg:grid-cols-[1fr_auto] lg:gap-12 lg:px-8">
@@ -197,7 +198,7 @@ function FounderPage() {
             </div>
           </div>
         </section>
-      </main>
+      </EnglishMain>
 
       <Footer />
       <FloatingWhatsApp />

@@ -13,6 +13,8 @@ import {
   type MetalRate,
   type RateSnapshot,
 } from "@/lib/rates";
+import { metalLabel } from "@/lib/strings/shared";
+import { useT } from "@/lib/strings/site";
 
 /**
  * Dark green band with today's per-gram and per-tola rates.
@@ -44,7 +46,10 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
 
   const snapshot = data ?? FALLBACK_SNAPSHOT;
   const board = rateBoard(snapshot);
-  const stamp = snapshot.date ? `Updated ${formatRateStamp(snapshot)}` : "Indicative rates";
+  const t = useT();
+  const stamp = snapshot.date
+    ? t("home.updated", { stamp: formatRateStamp(snapshot, t.lang) })
+    : t("home.indicative");
 
   return (
     <section className="section-y bg-primary">
@@ -60,14 +65,14 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
             */}
             <p className="flex items-center gap-2.5 text-[11px] uppercase tracking-[0.3em] text-gold">
               <span className="live-dot" aria-hidden="true" />
-              Today's Rates
+              {t("home.todayRates")}
             </p>
             <h2 className="mt-3 font-display text-[clamp(1.875rem,1.3rem+2.1vw,3.25rem)] font-light leading-[1.08] tracking-wide text-ivory">
-              Live Gold Rate
+              {t("home.liveRate")}
             </h2>
           </div>
           <p className="nums text-xs text-champagne/70">
-            {isPending ? "Loading rates…" : `${stamp} · PKR`}
+            {isPending ? t("home.loadingRates") : `${stamp} · PKR`}
           </p>
         </Reveal>
 
@@ -75,17 +80,17 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
           delay={80}
           className="mt-10 overflow-x-auto border border-gold/25 bg-primary-deep/35 px-5 py-2 shadow-[0_30px_60px_-40px_rgb(0_0_0/0.8)] sm:px-8 sm:py-4"
         >
-          <table className="w-full min-w-[420px] text-left">
+          <table className="w-full min-w-[420px] text-start">
             <thead>
               <tr className="border-b border-gold/40 text-[11px] uppercase tracking-[0.2em] text-champagne/70">
                 <th scope="col" className="py-3 font-medium">
-                  Rate
+                  {t("home.rate")}
                 </th>
-                <th scope="col" className="py-3 text-right font-medium">
-                  Per Gram
+                <th scope="col" className="py-3 text-end font-medium">
+                  {t("home.perGram")}
                 </th>
-                <th scope="col" className="py-3 text-right font-medium">
-                  Per Tola
+                <th scope="col" className="py-3 text-end font-medium">
+                  {t("home.perTola")}
                 </th>
               </tr>
             </thead>
@@ -94,13 +99,13 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
                 ? RATE_BOARD.map((row) => (
                     <tr key={row.karat} className="border-b border-gold/15">
                       <th scope="row" className="py-5 font-display text-2xl font-normal text-ivory">
-                        {row.name}
+                        {t.lang === "ur" ? metalLabel(row.karat, row.name, t.lang) : row.name}
                       </th>
                       <td className="py-5">
-                        <Skeleton className="ml-auto h-4 w-20 bg-champagne/20" />
+                        <Skeleton className="ms-auto h-4 w-20 bg-champagne/20" />
                       </td>
                       <td className="py-5">
-                        <Skeleton className="ml-auto h-4 w-24 bg-champagne/20" />
+                        <Skeleton className="ms-auto h-4 w-24 bg-champagne/20" />
                       </td>
                     </tr>
                   ))
@@ -113,14 +118,14 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
                         scope="row"
                         className="py-5 font-display text-2xl font-normal text-ivory sm:text-[26px]"
                       >
-                        {row.name}
+                        {t.lang === "ur" ? metalLabel(row.karat, row.name, t.lang) : row.name}
                         {/* Same lockup as the full board: the trade name reads
                             first, the purity settles it. */}
-                        <span className="nums ml-1.5 align-middle text-[10px] lowercase tracking-widest text-champagne/70">
+                        <span className="nums ms-1.5 align-middle text-[10px] lowercase tracking-widest text-champagne/70">
                           {row.mark}
                         </span>
                       </th>
-                      <td className="nums py-5 text-right text-base text-champagne">
+                      <td className="nums py-5 text-end text-base text-champagne">
                         {row.rate ? row.rate.perGram.toLocaleString("en-US") : "—"}
                       </td>
                       {/*
@@ -128,7 +133,7 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
                         quoted across the counter, and it was set in the same
                         size and colour as everything beside it.
                       */}
-                      <td className="nums py-5 text-right text-lg font-semibold text-ivory sm:text-xl">
+                      <td className="nums py-5 text-end text-lg font-semibold text-ivory sm:text-xl">
                         {row.rate ? row.rate.perTola.toLocaleString("en-US") : "—"}
                       </td>
                     </tr>
@@ -138,9 +143,8 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
         </Reveal>
 
         <p className="mt-8 max-w-xl text-xs leading-relaxed text-champagne/75">
-          Rates are indicative. Your final price is confirmed against the day's rate at the time of
-          purchase, and every piece is weighed in front of you.
-          {isError && " Today's published rate could not be loaded — please confirm on WhatsApp."}
+          {t("home.rateNote")}
+          {isError && t("home.rateFailed")}
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3">
@@ -148,15 +152,15 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
             to="/gold-rate-in-mandi-bahauddin-today"
             className="inline-flex min-h-11 items-center text-[12px] font-semibold uppercase tracking-widest text-gold transition-colors hover:text-champagne"
           >
-            <span className="border-b border-gold pb-1">Full rate table &amp; calculator</span>
+            <span className="border-b border-gold pb-1">{t("home.fullTable")}</span>
           </Link>
           <a
-            href={whatsappLink("Assalam-o-Alaikum, please confirm today's gold rate.")}
+            href={whatsappLink(t("home.confirmWaMsg"))}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center text-[12px] font-semibold uppercase tracking-widest text-champagne/80 transition-colors hover:text-gold"
           >
-            <span className="border-b border-gold/40 pb-1">Confirm on WhatsApp</span>
+            <span className="border-b border-gold/40 pb-1">{t("home.confirmWa")}</span>
           </a>
         </div>
         <span className="sr-only">{SITE.whatsappDisplay}</span>

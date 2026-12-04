@@ -1,3 +1,5 @@
+import { dateLocale, fill, ltr, type Lang } from "@/lib/i18n";
+import { SHARED } from "@/lib/strings/shared";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -471,12 +473,15 @@ const SHOP_TIME_ZONE = "Asia/Karachi";
  * Kept apart so a message that puts the date and the time on separate lines
  * shows exactly what the page does, rather than formatting them a second way.
  */
-export function rateStampParts(iso: string): { date: string; time: string } | undefined {
+export function rateStampParts(
+  iso: string,
+  lang: Lang = "en",
+): { date: string; time: string } | undefined {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return undefined;
 
   return {
-    date: at.toLocaleDateString("en-GB", {
+    date: at.toLocaleDateString(dateLocale(lang), {
       day: "2-digit",
       month: "long",
       year: "numeric",
@@ -490,7 +495,7 @@ export function rateStampParts(iso: string): { date: string; time: string } | un
      * Chrome and Node choose 1 to 12, which is why no test or preview ever
      * showed it. "h12" names the clock a person reads: 12:27 pm, 12:15 am.
      */
-    time: at.toLocaleTimeString("en-GB", {
+    time: at.toLocaleTimeString(dateLocale(lang), {
       hour: "numeric",
       minute: "2-digit",
       hourCycle: "h12",
@@ -500,12 +505,14 @@ export function rateStampParts(iso: string): { date: string; time: string } | un
 }
 
 /** "21 August 2026 at 2:15 pm PKT" — the moment the day's rates were published. */
-export function formatRateTimestamp(iso: string): string {
-  const parts = rateStampParts(iso);
+export function formatRateTimestamp(iso: string, lang: Lang = "en"): string {
+  const parts = rateStampParts(iso, lang);
   if (!parts) return "";
 
   // Labelled, because a bare time on a page read from Dubai, London or Toronto
   // invites the reader to assume it is their own.
+  // The time isolated left-to-right: "4:28 PM" set loose in Urdu reads "PM 4:28".
+  if (lang === "ur") return fill(SHARED["rate.at"][1], { ...parts, time: ltr(parts.time) });
   return `${parts.date} at ${parts.time} PKT`;
 }
 
@@ -513,12 +520,12 @@ export function formatRateTimestamp(iso: string): string {
  * Whichever is more precise: the publish timestamp when we have it, the plain
  * date when we do not.
  */
-export function formatRateStamp(snapshot: RateSnapshot): string {
+export function formatRateStamp(snapshot: RateSnapshot, lang: Lang = "en"): string {
   if (snapshot.publishedAt) {
-    const stamp = formatRateTimestamp(snapshot.publishedAt);
+    const stamp = formatRateTimestamp(snapshot.publishedAt, lang);
     if (stamp) return stamp;
   }
-  return formatRateDate(snapshot.date);
+  return formatRateDate(snapshot.date, lang);
 }
 
 /** Today's date in the shop's calendar, as "2026-11-02". */
@@ -577,19 +584,26 @@ export function rateAgeDays(
 export function rateAgeNote(
   snapshot: RateSnapshot | undefined,
   now: Date = new Date(),
+  lang: Lang = "en",
 ): string | undefined {
   const days = rateAgeDays(snapshot, now);
   if (!days) return undefined;
+
+  if (lang === "ur") {
+    return days === 1
+      ? SHARED["rate.setYesterday"][1]
+      : fill(SHARED["rate.setDaysAgo"][1], { days });
+  }
 
   const when = days === 1 ? "yesterday" : `${days} days ago`;
   return `Set ${when}. Today's rate is not up yet — please confirm before ordering.`;
 }
 
 /** "18 August 2026" from an ISO date string. */
-export function formatRateDate(iso: string): string {
+export function formatRateDate(iso: string, lang: Lang = "en"): string {
   if (!iso) return "";
   // Parsed as UTC noon so a timezone shift can't roll the date back a day.
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString(dateLocale(lang), {
     day: "2-digit",
     month: "long",
     year: "numeric",
