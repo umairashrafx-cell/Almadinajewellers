@@ -332,7 +332,7 @@ export function extraBoxesFor(kind: LedgerKind): readonly ExtraBox[] {
     return [
       { key: "chargePkr", label: "Banwai / marammat (Rs)", files: "charge" },
       { key: "discountPkr", label: "Discount (Rs)", files: "discount" },
-      { key: "cashPkr", label: "Cash paid (Rs)", files: "payment" },
+      { key: "cashPkr", label: "Cash received (Rs)", files: "payment" },
     ];
   }
 

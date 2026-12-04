@@ -31,6 +31,7 @@ import {
   silverBalanceOf,
   silverStandingOf,
   standingOf,
+  statementWhat,
   toMilligrams,
   toPaisa,
   type LedgerEntry,
@@ -636,5 +637,42 @@ describe("goldStandingOf", () => {
 
   it("does not claim to know an unreadable balance", () => {
     expect(goldStandingOf(Number.NaN)).toBe("unknown");
+  });
+});
+
+describe("statementWhat", () => {
+  /* The statement names each row by its note, cut to fit a narrow column. A
+     note the form wrote on its own -- "Polish 2 g/tola · Rate …" -- would name
+     a sale by its polish, so those rows are named by their piece instead. */
+  const word = "Farokht";
+
+  it("uses what a person typed", () => {
+    expect(statementWhat({ description: "Wedding set", gold_category: "Set" }, word)).toBe(
+      "Wedding set",
+    );
+  });
+
+  it("names a row by its piece when the note is only the form's working", () => {
+    for (const description of [
+      "Polish 2 g/tola · Rate Rs 362,500/tola",
+      "Kaat 20 rati/tola · Rate 24K Rs 401,000/tola",
+      "Rate Rs 362,500/tola",
+    ]) {
+      expect(statementWhat({ description, gold_category: "Bangles" }, word)).toBe("Bangles");
+      expect(statementWhat({ description, gold_category: null }, word)).toBe(word);
+    }
+  });
+
+  it("falls back on the kind's word when there is no note", () => {
+    expect(statementWhat({ description: null, gold_category: "Ring" }, word)).toBe(word);
+  });
+
+  it("keeps a typed note that only happens to mention a rate later on", () => {
+    expect(
+      statementWhat(
+        { description: "Old bangles · Kaat 20 rati/tola", gold_category: "Bangles" },
+        word,
+      ),
+    ).toBe("Old bangles · Kaat 20 rati/tola");
   });
 });

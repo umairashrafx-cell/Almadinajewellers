@@ -316,7 +316,7 @@ describe("extraBoxesFor", () => {
     expect(extraBoxesFor("sale")).toEqual([
       { key: "chargePkr", label: "Banwai / marammat (Rs)", files: "charge" },
       { key: "discountPkr", label: "Discount (Rs)", files: "discount" },
-      { key: "cashPkr", label: "Cash paid (Rs)", files: "payment" },
+      { key: "cashPkr", label: "Cash received (Rs)", files: "payment" },
     ]);
 
     expect(extraBoxesFor("purchase")).toEqual([

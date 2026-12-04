@@ -54,7 +54,6 @@ import {
   PIECE_CATEGORIES,
   PIN_LENGTH,
   directionOf,
-  formatGoldWeight,
   formatLedgerPKR,
   formatTola,
   isMetalKind,
@@ -401,12 +400,15 @@ function CustomerPanel({
                 <span className="w-28 shrink-0">
                   <Chip tone={up ? "callback" : "settled"}>{LEDGER_KIND_INFO[row.kind].label}</Chip>
                 </span>
+                {/* The piece first, in the order the shop says it -- what it
+                    was, how pure, how heavy -- and the note under it: the
+                    polish or kaat and the rate, or whatever was typed. The
+                    chip already says what kind of entry it is, so the line
+                    does not say it again. */}
                 <span className="min-w-32 flex-1 text-sm text-ink">
-                  {row.description ?? "—"}
-                  {/* The three piece fields as one line, in the order the shop
-                      says them: what it was, how pure, how heavy. */}
-                  {pieceLine(row) ? (
-                    <span className="nums block text-[11px] text-warmgrey">{pieceLine(row)}</span>
+                  {pieceLine(row) ?? row.description ?? "—"}
+                  {pieceLine(row) && row.description ? (
+                    <span className="nums block text-[11px] text-warmgrey">{row.description}</span>
                   ) : null}
                 </span>
                 <span
@@ -480,10 +482,14 @@ function pieceLine(row: {
   weight_g: number | string | null;
 }): string | null {
   const weight = row.weight_g === null ? null : Number(row.weight_g);
+  /* Grams first here, as the scale read them, with the tola in brackets:
+     "2.000 g (0.171 tola)". */
   const parts = [
     row.gold_category,
     row.purity,
-    weight !== null && Number.isFinite(weight) && weight > 0 ? formatGoldWeight(weight) : null,
+    weight !== null && Number.isFinite(weight) && weight > 0
+      ? `${weight.toFixed(3)} g (${formatTola(weight)})`
+      : null,
   ].filter((part): part is string => Boolean(part));
 
   return parts.length > 0 ? parts.join(" \u00b7 ") : null;
@@ -562,7 +568,7 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
       kind,
       amountPkr,
       happenedOn: day,
-      description: entryNote(description, LEDGER_KIND_INFO[kind].urdu, pricing, amountPkr),
+      description: entryNote(description, pricing, amountPkr),
       goldCategory,
       purity,
       weightG,
