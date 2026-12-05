@@ -730,6 +730,22 @@ export function accountHeadline(
   return shown.length > 0 ? { lead: "metal", metals: shown } : { lead: "money" };
 }
 
+/** One of the three equal parts of the balance card. */
+export type AccountPart = "money" | Metal;
+
+/**
+ * The balance card's three equal parts, always the same three: the rupees,
+ * the sona and the chandi. Each is its own figure, side by side, so none of
+ * them reads as a conversion of another. The headline decides only the order:
+ * whatever leads goes first.
+ */
+export function accountParts(headline: AccountHeadline): AccountPart[] {
+  if (headline.lead === "money") return ["money", "gold", "silver"];
+  const leading = headline.metals.map(({ metal }) => metal);
+  const rest = (["gold", "silver"] as const).filter((metal) => !leading.includes(metal));
+  return [...leading, ...rest, "money"];
+}
+
 /**
  * The three lines of a row in the customer's own book: what it was, the piece
  * and the day, and the working (polish or kaat, and the rate) when the counter
