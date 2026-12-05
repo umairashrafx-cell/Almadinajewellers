@@ -174,6 +174,29 @@ export function isSilverKind(kind: LedgerKind): boolean {
   return LEDGER_KIND_INFO[kind].moves === "silver";
 }
 
+/** What a book row is about, which is the picture it carries: a piece of
+ *  jewellery (sold, bought in, made or repaired, or the kaat on it), cash
+ *  changing hands, or gold or silver held. */
+export type LedgerSubject = "piece" | "cash" | "gold" | "silver";
+
+const SUBJECT_OF: Record<LedgerKind, LedgerSubject> = {
+  sale: "piece",
+  purchase: "piece",
+  charge: "piece",
+  deduction: "piece",
+  payment: "cash",
+  payout: "cash",
+  discount: "cash",
+  gold_in: "gold",
+  gold_out: "gold",
+  silver_in: "silver",
+  silver_out: "silver",
+};
+
+export function ledgerSubjectOf(kind: LedgerKind): LedgerSubject {
+  return SUBJECT_OF[kind];
+}
+
 export function isLedgerKind(value: unknown): value is LedgerKind {
   return typeof value === "string" && (LEDGER_KINDS as readonly string[]).includes(value);
 }
