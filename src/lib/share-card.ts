@@ -12,7 +12,8 @@ import {
   balanceOfMetal,
   entrySign,
   formatLedgerPKR,
-  formatTola,
+  formatLedgerGrams,
+  gramsToTola,
   isGoldKind,
   isMetalKind,
   ledgerTotals,
@@ -23,7 +24,7 @@ import {
   type Metal,
 } from "@/lib/customers";
 import { pdfFromJpeg } from "@/lib/pdf";
-import { dayName, pktDay, pktTime } from "@/lib/pkt";
+import { dayName, ledgerDay, pktDay, pktTime } from "@/lib/pkt";
 import { RATE_BOARD, formatRateDate, formatRateStamp, type RateSnapshot } from "@/lib/rates";
 import { getLang, loadUrduFont } from "@/lib/i18n";
 import { listedWeightG } from "@/lib/pricing";
@@ -1825,7 +1826,7 @@ function statementRow(
    * on this card with the contrast to carry a figure on cream.
    */
   const figure = metal
-    ? `${entrySign(entry)} ${formatTola(hasWeight ? weight : 0)}`
+    ? `${entrySign(entry)} ${formatLedgerGrams(hasWeight ? weight : 0)}`
     : `${entrySign(entry)} ${formatLedgerPKR(Number(entry.amount_pkr))}`;
 
   ctx.font = `600 27px ${SANS}`;
@@ -1837,13 +1838,13 @@ function statementRow(
   ctx.textAlign = "left";
   ctx.fillStyle = LIGHT.greenSoft;
   ctx.font = `400 21px ${SANS}`;
-  ctx.fillText(dayName(entry.happened_on), L + 20, y + 33);
+  ctx.fillText(ledgerDay(entry.happened_on), L + 20, y + 33);
 
   // What the entry was, and under it the metal if the shop recorded any.
   const detail = [
     entry.gold_category,
     entry.purity,
-    metal ? null : hasWeight ? formatTola(weight) : null,
+    metal ? null : hasWeight ? formatLedgerGrams(weight) : null,
   ]
     .filter((part): part is string => Boolean(part))
     .join(" \u00b7 ");
@@ -1989,7 +1990,7 @@ async function drawStatement(input: StatementCardInput): Promise<HTMLCanvasEleme
   y += STATEMENT_PANEL_H + 28;
 
   /*
-   * The metals, in tolas, and only the ones the shop is holding. A customer who
+   * The metals, grams first, and only the ones the shop is holding. A customer who
    * has never left gold at the counter should not read a row about it, and the
    * two never share a row: adding sona to chandi is the one thing this card
    * must never look like it is doing.
@@ -2002,7 +2003,7 @@ async function drawStatement(input: StatementCardInput): Promise<HTMLCanvasEleme
        * same pictures the customer sees on the front page. */
       icons[metal === "gold" ? "22K" : "999"],
       [METAL_WORDS[metal].urdu, held ? "Dukaan ke paas" : "Zyada nikla"],
-      [formatTola(grams), `${Math.abs(grams).toFixed(3)} grams`],
+      [formatLedgerGrams(grams), `${gramsToTola(Math.abs(grams)).toFixed(3)} tola`],
     );
     y += STATEMENT_GOLD_H;
   }

@@ -54,6 +54,21 @@ export function dayName(day: string): string {
   return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
 }
 
+/**
+ * "12 Sep 2026", for a day in a customer's book. Empty if it is not one.
+ *
+ * Not dayName: a book runs across years, and "Sat 12 Sep" from one year cannot
+ * be told from the next. The weekday is the part dropped to make room, because
+ * the statement picture's date column has room for one or the other and the
+ * year is the one that tells two entries apart.
+ */
+export function ledgerDay(day: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return "";
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
 /** Whole days from one "YYYY-MM-DD" to another. */
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);

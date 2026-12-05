@@ -7,12 +7,16 @@ import {
   PIECE_CATEGORIES,
   PIN_LENGTH,
   SILVER_PURITIES,
+  accountHeadline,
   balanceOf,
   balanceOfMetal,
+  bookRowText,
   customerEmail,
   directionOf,
   entrySign,
   formatGoldWeight,
+  formatGramsAndTola,
+  formatLedgerGrams,
   formatLedgerPKR,
   formatTola,
   goldBalanceOf,
@@ -674,5 +678,121 @@ describe("statementWhat", () => {
         word,
       ),
     ).toBe("Old bangles · Kaat 20 rati/tola");
+  });
+});
+
+describe("the customer's book in grams", () => {
+  it("writes a weight in grams alone, and grams first when the tola is beside it", () => {
+    expect(formatLedgerGrams(121.66)).toBe("121.660 g");
+    expect(formatLedgerGrams(-2)).toBe("2.000 g");
+    expect(formatGramsAndTola(11.664)).toBe("11.664 g \u00b7 1.000 tola");
+    expect(formatLedgerGrams(Number.NaN)).toBe("\u2014");
+    expect(formatGramsAndTola(Number.NaN)).toBe("\u2014");
+  });
+});
+
+describe("accountHeadline", () => {
+  const gold = (grams: number) => [
+    { metal: "gold" as const, grams },
+    { metal: "silver" as const, grams: 0 },
+  ];
+
+  it("leads with the gold when the rupees are square and the shop holds gold", () => {
+    expect(accountHeadline(0, gold(121.66))).toEqual({
+      lead: "metal",
+      metals: [{ metal: "gold", grams: 121.66, standing: "held" }],
+    });
+  });
+
+  it("keeps the money in front whenever any is owed, either way", () => {
+    expect(accountHeadline(25000, gold(121.66))).toEqual({ lead: "money" });
+    expect(accountHeadline(-25000, gold(121.66))).toEqual({ lead: "money" });
+  });
+
+  it("treats rounding dust on the rupees as square", () => {
+    expect(accountHeadline(0.3, gold(5)).lead).toBe("metal");
+  });
+
+  it("stays on the money when there is no metal worth naming", () => {
+    // 0.05 g of gold is under gold's tenth-of-a-gram line.
+    expect(accountHeadline(0, gold(0.05))).toEqual({ lead: "money" });
+    expect(accountHeadline(0, [])).toEqual({ lead: "money" });
+  });
+
+  it("names both metals, gold first, and metal the customer owes back too", () => {
+    expect(
+      accountHeadline(0, [
+        { metal: "gold", grams: -3 },
+        { metal: "silver", grams: 50 },
+      ]),
+    ).toEqual({
+      lead: "metal",
+      metals: [
+        { metal: "gold", grams: -3, standing: "over" },
+        { metal: "silver", grams: 50, standing: "held" },
+      ],
+    });
+  });
+
+  it("stays on the money when the balance cannot be read", () => {
+    expect(accountHeadline(Number.NaN, gold(10))).toEqual({ lead: "money" });
+  });
+});
+
+describe("bookRowText", () => {
+  const words = {
+    kind: "Farokht",
+    day: "12 Sep 2026",
+    piece: (value: string) => value,
+    weight: (grams: number) => `${grams.toFixed(3)} g`,
+  };
+  const entry = {
+    kind: "sale" as const,
+    description: null as string | null,
+    gold_category: "Bangles" as string | null,
+    purity: "22K" as string | null,
+    weight_g: 2 as number | null,
+  };
+
+  it("leads with the piece and puts a form-written note underneath", () => {
+    expect(
+      bookRowText({ ...entry, description: "Polish 2 g/tola \u00b7 Rate Rs 362,500/tola" }, words),
+    ).toEqual({
+      title: "Bangles",
+      detail: "12 Sep 2026 \u00b7 Farokht \u00b7 22K \u00b7 2.000 g",
+      note: "Polish 2 g/tola \u00b7 Rate Rs 362,500/tola",
+    });
+  });
+
+  it("moves an old bare rate note under the piece without rewriting it", () => {
+    const row = bookRowText(
+      {
+        kind: "gold_in",
+        description: "Rate 513000",
+        gold_category: "Pathoor",
+        purity: "23.65K",
+        weight_g: 10,
+      },
+      { ...words, kind: "Sona jama" },
+    );
+    expect(row.title).toBe("Pathoor");
+    // The weight is the row's figure on a metal entry, so it is not repeated.
+    expect(row.detail).toBe("12 Sep 2026 \u00b7 Sona jama \u00b7 23.65K");
+    expect(row.note).toBe("Rate 513000");
+  });
+
+  it("keeps a note the counter typed as the title", () => {
+    const row = bookRowText({ ...entry, description: "Shaadi ka set" }, words);
+    expect(row.title).toBe("Shaadi ka set");
+    expect(row.detail).toBe("12 Sep 2026 \u00b7 Farokht \u00b7 Bangles \u00b7 22K \u00b7 2.000 g");
+    expect(row.note).toBeNull();
+  });
+
+  it("names the kind once when there is nothing else to call the row", () => {
+    const row = bookRowText(
+      { kind: "payment", description: null, gold_category: null, purity: null, weight_g: null },
+      { ...words, kind: "Wasooli" },
+    );
+    expect(row).toEqual({ title: "Wasooli", detail: "12 Sep 2026", note: null });
   });
 });

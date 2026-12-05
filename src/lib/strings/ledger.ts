@@ -74,6 +74,20 @@ export function weightWords(text: string, lang: Lang): string {
   return lang === "ur" ? text.replace(/\btola\b/g, "تولہ").replace(/(\d) g\b/g, "$1 گرام") : text;
 }
 
+/** "YYYY-MM-DD" as a day in a customer's book, with its year, in Urdu with
+ *  Western digits: the Urdu side of ledgerDay. */
+export function ledgerDayUrdu(day: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return "";
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return date.toLocaleDateString(dateLocale("ur"), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 /** "YYYY-MM-DD" as a short day, in Urdu with Western digits. */
 export function dayNameUrdu(day: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
