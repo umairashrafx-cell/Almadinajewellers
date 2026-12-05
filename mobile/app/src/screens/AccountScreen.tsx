@@ -384,7 +384,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-gold/20 blur-3xl rtl:-left-16 rtl:right-auto"
+          className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-[radial-gradient(circle,oklch(0.72_0.1_85/0.28),transparent_70%)] rtl:-left-16 rtl:right-auto"
           aria-hidden="true"
         />
 
@@ -499,7 +499,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                       metal === "gold" ? "text-gold-deep" : "text-ink",
                     )}
                   >
-                    <Weight grams={held} />
+                    <Weight grams={held} unitClassName="text-sm" />
                     <span className="text-sm text-warmgrey">
                       <Weight grams={held} unit="tola" />
                     </span>

@@ -332,7 +332,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -top-28 -right-20 h-72 w-72 rounded-full bg-gold/20 blur-3xl"
+          className="pointer-events-none absolute -top-28 -right-20 h-72 w-72 rounded-full bg-[radial-gradient(circle,oklch(0.72_0.1_85/0.28),transparent_70%)]"
           aria-hidden="true"
         />
 
