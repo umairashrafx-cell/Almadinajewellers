@@ -1,30 +1,42 @@
-import { FileText, ImageDown, KeyRound, Loader2, LogOut, Share2, Wallet } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Coins,
+  FileText,
+  ImageDown,
+  KeyRound,
+  Loader2,
+  LogOut,
+  Share2,
+  Wallet,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useCustomerSession } from "@/hooks/use-customer-session";
 import {
-  LEDGER_KIND_INFO,
   PIN_LENGTH,
+  accountHeadline,
   balanceOf,
+  balanceOfMetal,
+  bookRowText,
   changePin,
   directionOf,
   fetchMyLedger,
-  formatGoldWeight,
+  formatLedgerGrams,
   formatLedgerPKR,
-  formatTola,
-  balanceOfMetal,
+  gramsToTola,
+  isGoldKind,
   isMetalKind,
   isValidPin,
-  METAL_WORDS,
-  metalStandingOf,
   ledgerTotals,
+  metalStandingOf,
   signInCustomer,
   signOutCustomer,
   standingOf,
   type CustomerRecord,
   type LedgerEntry,
 } from "@/lib/customers";
-import { dayName } from "@/lib/pkt";
+import { ledgerDay } from "@/lib/pkt";
 import { statementFileName, statementShareMessage } from "@/lib/share";
 import { renderStatementCard, renderStatementPdf } from "@/lib/share-card";
 import { SITE } from "@/lib/site";
@@ -32,9 +44,8 @@ import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
 import { shareImage, shareText } from "../lib/share";
-import type { Lang } from "@/lib/i18n";
 import {
-  dayNameUrdu,
+  ledgerDayUrdu,
   kindWord,
   ledgerProblem,
   metalWord,
@@ -192,18 +203,92 @@ function NoLedger({ message }: { message: string | null }) {
 // The book
 // ---------------------------------------------------------------------------
 
-/** The piece on an entry, short enough for a phone's second line. */
-function pieceOf(entry: LedgerEntry, lang: Lang): string | null {
-  const weight = entry.weight_g === null ? null : Number(entry.weight_g);
-  const parts = [
-    entry.gold_category ? pieceWord(entry.gold_category, lang) : null,
-    entry.purity ? pieceWord(entry.purity, lang) : null,
-    weight !== null && Number.isFinite(weight) && weight > 0
-      ? weightWords(formatTola(weight), lang)
-      : null,
-  ].filter((part): part is string => Boolean(part));
-  return parts.length > 0 ? parts.join(" \u00b7 ") : null;
+/** The colour a row's figure and mark carry: what it did, at a glance. */
+type RowTone = "owed" | "cleared" | "gold" | "silver";
+
+function toneOf(entry: LedgerEntry): RowTone {
+  if (isMetalKind(entry.kind)) return isGoldKind(entry.kind) ? "gold" : "silver";
+  return directionOf(entry.kind) === 1 ? "owed" : "cleared";
 }
+
+const TONE: Record<RowTone, { chip: string; figure: string }> = {
+  owed: { chip: "bg-rose/10 text-rose", figure: "text-rose" },
+  cleared: { chip: "bg-settled-tint text-settled", figure: "text-settled" },
+  gold: { chip: "bg-gold/15 text-gold-deep", figure: "text-gold-deep" },
+  silver: { chip: "bg-warmgrey/10 text-warmgrey", figure: "text-ink" },
+};
+
+function ToneMark({ tone }: { tone: RowTone }) {
+  const Icon = tone === "owed" ? ArrowUpRight : tone === "cleared" ? ArrowDownLeft : Coins;
+  return (
+    <span
+      className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", TONE[tone].chip)}
+      aria-hidden="true"
+    >
+      <Icon className="h-4 w-4" />
+    </span>
+  );
+}
+
+/*
+ * The light the balance is set in on the green card. Fixed values rather than
+ * theme tokens: the card is the rate board's emerald in both themes, and the
+ * dark theme re-points champagne and the greens for cards that are not.
+ */
+const ON_GREEN = {
+  owes: "text-rate-ivory",
+  credit: "text-[oklch(0.84_0.11_160)]",
+  clear: "text-champagne/70",
+  unknown: "text-champagne/70",
+} as const;
+
+const DOT = {
+  owes: "bg-[oklch(0.74_0.13_15)]",
+  credit: "bg-[oklch(0.78_0.12_160)]",
+  clear: "bg-gold-light",
+  unknown: "bg-gold-light",
+} as const;
+
+/**
+ * A weight, with its unit after it in the reader's own direction: "121.660 g"
+ * in English, and in Urdu the figure on the right and گرام to its left, which is
+ * where an Urdu reader comes to it. The figure itself is held left to right so
+ * its decimals and its sign stay in order.
+ */
+function Weight({
+  grams,
+  unit = "g",
+  sign,
+  unitClassName,
+}: {
+  grams: number;
+  unit?: "g" | "tola";
+  sign?: string;
+  unitClassName?: string;
+}) {
+  const t = useT();
+  const value = unit === "g" ? Math.abs(grams) : gramsToTola(Math.abs(grams));
+  const word = t.lang === "ur" ? (unit === "g" ? "گرام" : "تولہ") : unit === "g" ? "g" : "tola";
+  return (
+    <span className="inline-flex items-baseline gap-1">
+      <span dir="ltr" className="nums">
+        {sign ? `${sign} ` : ""}
+        {Number.isFinite(value) ? value.toFixed(3) : "—"}
+      </span>
+      <span className={unitClassName}>{word}</span>
+    </span>
+  );
+}
+
+/** Urdu with figures in it, held as one run so a weight or a purity is not
+ *  split from its unit by the line's direction. Nothing in English. */
+function isolate(text: string, lang: string): string {
+  // First-strong isolate: the run takes the direction of its first letter.
+  return lang === "ur" ? `${FSI}${text}${PDI}` : text;
+}
+
+const FSI = String.fromCharCode(0x2068);
+const PDI = String.fromCharCode(0x2069);
 
 function Ledger({ customer }: { customer: CustomerRecord }) {
   const [entries, setEntries] = useState<LedgerEntry[] | null>(null);
@@ -253,12 +338,26 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
     const grams = balanceOfMetal(entries, metal);
     return { metal, grams, standing: metalStandingOf(grams, metal) };
   });
+  const headline = accountHeadline(balance, metals);
+  const grams = (value: number) => weightWords(formatLedgerGrams(value), t.lang);
+
+  const standingWords =
+    standing === "owes"
+      ? t("acct.owes")
+      : standing === "credit"
+        ? t("acct.credit")
+        : standing === "clear"
+          ? t("acct.clear")
+          : t("acct.ask");
 
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate font-display text-xl font-light tracking-wide text-primary">
+          <p className="text-[10px] font-semibold tracking-[0.25em] text-gold-deep uppercase">
+            {t("acct.title")}
+          </p>
+          <h1 className="mt-0.5 truncate font-display text-2xl font-light tracking-wide text-primary">
             {customer.name}
           </h1>
           <p className="nums text-xs text-warmgrey" dir="ltr">
@@ -276,95 +375,155 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
       </div>
 
       {/* The balance. The reason the screen exists, so it is the first thing
-          on it and the largest. */}
-      <div className="card-lift-sm mt-5 overflow-hidden rounded-2xl bg-white">
+          on it and the largest, on the rate board's own emerald. Money leads
+          whenever any is owed either way; when the rupees are square and
+          metal is held, the metal does. */}
+      <section className="relative mt-5 overflow-hidden rounded-3xl bg-gradient-to-br from-rate-emerald via-rate-forest to-primary-deep p-5 text-rate-ivory shadow-[0_14px_30px_-18px_oklch(0.16_0.035_160/0.7)] rtl:bg-gradient-to-bl">
         <div
-          className="h-1 bg-gradient-to-r from-gold via-champagne to-gold rtl:bg-gradient-to-l"
+          className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-light to-transparent"
           aria-hidden="true"
         />
-        <div className="p-5">
-          <p className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-            {standing === "credit" ? t("acct.yourCredit") : t("acct.balance")}
-          </p>
-          <p
-            className={cn(
-              "nums mt-1.5 font-display text-4xl font-light",
-              standing === "credit" ? "text-settled" : null,
-              standing === "clear" ? "text-warmgrey" : "text-primary",
-            )}
-          >
-            {formatLedgerPKR(balance)}
-          </p>
-          <p className="mt-1.5 text-sm font-medium text-ink/70">
-            {standing === "owes"
-              ? t("acct.owes")
-              : standing === "credit"
-                ? t("acct.credit")
-                : standing === "clear"
-                  ? t("acct.clear")
-                  : t("acct.ask")}
-          </p>
+        <div
+          className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-[radial-gradient(circle,oklch(0.72_0.1_85/0.28),transparent_70%)] rtl:-left-16 rtl:right-auto"
+          aria-hidden="true"
+        />
 
-          {entries.length > 0 ? (
-            <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-gold/20 pt-4">
-              <div>
-                <dt className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-                  {t("acct.totalTaken")}
-                </dt>
-                <dd className="nums mt-0.5 font-display text-xl font-light text-primary">
-                  {formatLedgerPKR(totals.owedAdded)}
-                </dd>
+        {headline.lead === "metal" ? (
+          <div className="relative space-y-5">
+            {headline.metals.map(({ metal, grams: held, standing: way }, i) => (
+              <div key={metal}>
+                <p className="text-[10px] font-semibold tracking-[0.25em] text-champagne/70 uppercase">
+                  {t(way === "held" ? "acct.metalHeld" : "acct.metalOver", {
+                    metal: metalWord(metal, t.lang),
+                  })}
+                </p>
+                <p
+                  className={cn(
+                    "mt-1.5 font-display font-light",
+                    i === 0 ? "text-[2.75rem] leading-tight" : "text-3xl",
+                    metal === "gold" ? "text-gold-light" : "text-rate-ivory",
+                  )}
+                >
+                  <Weight grams={held} unitClassName="text-base text-champagne/70" />
+                </p>
+                <p className="mt-0.5 text-sm text-champagne/70">
+                  <Weight grams={held} unit="tola" />
+                </p>
               </div>
-              <div>
-                <dt className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-                  {t("acct.totalGiven")}
-                </dt>
-                <dd className="nums mt-0.5 font-display text-xl font-light text-settled">
-                  {formatLedgerPKR(totals.owedCleared)}
-                </dd>
+            ))}
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-champagne/85">
+              <span className={cn("h-1.5 w-1.5 rounded-full", DOT[standing])} aria-hidden="true" />
+              <span className="nums" dir="ltr">
+                {formatLedgerPKR(balance)}
+              </span>
+              <span aria-hidden="true">·</span>
+              {standingWords}
+            </p>
+          </div>
+        ) : (
+          <div className="relative">
+            <p className="text-[10px] font-semibold tracking-[0.25em] text-champagne/70 uppercase">
+              {standing === "credit" ? t("acct.yourCredit") : t("acct.balance")}
+            </p>
+            <p
+              dir="ltr"
+              className={cn(
+                "nums mt-1.5 font-display text-[2.75rem] leading-tight font-light rtl:text-right",
+                ON_GREEN[standing],
+              )}
+            >
+              {formatLedgerPKR(balance)}
+            </p>
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-champagne/85">
+              <span className={cn("h-1.5 w-1.5 rounded-full", DOT[standing])} aria-hidden="true" />
+              {standingWords}
+            </p>
+          </div>
+        )}
+
+        {entries.length > 0 ? (
+          <dl className="relative mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
+            <div>
+              <dt className="text-[10px] font-semibold tracking-[0.2em] text-champagne/70 uppercase">
+                {t("acct.totalTaken")}
+              </dt>
+              <dd className="nums mt-1 flex items-center gap-2 font-display text-lg font-light text-rate-ivory">
+                <span
+                  className={cn("h-1.5 w-1.5 shrink-0 rounded-full", DOT.owes)}
+                  aria-hidden="true"
+                />
+                <span dir="ltr">{formatLedgerPKR(totals.owedAdded)}</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[10px] font-semibold tracking-[0.2em] text-champagne/70 uppercase">
+                {t("acct.totalGiven")}
+              </dt>
+              <dd className="nums mt-1 flex items-center gap-2 font-display text-lg font-light text-rate-ivory">
+                <span
+                  className={cn("h-1.5 w-1.5 shrink-0 rounded-full", DOT.credit)}
+                  aria-hidden="true"
+                />
+                <span dir="ltr">{formatLedgerPKR(totals.owedCleared)}</span>
+              </dd>
+            </div>
+          </dl>
+        ) : null}
+      </section>
+
+      {/* The metal the shop holds, when the money leads -- a second thing
+          owed, not a conversion of the balance above. Only when there is
+          some, and stacked: this is a phone. */}
+      {headline.lead === "money"
+        ? metals.map(({ metal, grams: held, standing: way }) =>
+            way === "none" ? null : (
+              <div
+                key={metal}
+                className={cn(
+                  "mt-3 flex items-center gap-3 rounded-2xl border px-4 py-3",
+                  metal === "gold"
+                    ? "border-gold/35 bg-gradient-to-br from-champagne/50 to-card rtl:bg-gradient-to-bl"
+                    : "border-warmgrey/20 bg-muted/50",
+                )}
+              >
+                <ToneMark tone={metal} />
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
+                    {t(way === "held" ? "acct.metalHeld" : "acct.metalOver", {
+                      metal: metalWord(metal, t.lang),
+                    })}
+                  </p>
+                  <p
+                    className={cn(
+                      "mt-0.5 flex flex-wrap items-baseline gap-x-2 font-display text-xl font-light",
+                      metal === "gold" ? "text-gold-deep" : "text-ink",
+                    )}
+                  >
+                    <Weight grams={held} unitClassName="text-sm" />
+                    <span className="text-sm text-warmgrey">
+                      <Weight grams={held} unit="tola" />
+                    </span>
+                  </p>
+                </div>
               </div>
-            </dl>
-          ) : null}
-        </div>
-      </div>
+            ),
+          )
+        : null}
 
       <SendStatement name={customer.name} entries={entries} />
 
-      {/* The metal the shop holds -- a second thing owed, not a conversion of
-          the balance above. Only when there is some, and stacked rather than
-          side by side: this is a phone, and two figures in one row at 375px
-          are two figures nobody reads. */}
-      {metals.map(({ metal, grams, standing }) =>
-        standing === "none" ? null : (
-          <div
-            key={metal}
-            className={cn(
-              "mt-4 rounded-2xl border px-4 py-3",
-              metal === "gold"
-                ? "border-gold/30 bg-champagne/30"
-                : "border-warmgrey/25 bg-muted/40",
-            )}
-          >
-            <p className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-              {t(standing === "held" ? "acct.metalHeld" : "acct.metalOver", {
-                metal: metalWord(metal, t.lang),
-              })}
-            </p>
-            <p
-              className={cn(
-                "nums mt-1 font-display text-xl font-light",
-                metal === "gold" ? "text-gold-deep" : "text-ink",
-              )}
-            >
-              {weightWords(formatGoldWeight(grams), t.lang)}
-            </p>
-          </div>
-        ),
-      )}
-
-      <h2 className="mt-7 mb-2.5 text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
-        {t("acct.hisaab")}
-      </h2>
+      <div className="mt-7 mb-2.5 flex items-center gap-3">
+        <h2 className="text-[10px] font-semibold tracking-[0.25em] text-gold-deep uppercase">
+          {t("acct.hisaab")}
+        </h2>
+        <span
+          className="h-px flex-1 bg-gradient-to-r from-gold/40 to-transparent rtl:bg-gradient-to-l"
+          aria-hidden="true"
+        />
+        {entries.length > 0 ? (
+          <span className="nums text-[11px] text-warmgrey">{entries.length}</span>
+        ) : null}
+      </div>
 
       {entries.length === 0 ? (
         <div className="rounded-2xl border border-gold/25 bg-white p-6 text-center">
@@ -372,42 +531,49 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           <p className="mt-2.5 text-sm text-warmgrey">{t("acct.empty")}</p>
         </div>
       ) : (
-        <ul className="overflow-hidden rounded-2xl border border-gold/25 bg-white">
+        <ul className="card-lift-sm overflow-hidden rounded-2xl border border-gold/20 bg-white">
           {entries.map((entry) => {
+            const tone = toneOf(entry);
             const up = directionOf(entry.kind) === 1;
+            const row = bookRowText(entry, {
+              kind: kindWord(entry.kind, t.lang),
+              day: isolate(
+                t.lang === "ur" ? ledgerDayUrdu(entry.happened_on) : ledgerDay(entry.happened_on),
+                t.lang,
+              ),
+              piece: (value) => isolate(pieceWord(value, t.lang), t.lang),
+              weight: (value) => isolate(grams(value), t.lang),
+            });
             return (
               <li
                 key={entry.id}
-                className="flex items-center gap-3 border-b border-gold/15 px-4 py-3 last:border-b-0"
+                className="flex items-center gap-3 border-b border-gold/10 px-4 py-3 last:border-b-0"
               >
+                <ToneMark tone={tone} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-ink">
-                    {entry.description ?? kindWord(entry.kind, t.lang)}
+                  <span className="block truncate text-sm font-medium text-ink">{row.title}</span>
+                  <span className="nums block text-[11px] leading-snug text-warmgrey">
+                    {row.detail}
                   </span>
-                  {/* The kind is named once: under the description, or in
-                      place of it when the shop filed none. */}
-                  <span className="nums block truncate text-[11px] text-warmgrey">
-                    {[
-                      t.lang === "ur" ? dayNameUrdu(entry.happened_on) : dayName(entry.happened_on),
-                      entry.description ? kindWord(entry.kind, t.lang) : null,
-                      pieceOf(entry, t.lang),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
+                  {row.note ? (
+                    <span
+                      className="nums mt-0.5 block text-[11px] leading-snug text-gold-deep/80 rtl:text-right"
+                      dir="ltr"
+                    >
+                      {row.note}
+                    </span>
+                  ) : null}
                 </span>
-                <span
-                  dir="ltr"
-                  className={cn(
-                    "nums shrink-0 text-sm font-semibold",
-                    up ? "text-primary" : "text-settled",
-                  )}
-                >
+                <span className={cn("shrink-0 text-sm font-semibold", TONE[tone].figure)}>
                   {/* Metal, not money, on a metal kind: "Rs. 0" would say
                       nothing true about it. */}
-                  {isMetalKind(entry.kind)
-                    ? `${up ? "−" : "+"} ${weightWords(formatTola(Number(entry.weight_g ?? 0)), t.lang)}`
-                    : `${up ? "+" : "−"} ${formatLedgerPKR(Number(entry.amount_pkr))}`}
+                  {isMetalKind(entry.kind) ? (
+                    <Weight grams={Number(entry.weight_g ?? 0)} sign={up ? "−" : "+"} />
+                  ) : (
+                    <span dir="ltr" className="nums">
+                      {`${up ? "+" : "−"} ${formatLedgerPKR(Number(entry.amount_pkr))}`}
+                    </span>
+                  )}
                 </span>
               </li>
             );

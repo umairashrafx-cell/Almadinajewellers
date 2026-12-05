@@ -251,7 +251,7 @@ describe("statementShareMessage", () => {
       ],
       at: AT,
     });
-    expect(wordy).toContain("Bridal set wi…");
+    expect(wordy).toContain("Bridal set …");
     /*
      * The monospace lines are the ones that must fit: WhatsApp does not wrap a
      * code block, it scrolls it sideways, so a line too long for the screen
@@ -263,7 +263,7 @@ describe("statementShareMessage", () => {
 
   /*
    * Gold on the statement. The weight the shop holds is a second thing owed,
-   * in tolas, and these say so on the message as well as on the screens.
+   * in grams, and these say so on the message as well as on the screens.
    */
   const GOLD: LedgerEntry[] = [
     entry({
@@ -279,27 +279,29 @@ describe("statementShareMessage", () => {
     entry({ kind: "charge", amount_pkr: 2000, happened_on: "2026-11-24", description: "Banwai" }),
   ];
 
-  it("gives the gold its own line, in tolas, saying who holds it", () => {
+  it("gives the gold its own line, grams first, saying who holds it", () => {
     const gold = statementShareMessage({ name: "Bilal Test", entries: GOLD, at: AT });
-    expect(gold).toContain("Sona: *2.000 tola*");
+    expect(gold).toContain("Sona: *23.328 g · 2.000 tola*");
     expect(gold).toContain("Dukaan ke paas");
   });
 
   it("says nothing about gold when there is none", () => {
     const money = statementShareMessage({ name: "Bilal Test", entries: LEDGER, at: AT });
     expect(money).not.toContain("Sona:");
-    expect(money).not.toContain("t = tola");
+    expect(money).not.toContain("g = gram");
   });
 
   it("prints a gold entry as weight, not as the zero rupees it carries", () => {
     const gold = statementShareMessage({ name: "Bilal Test", entries: GOLD, at: AT });
     const row = monospaceLines(gold).find((line) => line.includes("Purani"));
-    expect(row).toContain("+ 2.000t");
+    expect(row).toContain("+ 23.328g");
+    // The day carries its year, as the screens do.
+    expect(row).toMatch(/^26 Nov 2026 /);
     // The rupee figure it carries is zero, and zero is not on the line.
     expect(row).not.toContain("Rs");
     expect(row).not.toMatch(/\s0$/);
     // And the unit is named, once, under the block.
-    expect(gold).toContain("PKR \u00b7 t = tola");
+    expect(gold).toContain("PKR \u00b7 g = gram");
   });
 
   it("keeps a mixed block inside the width WhatsApp will not wrap", () => {
@@ -326,7 +328,7 @@ describe("statementShareMessage", () => {
       at: AT,
     });
     const row = monospaceLines(back).find((line) => line.includes("Wapas"));
-    expect(row).toContain("- 1.000t");
+    expect(row).toContain("- 11.664g");
     // Nothing is held any more, so the standing line is the overdrawn one.
     expect(back).toContain("Zyada nikla");
   });
@@ -348,7 +350,7 @@ describe("rows filed with a kind the form no longer offers", () => {
 
   it("still names each one by its kind", () => {
     // Cut to fit the column, as every long name is.
-    expect(text).toContain("Banwai / mara…");
+    expect(text).toContain("Banwai / ma…");
     expect(text).toContain("Kaat");
     expect(text).toContain("Riayat");
   });

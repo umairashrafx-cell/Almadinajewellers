@@ -4,23 +4,23 @@ import {
   balanceOf,
   entrySign,
   formatLedgerPKR,
-  formatTola,
+  formatGramsAndTola,
+  formatLedgerGrams,
   balanceOfMetal,
   METAL_WORDS,
   metalStandingOf,
-  gramsToTola,
   isMetalKind,
   ledgerTotals,
   standingOf,
   statementWhat,
   type LedgerEntry,
 } from "@/lib/customers";
-import { dayName, pktDay, pktTime } from "@/lib/pkt";
+import { dayName, ledgerDay, pktDay, pktTime } from "@/lib/pkt";
 import { listedWeightG } from "@/lib/pricing";
 import { formatRateDate, rateFor, rateStampParts, type RateSnapshot } from "@/lib/rates";
 import { SITE, formatGrams, formatPKR, productUrl } from "@/lib/site";
 import { ltr, type Lang } from "@/lib/i18n";
-import { dayNameUrdu, kindWord, metalWord, weightWords } from "@/lib/strings/ledger";
+import { dayNameUrdu, kindWord, ledgerDayUrdu, metalWord, weightWords } from "@/lib/strings/ledger";
 import { metalLabel } from "@/lib/strings/shared";
 
 /**
@@ -261,7 +261,7 @@ export function statementShareMessage(
   ];
 
   /*
-   * Metal is a second thing owed, in tolas, not a conversion of the rupee
+   * Metal is a second thing owed, in grams, not a conversion of the rupee
    * balance above - so it gets a line of its own, and only when there is some.
    * A customer who has never left gold at the shop should not read about it,
    * and one who leaves only chandi should not be sent a line about sona.
@@ -270,7 +270,7 @@ export function statementShareMessage(
     if (standing === "none") continue;
     lines.push(
       "",
-      `${METAL_WORDS[metal].urdu}: *${formatTola(grams)}*`,
+      `${METAL_WORDS[metal].urdu}: *${formatGramsAndTola(grams)}*`,
       standing === "held"
         ? "Dukaan ke paas"
         : standing === "over"
@@ -309,15 +309,16 @@ export function statementShareMessage(
    * WhatsApp does not wrap a monospace block, it scrolls it sideways. One line
    * wider than the screen takes the column of figures off the edge with it, and
    * those figures are the reason for the block. So the weekday is dropped from
-   * each date, a long description is cut, and "Rs." is said once underneath
+   * each date (the year stays: a book runs across years), a long
+   * description is cut to twelve, and "Rs." is said once underneath
    * instead of on every line.
    */
-  const days = shown.map((entry) => dayName(entry.happened_on).split(" ").slice(1).join(" "));
-  const dayWidth = Math.max(...days.map((day) => day.length)) + 2;
+  const days = shown.map((entry) => ledgerDay(entry.happened_on));
+  const dayWidth = Math.max(...days.map((day) => day.length)) + 1;
   /*
    * One column, two units. A metal entry carries no money - the database holds
    * zero rupees on it - so a "0" there would be worse than useless; its figure
-   * is the weight, marked with a "t" and named in the footnote under the
+   * is the weight in grams, marked with a "g" and named in the footnote under the
    * block. Both units are right-aligned together so the column has one edge.
    *
    * Which metal a weight is stays readable from the row’s own description,
@@ -328,7 +329,7 @@ export function statementShareMessage(
   const digits = alignRight(
     shown.map((entry) =>
       isMetalKind(entry.kind)
-        ? `${gramsToTola(Math.abs(Number(entry.weight_g ?? 0))).toFixed(3)}t`
+        ? `${Math.abs(Number(entry.weight_g ?? 0)).toFixed(3)}g`
         : figure(Number(entry.amount_pkr)),
     ),
   );
@@ -339,7 +340,7 @@ export function statementShareMessage(
     "```",
     ...shown.map((entry, i) => {
       const what = statementWhat(entry, LEDGER_KIND_INFO[entry.kind].urdu);
-      const short = what.length > 14 ? `${what.slice(0, 13)}\u2026` : what;
+      const short = what.length > 12 ? `${what.slice(0, 11)}\u2026` : what;
       /*
        * The sign is the direction the database generates, not a guess from the
        * amount: a payment is a minus because `payment` subtracts, which is the
@@ -347,10 +348,10 @@ export function statementShareMessage(
        * is read from the metal's side instead. entrySign knows both.
        */
       const sign = entrySign(entry);
-      return `${pad(days[i] ?? "", dayWidth)}${pad(short, 16)}${sign} ${digits[i]}`;
+      return `${pad(days[i] ?? "", dayWidth)}${pad(short, 13)}${sign} ${digits[i]}`;
     }),
     "```",
-    anyMetal ? "PKR \u00b7 t = tola" : "PKR",
+    anyMetal ? "PKR \u00b7 g = gram" : "PKR",
   );
 
   const rest = entries.length - shown.length;
@@ -404,7 +405,7 @@ function statementShareMessageUrdu({
     if (held === "none") continue;
     lines.push(
       "",
-      `${metalWord(metal, "ur")}: *${ltr(weightWords(formatTola(grams), "ur"))}*`,
+      `${metalWord(metal, "ur")}: *${ltr(weightWords(formatGramsAndTola(grams), "ur"))}*`,
       held === "held"
         ? "دکان کے پاس"
         : held === "over"
@@ -429,10 +430,10 @@ function statementShareMessageUrdu({
     "",
     "*تفصیل*",
     ...shown.map((entry) => {
-      const day = dayNameUrdu(entry.happened_on).split("، ").pop() ?? "";
+      const day = ledgerDayUrdu(entry.happened_on);
       const what = statementWhat(entry, kindWord(entry.kind, "ur"));
       const figure = isMetalKind(entry.kind)
-        ? weightWords(formatTola(Math.abs(Number(entry.weight_g ?? 0))), "ur")
+        ? weightWords(formatLedgerGrams(Math.abs(Number(entry.weight_g ?? 0))), "ur")
         : formatLedgerPKR(Number(entry.amount_pkr));
       return `${day} · ${what} · ${ltr(`${entrySign(entry)} ${figure}`)}`;
     }),

@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { KeyRound, Loader2, LogOut, Wallet } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Coins,
+  KeyRound,
+  Loader2,
+  LogOut,
+  Wallet,
+} from "lucide-react";
 
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
@@ -18,27 +26,32 @@ import { useCustomerSession } from "@/hooks/use-customer-session";
 import {
   LEDGER_KIND_INFO,
   PIN_LENGTH,
+  accountHeadline,
+  balanceOf,
+  balanceOfMetal,
+  bookRowText,
   changePin,
   directionOf,
   fetchMyLedger,
-  formatGoldWeight,
+  formatGramsAndTola,
+  formatLedgerGrams,
   formatLedgerPKR,
   formatTola,
-  balanceOfMetal,
+  isGoldKind,
   isMetalKind,
   isValidPin,
+  ledgerTotals,
   METAL_WORDS,
   metalStandingOf,
-  ledgerTotals,
-  balanceOf,
   signInCustomer,
   signOutCustomer,
   standingOf,
   type CustomerRecord,
+  type LedgerEntry,
 } from "@/lib/customers";
 import { shareOnWhatsApp, statementFileName, statementShareMessage } from "@/lib/share";
 import { renderStatementCard, renderStatementPdf } from "@/lib/share-card";
-import { dayName } from "@/lib/pkt";
+import { ledgerDay } from "@/lib/pkt";
 import { SITE, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { EnglishMain } from "@/components/page/EnglishMain";
@@ -216,20 +229,48 @@ function NoLedger({ message }: { message: string | null }) {
 // The book
 // ---------------------------------------------------------------------------
 
-/** The piece on an entry, short enough for the second line of a row. */
-function pieceOf(entry: {
-  gold_category: string | null;
-  purity: string | null;
-  weight_g: number | string | null;
-}): string | null {
-  const weight = entry.weight_g === null ? null : Number(entry.weight_g);
-  const parts = [
-    entry.gold_category,
-    entry.purity,
-    weight !== null && Number.isFinite(weight) && weight > 0 ? formatTola(weight) : null,
-  ].filter((part): part is string => Boolean(part));
-  return parts.length > 0 ? parts.join(" \u00b7 ") : null;
+/** The colour a row's figure and mark carry: what it did, at a glance. */
+type RowTone = "owed" | "cleared" | "gold" | "silver";
+
+function toneOf(entry: LedgerEntry): RowTone {
+  if (isMetalKind(entry.kind)) return isGoldKind(entry.kind) ? "gold" : "silver";
+  return directionOf(entry.kind) === 1 ? "owed" : "cleared";
 }
+
+const TONE: Record<RowTone, { chip: string; figure: string }> = {
+  owed: { chip: "bg-rose/10 text-rose", figure: "text-rose" },
+  cleared: { chip: "bg-settled-tint text-settled", figure: "text-settled" },
+  gold: { chip: "bg-gold/15 text-gold-deep", figure: "text-gold-deep" },
+  silver: { chip: "bg-warmgrey/10 text-warmgrey", figure: "text-ink" },
+};
+
+function ToneMark({ tone }: { tone: RowTone }) {
+  const Icon = tone === "owed" ? ArrowUpRight : tone === "cleared" ? ArrowDownLeft : Coins;
+  return (
+    <span
+      className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", TONE[tone].chip)}
+      aria-hidden="true"
+    >
+      <Icon className="h-4 w-4" />
+    </span>
+  );
+}
+
+/** The light the balance is set in on the green card. Fixed values, not theme
+ *  tokens: the card is the rate board's emerald in every theme. */
+const ON_GREEN = {
+  owes: "text-rate-ivory",
+  credit: "text-[oklch(0.84_0.11_160)]",
+  clear: "text-champagne/80",
+  unknown: "text-champagne/80",
+} as const;
+
+const DOT = {
+  owes: "bg-[oklch(0.74_0.13_15)]",
+  credit: "bg-[oklch(0.78_0.12_160)]",
+  clear: "bg-gold-light",
+  unknown: "bg-champagne",
+} as const;
 
 function Ledger({ customer }: { customer: CustomerRecord }) {
   const { data, isPending, error } = useQuery({
@@ -247,12 +288,25 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
     const grams = balanceOfMetal(entries, metal);
     return { metal, grams, standing: metalStandingOf(grams, metal) };
   });
+  const headline = accountHeadline(balance, metals);
+
+  const standingWords =
+    standing === "owes"
+      ? "Aap ke zimme"
+      : standing === "credit"
+        ? "Dukaan ke paas"
+        : standing === "clear"
+          ? "Hisaab barabar"
+          : "Hisaab nahi parha ja saka — dukaan se raabta karein";
 
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-light tracking-wide text-primary">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold-deep">
+            Mera hisaab
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-light tracking-wide text-primary">
             {customer.name}
           </h1>
           <p className="nums mt-1 text-sm text-warmgrey">+{customer.phone}</p>
@@ -266,106 +320,144 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
         </div>
       </div>
 
-      {/* The balance, which is what somebody opened this page for. */}
-      <div className="mt-8 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-lift)]">
-        <div className="h-1 bg-gradient-to-r from-gold via-champagne to-gold" aria-hidden="true" />
-        <div className="p-6 sm:p-8">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-            {standing === "credit" ? "Aap ka jama" : "Baqaya"}
-          </p>
-          <p
-            className={cn(
-              "nums mt-2 font-display text-5xl font-light",
-              standing === "owes" ? "text-primary" : null,
-              standing === "credit" ? "text-settled" : null,
-              standing === "clear" ? "text-warmgrey" : null,
-            )}
-          >
-            {isPending ? "—" : formatLedgerPKR(balance)}
-          </p>
-          <p className="mt-2 text-sm font-medium text-ink/70">
-            {isPending
-              ? ""
-              : standing === "owes"
-                ? "Aap ke zimme"
-                : standing === "credit"
-                  ? "Dukaan ke paas"
-                  : standing === "clear"
-                    ? "Hisaab barabar"
-                    : "Hisaab nahi parha ja saka — dukaan se raabta karein"}
-          </p>
+      {/*
+        The balance, which is what somebody opened this page for: the rate
+        board's emerald, so the one figure that matters is set the way the
+        shop's own board is. Money leads whenever any is owed either way; when
+        the rupees are square and metal is held, the metal does.
+      */}
+      <section className="relative mt-8 overflow-hidden rounded-3xl bg-gradient-to-br from-rate-emerald via-rate-forest to-primary-deep p-6 text-rate-ivory shadow-[var(--shadow-lift)] sm:p-9">
+        <div
+          className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-light to-transparent"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -top-28 -right-20 h-72 w-72 rounded-full bg-[radial-gradient(circle,oklch(0.72_0.1_85/0.28),transparent_70%)]"
+          aria-hidden="true"
+        />
 
-          {/*
-            The metal the shop is holding, which is a second thing owed and not
-            a conversion of the first. Shown only when there is some: a line
-            reading "0.000 tola" on every cash customer's page is noise, and
-            on a page this short noise is most of it. Two boxes side by side
-            when the shop holds both, because adding sona to chandi is the one
-            thing this page must never look like it is doing.
-          */}
-          {isPending ? null : (
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {metals.map(({ metal, grams, standing }) =>
-                standing === "none" ? null : (
-                  <div
-                    key={metal}
+        {isPending ? (
+          <p className="nums relative font-display text-5xl font-light text-champagne/60">—</p>
+        ) : headline.lead === "metal" ? (
+          <div className="relative space-y-6">
+            {headline.metals.map(({ metal, grams, standing: held }, i) => (
+              <div key={metal}>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-champagne/70">
+                  {METAL_WORDS[metal].urdu} {held === "held" ? "dukaan ke paas" : "zyada nikla"}
+                </p>
+                <p
+                  className={cn(
+                    "nums mt-2 font-display font-light",
+                    i === 0 ? "text-5xl sm:text-6xl" : "text-3xl sm:text-4xl",
+                    metal === "gold" ? "text-gold-light" : "text-rate-ivory",
+                  )}
+                >
+                  {Math.abs(grams).toFixed(3)}
+                  <span className="ml-1.5 text-xl text-champagne/70">g</span>
+                </p>
+                <p className="nums mt-1 text-sm text-champagne/70">{formatTola(grams)}</p>
+              </div>
+            ))}
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-champagne">
+              <span className={cn("h-1.5 w-1.5 rounded-full", DOT[standing])} aria-hidden="true" />
+              <span className="nums">{formatLedgerPKR(balance)}</span>
+              <span aria-hidden="true">·</span>
+              {standingWords}
+            </p>
+          </div>
+        ) : (
+          <div className="relative">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-champagne/70">
+              {standing === "credit" ? "Aap ka jama" : "Baqaya"}
+            </p>
+            <p
+              className={cn(
+                "nums mt-2 font-display text-5xl font-light sm:text-6xl",
+                ON_GREEN[standing],
+              )}
+            >
+              {formatLedgerPKR(balance)}
+            </p>
+            <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-champagne">
+              <span className={cn("h-1.5 w-1.5 rounded-full", DOT[standing])} aria-hidden="true" />
+              {standingWords}
+            </p>
+          </div>
+        )}
+
+        {!isPending && entries.length > 0 ? (
+          <dl className="relative mt-8 grid grid-cols-2 gap-4 border-t border-white/10 pt-5">
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.2em] text-champagne/60">
+                Kul liya
+              </dt>
+              <dd className="nums mt-1 flex items-center gap-2 font-display text-xl font-light text-rate-ivory sm:text-2xl">
+                <span className={cn("h-1.5 w-1.5 rounded-full", DOT.owes)} aria-hidden="true" />
+                {formatLedgerPKR(totals.owedAdded)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.2em] text-champagne/60">
+                Kul diya
+              </dt>
+              <dd className="nums mt-1 flex items-center gap-2 font-display text-xl font-light text-rate-ivory sm:text-2xl">
+                <span className={cn("h-1.5 w-1.5 rounded-full", DOT.credit)} aria-hidden="true" />
+                {formatLedgerPKR(totals.owedCleared)}
+              </dd>
+            </div>
+          </dl>
+        ) : null}
+      </section>
+
+      {/*
+        The metal the shop is holding, when the money leads: a second thing
+        owed and not a conversion of the first. Shown only when there is some,
+        and never one box for both metals, because adding sona to chandi is the
+        one thing this page must never look like it is doing.
+      */}
+      {!isPending && headline.lead === "money" ? (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {metals.map(({ metal, grams, standing: held }) =>
+            held === "none" ? null : (
+              <div
+                key={metal}
+                className={cn(
+                  "flex items-center gap-4 rounded-2xl border px-5 py-4",
+                  metal === "gold"
+                    ? "border-gold/35 bg-gradient-to-br from-champagne/60 to-card"
+                    : "border-warmgrey/20 bg-gradient-to-br from-muted to-card",
+                )}
+              >
+                <ToneMark tone={metal} />
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
+                    {METAL_WORDS[metal].urdu} {held === "held" ? "dukaan ke paas" : "zyada nikla"}
+                  </p>
+                  <p
                     className={cn(
-                      "rounded-xl border px-4 py-3",
-                      metal === "gold"
-                        ? "border-gold/30 bg-champagne/25"
-                        : "border-warmgrey/25 bg-muted/40",
+                      "nums mt-0.5 font-display text-2xl font-light",
+                      metal === "gold" ? "text-gold-deep" : "text-ink",
                     )}
                   >
-                    <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                      {METAL_WORDS[metal].urdu}{" "}
-                      {standing === "held" ? "dukaan ke paas" : "zyada nikla"}
-                    </p>
-                    <p
-                      className={cn(
-                        "nums mt-1 font-display text-2xl font-light",
-                        metal === "gold" ? "text-gold-deep" : "text-ink",
-                      )}
-                    >
-                      {formatGoldWeight(grams)}
-                    </p>
-                  </div>
-                ),
-              )}
-            </div>
+                    {formatGramsAndTola(grams)}
+                  </p>
+                </div>
+              </div>
+            ),
           )}
-
-          {!isPending && entries.length > 0 ? (
-            <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-gold/20 pt-5">
-              <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                  Kul liya
-                </dt>
-                <dd className="nums mt-1 font-display text-2xl font-light text-primary">
-                  {formatLedgerPKR(totals.owedAdded)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                  Kul diya
-                </dt>
-                <dd className="nums mt-1 font-display text-2xl font-light text-settled">
-                  {formatLedgerPKR(totals.owedCleared)}
-                </dd>
-              </div>
-            </dl>
-          ) : null}
         </div>
-      </div>
+      ) : null}
 
       {/*
         Sending the statement on, which customers ask for at the counter and
         then lose. The link carries no recipient, so WhatsApp asks the customer
-        who to send it to - usually themselves, or whoever in the family keeps
-        the accounts. Only offered once there is something to send.
+        who to send it to. Only offered once there is something to send. The
+        picture and the document share the second line, as two halves: three
+        buttons side by side need more than a 375px phone has.
       */}
       {!isPending && entries.length > 0 ? (
-        <div className="mt-4 space-y-3">
-          <Button variant="outline" asChild>
+        <div className="mt-5 space-y-3">
+          <Button variant="outline" asChild className="w-full border-gold/50 sm:w-auto">
             <a
               href={shareOnWhatsApp(statementShareMessage({ name: customer.name, entries }))}
               target="_blank"
@@ -375,27 +467,14 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
               Statement bhejein
             </a>
           </Button>
-          {/*
-            The same statement as a picture and as a document, for the customer
-            who wants to keep it or show it somewhere a chat message will not
-            do. Both are drawn from the entries on this page.
-
-            On their own line, sharing the width: all three side by side needs
-            more than a 375px phone has, and three buttons that wrap look like
-            a mistake where two deliberate halves do not. The arbitrary variant
-            reaches the span ShareCardButton wraps itself in.
-          */}
           <div className="flex gap-3 [&>span]:flex-1">
             <ShareCardButton
               render={() => renderStatementCard({ name: customer.name, entries })}
               title={`Hisaab \u2014 ${customer.name}`}
               /* The caption carries no figures: they are all in the picture. */
               text={SITE.name}
-              /* Only the day goes into the name, so building it as the page
-                 renders and stamping the statement itself when the button is
-                 pressed cannot disagree - except across midnight. */
               filename={statementFileName(customer.name, new Date(), "jpg")}
-              className="w-full border border-gold/60 bg-transparent px-4 text-ink hover:bg-champagne/50"
+              className="w-full border border-gold/50 bg-transparent px-4 text-ink hover:bg-champagne/50"
             >
               JPG
             </ShareCardButton>
@@ -405,7 +484,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
               text={SITE.name}
               filename={statementFileName(customer.name, new Date(), "pdf")}
               noun="file"
-              className="w-full border border-gold/60 bg-transparent px-4 text-ink hover:bg-champagne/50"
+              className="w-full border border-gold/50 bg-transparent px-4 text-ink hover:bg-champagne/50"
             >
               PDF
             </ShareCardButton>
@@ -413,9 +492,18 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
         </div>
       ) : null}
 
-      <h2 className="mt-10 mb-3 text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-        Hisaab
-      </h2>
+      <div className="mt-10 mb-3 flex items-center gap-3">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold-deep">
+          Hisaab
+        </h2>
+        <span
+          className="h-px flex-1 bg-gradient-to-r from-gold/40 to-transparent"
+          aria-hidden="true"
+        />
+        {!isPending && entries.length > 0 ? (
+          <span className="nums text-[11px] text-warmgrey">{entries.length}</span>
+        ) : null}
+      </div>
 
       {error ? (
         <p role="alert" className="text-sm text-destructive">
@@ -424,53 +512,43 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
       ) : isPending ? (
         <Skeleton className="h-48 w-full" />
       ) : entries.length === 0 ? (
-        <div className="rounded-xl border border-gold/25 bg-card p-6 text-center">
+        <div className="rounded-2xl border border-gold/25 bg-card p-6 text-center">
           <Wallet className="mx-auto h-6 w-6 text-warmgrey" aria-hidden="true" />
           <p className="mt-3 text-sm text-warmgrey">Abhi koi entry nahi.</p>
         </div>
       ) : (
-        <ul className="overflow-hidden rounded-xl border border-gold/25 bg-card">
+        <ul className="overflow-hidden rounded-2xl border border-gold/20 bg-card shadow-[var(--shadow-lift)]">
           {entries.map((entry) => {
+            const tone = toneOf(entry);
             const up = directionOf(entry.kind) === 1;
+            const row = bookRowText(entry, {
+              kind: LEDGER_KIND_INFO[entry.kind].urdu,
+              day: ledgerDay(entry.happened_on),
+              piece: (value) => value,
+              weight: formatLedgerGrams,
+            });
             return (
               <li
                 key={entry.id}
-                className="flex items-center gap-3 border-b border-gold/15 px-4 py-3.5 last:border-b-0 sm:gap-4 sm:px-6"
+                className="flex items-center gap-3 border-b border-gold/10 px-4 py-3.5 last:border-b-0 sm:gap-4 sm:px-6"
               >
-                <span className="nums w-20 shrink-0 text-[11px] text-warmgrey sm:w-24 sm:text-xs">
-                  {dayName(entry.happened_on)}
-                </span>
-                {/*
-                  The kind sits under the description, and stands in for it
-                  when there is none. Not both at once: an entry the shop filed
-                  without a line of its own would otherwise print "Riayat" above
-                  "RIAYAT", which reads like a fault in the page.
-                */}
+                <ToneMark tone={tone} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-ink">
-                    {entry.description ?? LEDGER_KIND_INFO[entry.kind].urdu}
+                  <span className="block truncate text-sm font-medium text-ink">{row.title}</span>
+                  <span className="nums block text-[11px] leading-snug tracking-wide text-warmgrey">
+                    {row.detail}
                   </span>
-                  {entry.description || pieceOf(entry) ? (
-                    <span className="block truncate text-[11px] uppercase tracking-wider text-warmgrey">
-                      {[
-                        entry.description ? LEDGER_KIND_INFO[entry.kind].urdu : null,
-                        pieceOf(entry),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                  {row.note ? (
+                    <span className="nums mt-0.5 block text-[11px] leading-snug text-gold-deep/80">
+                      {row.note}
                     </span>
                   ) : null}
                 </span>
-                <span
-                  className={cn(
-                    "nums shrink-0 text-sm font-semibold",
-                    up ? "text-primary" : "text-settled",
-                  )}
-                >
+                <span className={cn("nums shrink-0 text-sm font-semibold", TONE[tone].figure)}>
                   {/* A metal kind moved metal and no money; printing "Rs. 0"
                       against it would be a figure that means nothing. */}
                   {isMetalKind(entry.kind)
-                    ? `${up ? "−" : "+"} ${formatTola(Number(entry.weight_g ?? 0))}`
+                    ? `${up ? "−" : "+"} ${formatLedgerGrams(Number(entry.weight_g ?? 0))}`
                     : `${up ? "+" : "−"} ${formatLedgerPKR(Number(entry.amount_pkr))}`}
                 </span>
               </li>

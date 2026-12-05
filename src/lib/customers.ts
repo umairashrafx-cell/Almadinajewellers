@@ -436,6 +436,22 @@ export function formatTola(grams: number): string {
 }
 
 /**
+ * Just the grams, as the scale showed them. The customer's book reads in grams:
+ * the owner asked for it, and grams are what any question is settled by.
+ */
+export function formatLedgerGrams(grams: number): string {
+  if (!Number.isFinite(grams)) return "—";
+  return `${Math.abs(grams).toFixed(3)} g`;
+}
+
+/** Grams first, the tola after: the customer's own screen, where both fit. */
+export function formatGramsAndTola(grams: number): string {
+  if (!Number.isFinite(grams)) return "—";
+  const abs = Math.abs(grams);
+  return `${abs.toFixed(3)} g · ${gramsToTola(abs).toFixed(3)} tola`;
+}
+
+/**
  * What a gold balance means. "held" is the shop holding the customer's gold.
  *
  * The threshold is a tenth of a gram rather than half a unit: gold is worth
@@ -663,4 +679,76 @@ export function statementWhat(
   if (entry.description && !isWorkingNote(entry.description)) return entry.description;
   if (isWorkingNote(entry.description) && entry.gold_category) return entry.gold_category;
   return kindWord;
+}
+
+/**
+ * What leads the customer's screen: the money, or the metal.
+ *
+ * The money, whenever any is owed either way, because that is what somebody
+ * opens the screen to learn. But a customer whose rupees are square and whose
+ * gold sits at the shop would otherwise open it to a large "Rs 0" with the gold
+ * in small print underneath, so then the metal is the headline and the rupees
+ * drop to the smaller line. An unreadable balance stays on the money, where
+ * the screen says so.
+ */
+export type AccountHeadline =
+  | { lead: "money" }
+  | { lead: "metal"; metals: Array<{ metal: Metal; grams: number; standing: "held" | "over" }> };
+
+export function accountHeadline(
+  balance: number,
+  metals: ReadonlyArray<{ metal: Metal; grams: number }>,
+): AccountHeadline {
+  if (standingOf(balance) !== "clear") return { lead: "money" };
+  const shown = metals.flatMap(({ metal, grams }) => {
+    const standing = metalStandingOf(grams, metal);
+    return standing === "held" || standing === "over" ? [{ metal, grams, standing }] : [];
+  });
+  return shown.length > 0 ? { lead: "metal", metals: shown } : { lead: "money" };
+}
+
+/**
+ * The three lines of a row in the customer's own book: what it was, the piece
+ * and the day, and the working (polish or kaat, and the rate) when the counter
+ * filed one.
+ *
+ * The piece leads. A note the entry form wrote -- "Polish 2 g/tola · Rate ...",
+ * or an older one that is only "Rate 513000" -- is how the figure was reached,
+ * not what the entry was, so it goes underneath and the category takes the
+ * title. Stored notes are read as they are; none is rewritten.
+ *
+ * The words are passed in so the website (Roman Urdu) and the app (Roman Urdu
+ * or Urdu script) lay a row out by the same rule in their own language.
+ */
+export function bookRowText(
+  entry: Pick<LedgerEntry, "kind" | "description" | "gold_category" | "purity" | "weight_g">,
+  words: {
+    kind: string;
+    day: string;
+    piece: (value: string) => string;
+    weight: (grams: number) => string;
+  },
+): { title: string; detail: string; note: string | null } {
+  const working = isWorkingNote(entry.description);
+  const category = entry.gold_category ? words.piece(entry.gold_category) : null;
+  const title = working
+    ? (category ?? words.kind)
+    : entry.description?.trim()
+      ? entry.description.trim()
+      : words.kind;
+  const weight = entry.weight_g === null ? null : Number(entry.weight_g);
+  const detail = [
+    words.day,
+    title === words.kind ? null : words.kind,
+    category && title !== category ? category : null,
+    entry.purity ? words.piece(entry.purity) : null,
+    !isMetalKind(entry.kind) && weight !== null && Number.isFinite(weight) && weight > 0
+      ? words.weight(weight)
+      : null,
+  ].filter((part): part is string => Boolean(part));
+  return {
+    title,
+    detail: detail.join(" \u00b7 "),
+    note: working ? (entry.description?.trim() ?? null) : null,
+  };
 }
