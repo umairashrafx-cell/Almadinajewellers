@@ -26,7 +26,9 @@ import { Route as NewArrivalsRouteImport } from './routes/new-arrivals'
 import { Route as OurStoryRouteImport } from './routes/our-story'
 import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
+import { Route as RepairRouteImport } from './routes/repair'
 import { Route as SellYourGoldRouteImport } from './routes/sell-your-gold'
+import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StoresRouteImport } from './routes/stores'
 import { Route as WishlistRouteImport } from './routes/wishlist'
@@ -133,9 +135,19 @@ const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
   path: '/privacy-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RepairRoute = RepairRouteImport.update({
+  id: '/repair',
+  path: '/repair',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SellYourGoldRoute = SellYourGoldRouteImport.update({
   id: '/sell-your-gold',
   path: '/sell-your-gold',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServicesRoute = ServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -252,7 +264,9 @@ export interface FileRoutesByFullPath {
   '/our-story': typeof OurStoryRoute
   '/policies': typeof PoliciesRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/repair': typeof RepairRoute
   '/sell-your-gold': typeof SellYourGoldRoute
+  '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stores': typeof StoresRoute
   '/wishlist': typeof WishlistRoute
@@ -290,7 +304,9 @@ export interface FileRoutesByTo {
   '/our-story': typeof OurStoryRoute
   '/policies': typeof PoliciesRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/repair': typeof RepairRoute
   '/sell-your-gold': typeof SellYourGoldRoute
+  '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stores': typeof StoresRoute
   '/wishlist': typeof WishlistRoute
@@ -330,7 +346,9 @@ export interface FileRoutesById {
   '/our-story': typeof OurStoryRoute
   '/policies': typeof PoliciesRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/repair': typeof RepairRoute
   '/sell-your-gold': typeof SellYourGoldRoute
+  '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stores': typeof StoresRoute
   '/wishlist': typeof WishlistRoute
@@ -371,7 +389,9 @@ export interface FileRouteTypes {
     | '/our-story'
     | '/policies'
     | '/privacy-policy'
+    | '/repair'
     | '/sell-your-gold'
+    | '/services'
     | '/sitemap.xml'
     | '/stores'
     | '/wishlist'
@@ -409,7 +429,9 @@ export interface FileRouteTypes {
     | '/our-story'
     | '/policies'
     | '/privacy-policy'
+    | '/repair'
     | '/sell-your-gold'
+    | '/services'
     | '/sitemap.xml'
     | '/stores'
     | '/wishlist'
@@ -448,7 +470,9 @@ export interface FileRouteTypes {
     | '/our-story'
     | '/policies'
     | '/privacy-policy'
+    | '/repair'
     | '/sell-your-gold'
+    | '/services'
     | '/sitemap.xml'
     | '/stores'
     | '/wishlist'
@@ -488,7 +512,9 @@ export interface RootRouteChildren {
   OurStoryRoute: typeof OurStoryRoute
   PoliciesRoute: typeof PoliciesRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
+  RepairRoute: typeof RepairRoute
   SellYourGoldRoute: typeof SellYourGoldRoute
+  ServicesRoute: typeof ServicesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StoresRoute: typeof StoresRoute
   WishlistRoute: typeof WishlistRoute
@@ -620,11 +646,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/repair': {
+      id: '/repair'
+      path: '/repair'
+      fullPath: '/repair'
+      preLoaderRoute: typeof RepairRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sell-your-gold': {
       id: '/sell-your-gold'
       path: '/sell-your-gold'
       fullPath: '/sell-your-gold'
       preLoaderRoute: typeof SellYourGoldRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/services': {
+      id: '/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -811,7 +851,9 @@ const rootRouteChildren: RootRouteChildren = {
   OurStoryRoute: OurStoryRoute,
   PoliciesRoute: PoliciesRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
+  RepairRoute: RepairRoute,
   SellYourGoldRoute: SellYourGoldRoute,
+  ServicesRoute: ServicesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StoresRoute: StoresRoute,
   WishlistRoute: WishlistRoute,

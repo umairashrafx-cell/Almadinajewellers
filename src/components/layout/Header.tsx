@@ -1,9 +1,10 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { Fragment, useEffect, useState, type ComponentType } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen,
   ChevronDown,
+  ConciergeBell,
   Gem,
   Hammer,
   Heart,
@@ -14,6 +15,7 @@ import {
   ShoppingBag,
   Star,
   Tag,
+  Wrench,
   X,
 } from "lucide-react";
 
@@ -26,6 +28,7 @@ import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { useCart } from "@/hooks/use-cart";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { categoryTree, fetchCategories } from "@/lib/catalogue";
+import { SERVICES } from "@/lib/services";
 import { categories as fallbackCategories } from "@/data/products";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -35,13 +38,49 @@ import { useT, type SiteKey } from "@/lib/strings/site";
 
 type NavIcon = ComponentType<{ className?: string; strokeWidth?: number }>;
 
-const NAV: { label: SiteKey; to: string; icon: NavIcon; mega?: boolean }[] = [
+type NavItem = {
+  label: SiteKey;
+  to: string;
+  icon: NavIcon;
+  /** The categories panel, which is wide and reads the live category tree. */
+  mega?: boolean;
+  /** A plain list of child pages, hung under the pill. */
+  menu?: { label: SiteKey; to: string; icon: NavIcon }[];
+};
+
+/**
+ * The icon for each service, kept here rather than in src/lib/services.ts so
+ * that list stays free of components and can be tested in plain node.
+ */
+const SERVICE_ICONS: Record<string, NavIcon> = {
+  "/sell-your-gold": Tag,
+  "/custom-order": Hammer,
+  "/repair": Wrench,
+};
+
+/**
+ * Selling, ordering and repair sit under one Services pill rather than taking
+ * a pill each. Two reasons: eight labelled pills were already pressing on the
+ * row at 1280px, where the twelve pixels either side of the Urdu switch are
+ * the difference between it reading and being a smudge; and the three belong
+ * together in a customer's head -- they are the things the shop does to a
+ * piece, as against the pieces it sells.
+ */
+const NAV: NavItem[] = [
   { label: "nav.collections", to: "/collections", icon: Gem, mega: true },
   { label: "nav.bridal", to: "/bridal", icon: RingIcon },
   { label: "nav.newArrivals", to: "/new-arrivals", icon: Star },
   { label: "nav.goldRate", to: "/gold-rate-in-mandi-bahauddin-today", icon: GoldBarsIcon },
-  { label: "nav.sellGold", to: "/sell-your-gold", icon: Tag },
-  { label: "nav.customOrder", to: "/custom-order", icon: Hammer },
+  {
+    label: "nav.services",
+    to: "/services",
+    icon: ConciergeBell,
+    menu: SERVICES.map((service) => ({
+      label: service.label,
+      to: service.path,
+      icon: SERVICE_ICONS[service.path] ?? ConciergeBell,
+    })),
+  },
   { label: "nav.ourStory", to: "/our-story", icon: BookOpen },
   { label: "nav.stores", to: "/stores", icon: MapPin },
 ];
@@ -203,7 +242,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                   strokeWidth={1.7}
                 />
                 {t(item.label)}
-                {item.mega ? (
+                {item.mega || item.menu ? (
                   <ChevronDown
                     className="h-3.5 w-3.5 shrink-0 transition-transform duration-[250ms] group-hover/mega:rotate-180 group-focus-within/mega:rotate-180 motion-reduce:transition-none"
                     strokeWidth={1.6}
@@ -212,6 +251,45 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                 ) : null}
               </Link>
             );
+
+            /*
+              The Services list. The same hover-and-focus mechanics as the
+              categories panel above, and the same padded bridge from the pill
+              down to it, but narrow and plain: three links, not a tree. The
+              pill itself still goes somewhere -- /services -- so a tap on a
+              touch screen, which has no hover, lands on the page that holds
+              all three rather than on nothing.
+            */
+            if (item.menu) {
+              const children = item.menu;
+              return (
+                <div key={item.label} className="group/mega relative">
+                  {pill}
+                  <div className="invisible absolute start-0 top-full z-10 w-[300px] pt-5 opacity-0 transition-[opacity,visibility] duration-300 group-focus-within/mega:visible group-focus-within/mega:opacity-100 group-hover/mega:visible group-hover/mega:opacity-100">
+                    <div className="rounded-2xl border border-border bg-ivory p-3 shadow-[0_18px_40px_rgb(80_55_20/0.12)]">
+                      <ul>
+                        {children.map((child) => (
+                          <li key={child.label}>
+                            <Link
+                              to={child.to}
+                              className="group/item flex items-center gap-3 rounded-xl px-3.5 py-3 transition-colors duration-[250ms] hover:bg-champagne/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid data-[status=active]:bg-champagne/50"
+                            >
+                              <child.icon
+                                className="h-[18px] w-[18px] shrink-0 text-gold-mid"
+                                strokeWidth={1.7}
+                              />
+                              <span className="font-display text-lg text-ink transition-colors duration-[250ms] group-hover/item:text-gold-deep group-data-[status=active]/item:text-gold-deep">
+                                {t(child.label)}
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
 
             if (!item.mega) return <div key={item.label}>{pill}</div>;
 
@@ -384,23 +462,48 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                 />
               }
             />
+            {/*
+              The drawer has no hover, so a pill with a list under it is shown
+              opened: the parent, then its children indented below it. Three
+              more rows in a drawer that already scrolls costs nothing, and a
+              menu that only opens on hover would be unreachable here.
+            */}
             {NAV.map((item) => (
-              <Link
-                key={item.label}
-                to={item.to}
-                onClick={() => setMenuOpen(false)}
-                className={cn(
-                  PILL,
-                  PILL_IVORY,
-                  "h-14 justify-start gap-3 px-4 text-[13px] tracking-[1.4px]",
-                )}
-              >
-                <item.icon
-                  className="h-5 w-5 shrink-0 text-gold-mid transition-colors group-hover/pill:text-ink group-data-[status=active]/pill:text-ink"
-                  strokeWidth={1.7}
-                />
-                {t(item.label)}
-              </Link>
+              <Fragment key={item.label}>
+                <Link
+                  to={item.to}
+                  onClick={() => setMenuOpen(false)}
+                  className={cn(
+                    PILL,
+                    PILL_IVORY,
+                    "h-14 justify-start gap-3 px-4 text-[13px] tracking-[1.4px]",
+                  )}
+                >
+                  <item.icon
+                    className="h-5 w-5 shrink-0 text-gold-mid transition-colors group-hover/pill:text-ink group-data-[status=active]/pill:text-ink"
+                    strokeWidth={1.7}
+                  />
+                  {t(item.label)}
+                </Link>
+                {item.menu?.map((child) => (
+                  <Link
+                    key={child.label}
+                    to={child.to}
+                    onClick={() => setMenuOpen(false)}
+                    className={cn(
+                      PILL,
+                      PILL_IVORY,
+                      "h-12 justify-start gap-3 ps-8 pe-4 text-[12px] tracking-[1.2px] text-ink/80",
+                    )}
+                  >
+                    <child.icon
+                      className="h-[18px] w-[18px] shrink-0 text-gold-mid transition-colors group-hover/pill:text-ink group-data-[status=active]/pill:text-ink"
+                      strokeWidth={1.7}
+                    />
+                    {t(child.label)}
+                  </Link>
+                ))}
+              </Fragment>
             ))}
             <Link
               to="/wishlist"
