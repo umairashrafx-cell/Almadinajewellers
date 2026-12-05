@@ -8,6 +8,7 @@ import {
   PIN_LENGTH,
   SILVER_PURITIES,
   accountHeadline,
+  accountParts,
   balanceOf,
   balanceOfMetal,
   bookRowText,
@@ -813,5 +814,25 @@ describe("ledgerSubjectOf", () => {
     expect(ledgerSubjectOf("payout")).toBe("cash");
     expect(ledgerSubjectOf("sale")).toBe("piece");
     expect(ledgerSubjectOf("purchase")).toBe("piece");
+  });
+});
+
+describe("accountParts", () => {
+  it("always gives the same three parts, money first when money leads", () => {
+    expect(accountParts({ lead: "money" })).toEqual(["money", "gold", "silver"]);
+  });
+
+  it("puts the held metal first when the rupees are square", () => {
+    const silverOnly = accountHeadline(0, [
+      { metal: "gold", grams: 0 },
+      { metal: "silver", grams: 250 },
+    ]);
+    expect(accountParts(silverOnly)).toEqual(["silver", "gold", "money"]);
+
+    const both = accountHeadline(0, [
+      { metal: "gold", grams: 121.66 },
+      { metal: "silver", grams: 250 },
+    ]);
+    expect(accountParts(both)).toEqual(["gold", "silver", "money"]);
   });
 });

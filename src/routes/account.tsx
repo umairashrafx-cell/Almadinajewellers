@@ -20,13 +20,13 @@ import {
   LEDGER_KIND_INFO,
   PIN_LENGTH,
   accountHeadline,
+  accountParts,
   balanceOf,
   balanceOfMetal,
   bookRowText,
   changePin,
   directionOf,
   fetchMyLedger,
-  formatGramsAndTola,
   formatLedgerGrams,
   formatLedgerPKR,
   formatTola,
@@ -43,6 +43,7 @@ import {
   type CustomerRecord,
   type LedgerEntry,
   type LedgerSubject,
+  type Metal,
 } from "@/lib/customers";
 import { shareOnWhatsApp, statementFileName, statementShareMessage } from "@/lib/share";
 import { renderStatementCard, renderStatementPdf } from "@/lib/share-card";
@@ -268,6 +269,50 @@ const DOT = {
   unknown: "bg-champagne",
 } as const;
 
+/**
+ * One of the balance card's three equal parts -- rupees, sona or chandi: its
+ * picture, what it is, the figure, and one line under it. Three equal rows on
+ * a phone, three equal columns once there is room.
+ */
+function BalancePart({
+  subject,
+  label,
+  figure,
+  figureClass,
+  sub,
+}: {
+  subject: LedgerSubject;
+  label: string;
+  figure: React.ReactNode;
+  figureClass: string;
+  sub: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-4 rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10 md:flex-col md:items-start md:gap-4 md:p-5">
+      <span
+        className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-rate-ivory ring-1 ring-gold-light/60"
+        aria-hidden="true"
+      >
+        <LedgerIcon subject={subject} className="h-8 w-8" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] leading-snug font-semibold tracking-[0.2em] text-champagne/70 uppercase md:flex md:min-h-[2.75em] md:items-end">
+          {label}
+        </p>
+        <p
+          className={cn(
+            "nums mt-1 font-display text-3xl leading-tight font-light md:mt-2",
+            figureClass,
+          )}
+        >
+          {figure}
+        </p>
+        <p className="nums mt-0.5 text-xs text-champagne/70 md:mt-1 md:text-sm">{sub}</p>
+      </div>
+    </div>
+  );
+}
+
 function Ledger({ customer }: { customer: CustomerRecord }) {
   const { data, isPending, error } = useQuery({
     queryKey: ["account", "ledger", customer.id],
@@ -285,6 +330,17 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
     return { metal, grams, standing: metalStandingOf(grams, metal) };
   });
   const headline = accountHeadline(balance, metals);
+  const parts = accountParts(headline);
+  const gramsOf = (metal: Metal) => metals.find((m) => m.metal === metal)?.grams ?? 0;
+  const metalLabel = (metal: Metal) => {
+    const held = metalStandingOf(gramsOf(metal), metal);
+    const word = METAL_WORDS[metal].urdu;
+    return held === "held"
+      ? `${word} dukaan ke paas`
+      : held === "over"
+        ? `${word} zyada nikla`
+        : word;
+  };
 
   const standingWords =
     standing === "owes"
@@ -317,10 +373,11 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
       </div>
 
       {/*
-        The balance, which is what somebody opened this page for: the rate
-        board's emerald, so the one figure that matters is set the way the
-        shop's own board is. Money leads whenever any is owed either way; when
-        the rupees are square and metal is held, the metal does.
+        The balance, which is what somebody opened this page for, on the rate
+        board's emerald: three equal parts -- rupees, sona, chandi -- so each is
+        read on its own and none looks like a conversion of another. Money goes
+        first whenever any is owed either way; when the rupees are square and
+        metal is held, the metal does.
       */}
       <section className="relative mt-8 overflow-hidden rounded-3xl bg-gradient-to-br from-rate-emerald via-rate-forest to-primary-deep p-6 text-rate-ivory shadow-[var(--shadow-lift)] sm:p-9">
         <div
@@ -331,71 +388,44 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           className="pointer-events-none absolute -top-28 -right-20 h-72 w-72 rounded-full bg-[radial-gradient(circle,oklch(0.72_0.1_85/0.28),transparent_70%)]"
           aria-hidden="true"
         />
-        {/* What the big figure is counting, on the rate board's cream disc:
-            cash when money leads, the metal's bars when metal does. */}
-        {!isPending ? (
-          <span
-            className="absolute top-6 right-6 grid h-14 w-14 place-items-center rounded-full bg-rate-ivory shadow-[0_6px_20px_-8px_oklch(0_0_0/0.5)] ring-1 ring-gold-light/60 sm:top-9 sm:right-9 sm:h-16 sm:w-16"
-            aria-hidden="true"
-          >
-            <LedgerIcon
-              subject={headline.lead === "metal" ? headline.metals[0]!.metal : "cash"}
-              className="h-9 w-9 sm:h-10 sm:w-10"
-            />
-          </span>
-        ) : null}
-
         {isPending ? (
           <p className="nums relative font-display text-5xl font-light text-champagne/60">—</p>
-        ) : headline.lead === "metal" ? (
-          <div className="relative space-y-6">
-            {headline.metals.map(({ metal, grams, standing: held }, i) => (
-              <div key={metal}>
-                <p
-                  className={cn(
-                    "text-[11px] font-semibold uppercase tracking-[0.25em] text-champagne/70",
-                    i === 0 && "flex min-h-14 items-center pr-20 sm:min-h-16",
-                  )}
-                >
-                  {METAL_WORDS[metal].urdu} {held === "held" ? "dukaan ke paas" : "zyada nikla"}
-                </p>
-                <p
-                  className={cn(
-                    "nums mt-2 font-display font-light",
-                    i === 0 ? "text-5xl sm:text-6xl" : "text-3xl sm:text-4xl",
-                    metal === "gold" ? "text-gold-light" : "text-rate-ivory",
-                  )}
-                >
-                  {Math.abs(grams).toFixed(3)}
-                  <span className="ml-1.5 text-xl text-champagne/70">g</span>
-                </p>
-                <p className="nums mt-1 text-sm text-champagne/70">{formatTola(grams)}</p>
-              </div>
-            ))}
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-champagne">
-              <span className={cn("h-1.5 w-1.5 rounded-full", DOT[standing])} aria-hidden="true" />
-              <span className="nums">{formatLedgerPKR(balance)}</span>
-              <span aria-hidden="true">·</span>
-              {standingWords}
-            </p>
-          </div>
         ) : (
-          <div className="relative">
-            <p className="flex min-h-14 items-center pr-20 text-[11px] font-semibold uppercase tracking-[0.25em] text-champagne/70 sm:min-h-16">
-              {standing === "credit" ? "Aap ka jama" : "Baqaya"}
-            </p>
-            <p
-              className={cn(
-                "nums mt-2 font-display text-5xl font-light sm:text-6xl",
-                ON_GREEN[standing],
-              )}
-            >
-              {formatLedgerPKR(balance)}
-            </p>
-            <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-champagne">
-              <span className={cn("h-1.5 w-1.5 rounded-full", DOT[standing])} aria-hidden="true" />
-              {standingWords}
-            </p>
+          <div className="relative grid auto-rows-fr gap-3 md:grid-cols-3">
+            {parts.map((part) =>
+              part === "money" ? (
+                <BalancePart
+                  key="money"
+                  subject="cash"
+                  label={standing === "credit" ? "Aap ka jama" : "Baqaya"}
+                  figure={formatLedgerPKR(balance)}
+                  figureClass={ON_GREEN[standing]}
+                  sub={
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className={cn("h-1.5 w-1.5 rounded-full", DOT[standing])}
+                        aria-hidden="true"
+                      />
+                      {standingWords}
+                    </span>
+                  }
+                />
+              ) : (
+                <BalancePart
+                  key={part}
+                  subject={part}
+                  label={metalLabel(part)}
+                  figure={
+                    <>
+                      {Math.abs(gramsOf(part)).toFixed(3)}
+                      <span className="ml-1 text-lg text-champagne/70">g</span>
+                    </>
+                  }
+                  figureClass={part === "gold" ? "text-gold-light" : "text-rate-ivory"}
+                  sub={formatTola(gramsOf(part))}
+                />
+              ),
+            )}
           </div>
         )}
 
@@ -422,45 +452,6 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           </dl>
         ) : null}
       </section>
-
-      {/*
-        The metal the shop is holding, when the money leads: a second thing
-        owed and not a conversion of the first. Shown only when there is some,
-        and never one box for both metals, because adding sona to chandi is the
-        one thing this page must never look like it is doing.
-      */}
-      {!isPending && headline.lead === "money" ? (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {metals.map(({ metal, grams, standing: held }) =>
-            held === "none" ? null : (
-              <div
-                key={metal}
-                className={cn(
-                  "flex items-center gap-4 rounded-2xl border px-5 py-4",
-                  metal === "gold"
-                    ? "border-gold/35 bg-gradient-to-br from-champagne/60 to-card"
-                    : "border-warmgrey/20 bg-gradient-to-br from-muted to-card",
-                )}
-              >
-                <ToneMark tone={metal} subject={metal} />
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                    {METAL_WORDS[metal].urdu} {held === "held" ? "dukaan ke paas" : "zyada nikla"}
-                  </p>
-                  <p
-                    className={cn(
-                      "nums mt-0.5 font-display text-2xl font-light",
-                      metal === "gold" ? "text-gold-deep" : "text-ink",
-                    )}
-                  >
-                    {formatGramsAndTola(grams)}
-                  </p>
-                </div>
-              </div>
-            ),
-          )}
-        </div>
-      ) : null}
 
       {/*
         Sending the statement on, which customers ask for at the counter and
