@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { SERVICES, SERVICE_PATHS } from "@/lib/services";
+import { SERVICE_ICONS } from "@/components/layout/service-icons";
 import { SITE_STRINGS } from "@/lib/strings/site";
 
 /**
@@ -39,6 +40,15 @@ describe("services", () => {
       /* An Urdu string that is still English is the way this goes wrong: the
          key gets added, the translation is left for later and ships. */
       expect(urdu, service.label).toMatch(/[؀-ۿ]/);
+    }
+  });
+
+  it("gives every service an icon of its own", () => {
+    /* There is one icon map, shared by the header menu and the page. A
+       service missing from it falls through to the default, which is how the
+       same service ends up wearing two different icons in two places. */
+    for (const path of SERVICE_PATHS) {
+      expect(SERVICE_ICONS[path], path).toBeDefined();
     }
   });
 

@@ -1,12 +1,11 @@
 import { Fragment, useEffect, useState, type ComponentType } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen,
   ChevronDown,
-  ConciergeBell,
+  CircleUser,
   Gem,
-  Hammer,
   Heart,
   Languages,
   MapPin,
@@ -14,8 +13,6 @@ import {
   Search,
   ShoppingBag,
   Star,
-  Tag,
-  Wrench,
   X,
 } from "lucide-react";
 
@@ -29,6 +26,7 @@ import { useCart } from "@/hooks/use-cart";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { categoryTree, fetchCategories } from "@/lib/catalogue";
 import { SERVICES } from "@/lib/services";
+import { SERVICE_FALLBACK_ICON, serviceIcon } from "@/components/layout/service-icons";
 import { categories as fallbackCategories } from "@/data/products";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -49,16 +47,6 @@ type NavItem = {
 };
 
 /**
- * The icon for each service, kept here rather than in src/lib/services.ts so
- * that list stays free of components and can be tested in plain node.
- */
-const SERVICE_ICONS: Record<string, NavIcon> = {
-  "/sell-your-gold": Tag,
-  "/custom-order": Hammer,
-  "/repair": Wrench,
-};
-
-/**
  * Selling, ordering and repair sit under one Services pill rather than taking
  * a pill each. Two reasons: eight labelled pills were already pressing on the
  * row at 1280px, where the twelve pixels either side of the Urdu switch are
@@ -74,11 +62,11 @@ const NAV: NavItem[] = [
   {
     label: "nav.services",
     to: "/services",
-    icon: ConciergeBell,
+    icon: SERVICE_FALLBACK_ICON,
     menu: SERVICES.map((service) => ({
       label: service.label,
       to: service.path,
-      icon: SERVICE_ICONS[service.path] ?? ConciergeBell,
+      icon: serviceIcon(service.path),
     })),
   },
   { label: "nav.ourStory", to: "/our-story", icon: BookOpen },
@@ -122,6 +110,25 @@ const PILL_IVORY =
 const PILL_GLASS =
   "border-white/25 bg-gradient-to-br from-white/15 to-white/5 text-ivory backdrop-blur-sm";
 
+/*
+ * What data-status=active draws, as a class that can be put on by hand.
+ *
+ * The Services pill points at /services, and the three pages it lists are
+ * routes of their own rather than children of it -- /sell-your-gold is not
+ * under /services -- so the router's own active state never reaches the
+ * pill, and a visitor on Sell Gold saw no lit pill anywhere in the header.
+ * This is that same lit look, applied when the current path is the pill's or
+ * one of the pages in its list.
+ */
+const PILL_ACTIVE =
+  "border-gold-mid text-ink shadow-[0_6px_18px_rgb(166_130_44/0.25)] before:opacity-100";
+
+/** Is `path` this entry's own page, or one of the pages in its list? */
+function covers(item: NavItem, path: string): boolean {
+  const own = [item.to, ...(item.menu?.map((child) => child.to) ?? [])];
+  return own.some((to) => path === to || path.startsWith(`${to}/`));
+}
+
 const ICON_BUTTON =
   "relative grid h-11 w-11 place-items-center rounded-full transition-colors duration-[250ms] hover:text-gold-mid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid [&>svg]:transition-transform [&>svg]:duration-[250ms] hover:[&>svg]:scale-[1.08] motion-reduce:hover:[&>svg]:scale-100";
 
@@ -145,6 +152,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const { skus } = useWishlist();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { count: cartCount } = useCart();
   const t = useT();
 
@@ -232,8 +240,14 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
           className="hidden min-w-0 flex-1 items-center justify-center gap-1 min-[1280px]:flex min-[1400px]:gap-1.5 min-[1840px]:gap-2.5"
         >
           {NAV.map((item) => {
+            /* Only an entry with a list needs this; everything else is lit by
+               the router, which is one less thing to keep in step. */
+            const lit = item.menu ? covers(item, pathname) : false;
             const pill = (
-              <Link to={item.to} className={cn(PILL, PILL_SIZE, solid ? PILL_IVORY : PILL_GLASS)}>
+              <Link
+                to={item.to}
+                className={cn(PILL, PILL_SIZE, solid ? PILL_IVORY : PILL_GLASS, lit && PILL_ACTIVE)}
+              >
                 <item.icon
                   className={cn(
                     "hidden h-[18px] w-[18px] shrink-0 transition-colors group-hover/pill:text-ink group-data-[status=active]/pill:text-ink min-[1840px]:block",
@@ -374,6 +388,23 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
             <Search className="h-[23px] w-[23px]" strokeWidth={1.4} />
           </button>
 
+          {/*
+            The customer's own page of the shop's book. It was reachable only
+            from the footer, which is a long way down for the one link a
+            returning customer comes back for. Beside the wishlist rather than
+            in the icon row's far end, because both are "mine" rather than
+            "the shop's". It follows the wishlist into the drawer below 768px,
+            where the row has no space for another target.
+          */}
+          <Link
+            to="/account"
+            aria-label={t("nav.account")}
+            title={t("nav.account")}
+            className={cn(ICON_BUTTON, iconTone, "hidden min-[768px]:grid")}
+          >
+            <CircleUser className="h-[23px] w-[23px]" strokeWidth={1.4} />
+          </Link>
+
           <Link
             to="/wishlist"
             aria-label={
@@ -468,8 +499,8 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
               more rows in a drawer that already scrolls costs nothing, and a
               menu that only opens on hover would be unreachable here.
             */}
-            {NAV.map((item) => (
-              <Fragment key={item.label}>
+            {NAV.map((item) => {
+              const parent = (
                 <Link
                   to={item.to}
                   onClick={() => setMenuOpen(false)}
@@ -477,6 +508,12 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                     PILL,
                     PILL_IVORY,
                     "h-14 justify-start gap-3 px-4 text-[13px] tracking-[1.4px]",
+                    /* A pill that is a grid item is stretched by the grid; one
+                       that heads its own group sits in a plain div and would
+                       shrink to its text, which reads as a stray short pill
+                       among full-width ones. */
+                    item.menu && "w-full",
+                    item.menu && covers(item, pathname) && PILL_ACTIVE,
                   )}
                 >
                   <item.icon
@@ -485,26 +522,60 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                   />
                   {t(item.label)}
                 </Link>
-                {item.menu?.map((child) => (
-                  <Link
-                    key={child.label}
-                    to={child.to}
-                    onClick={() => setMenuOpen(false)}
-                    className={cn(
-                      PILL,
-                      PILL_IVORY,
-                      "h-12 justify-start gap-3 ps-8 pe-4 text-[12px] tracking-[1.2px] text-ink/80",
-                    )}
-                  >
-                    <child.icon
-                      className="h-[18px] w-[18px] shrink-0 text-gold-mid transition-colors group-hover/pill:text-ink group-data-[status=active]/pill:text-ink"
-                      strokeWidth={1.7}
-                    />
-                    {t(child.label)}
-                  </Link>
-                ))}
-              </Fragment>
-            ))}
+              );
+
+              if (!item.menu) return <Fragment key={item.label}>{parent}</Fragment>;
+
+              /*
+                The group takes a row of its own. The drawer is two columns
+                from 640px up, and children dropped into it as plain siblings
+                were dealt across the columns -- Sell Gold landed beside
+                Services rather than under it, and the indent then read as a
+                misalignment. Spanning both columns keeps the three together
+                under the pill they belong to, indented as a set.
+              */
+              return (
+                <div key={item.label} className="min-[640px]:col-span-2">
+                  {parent}
+                  <div className="mt-2.5 grid gap-2.5 ps-5 min-[640px]:grid-cols-3 min-[640px]:ps-8">
+                    {item.menu.map((child) => (
+                      <Link
+                        key={child.label}
+                        to={child.to}
+                        onClick={() => setMenuOpen(false)}
+                        className={cn(
+                          PILL,
+                          PILL_IVORY,
+                          "h-12 justify-start gap-3 px-4 text-[12px] tracking-[1.2px] text-ink/80",
+                        )}
+                      >
+                        <child.icon
+                          className="h-[18px] w-[18px] shrink-0 text-gold-mid transition-colors group-hover/pill:text-ink group-data-[status=active]/pill:text-ink"
+                          strokeWidth={1.7}
+                        />
+                        {t(child.label)}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            <Link
+              to="/account"
+              onClick={() => setMenuOpen(false)}
+              className={cn(
+                PILL,
+                PILL_IVORY,
+                "h-14 justify-start gap-3 px-4 text-[13px] tracking-[1.4px] min-[768px]:hidden",
+              )}
+            >
+              <CircleUser
+                className="h-5 w-5 shrink-0 text-gold-mid transition-colors group-hover/pill:text-ink group-data-[status=active]/pill:text-ink"
+                strokeWidth={1.7}
+                aria-hidden="true"
+              />
+              {t("nav.account")}
+            </Link>
             <Link
               to="/wishlist"
               onClick={() => setMenuOpen(false)}

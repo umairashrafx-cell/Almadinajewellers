@@ -28,6 +28,7 @@ export const SITE_STRINGS = defineStrings({
   "nav.stores": ["Stores", "دکان"],
   "nav.home": ["{shop} home", "{shop} ہوم"],
   "nav.main": ["Main", "مینو"],
+  "nav.account": ["My Account", "میرا اکاؤنٹ"],
   "nav.search": ["Search", "تلاش"],
   "nav.wishlist": ["Wishlist", "پسندیدہ"],
   "nav.wishlistCount": ["Wishlist, {n} saved", "پسندیدہ، {n} محفوظ"],

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BadgeCheck, Hammer, RefreshCcw, Tag, Truck, Wrench } from "lucide-react";
+import { ArrowRight, BadgeCheck, RefreshCcw, Truck } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { CtaBand } from "@/components/page/CtaBand";
@@ -11,6 +11,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 import { SERVICES } from "@/lib/services";
+import { serviceIcon } from "@/components/layout/service-icons";
 import { SITE, whatsappLink } from "@/lib/site";
 
 const PATH = "/services";
@@ -48,12 +49,6 @@ export const Route = createFileRoute("/services")({
  * header menu is built from, so the menu and this page cannot disagree about
  * what the shop offers.
  */
-
-const ICONS: Record<string, LucideIcon> = {
-  "/sell-your-gold": Tag,
-  "/custom-order": Hammer,
-  "/repair": Wrench,
-};
 
 /** Pages that are not a service but answer the question that follows one. */
 const ALSO: { title: string; body: string; to: string; icon: LucideIcon }[] = [
@@ -110,7 +105,7 @@ function ServicesPage() {
         />
         <div className="mt-14 grid gap-5 md:grid-cols-3">
           {SERVICES.map((service, i) => {
-            const Icon = ICONS[service.path] ?? Wrench;
+            const Icon = serviceIcon(service.path);
             return (
               <Reveal key={service.path} delay={i * 80}>
                 <Link
