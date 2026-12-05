@@ -27,6 +27,7 @@ import {
   isMetalKind,
   isSilverKind,
   isValidPin,
+  ledgerSubjectOf,
   ledgerTotals,
   metalOf,
   metalStandingOf,
@@ -794,5 +795,23 @@ describe("bookRowText", () => {
       { ...words, kind: "Wasooli" },
     );
     expect(row).toEqual({ title: "Wasooli", detail: "12 Sep 2026", note: null });
+  });
+});
+
+describe("ledgerSubjectOf", () => {
+  it("gives every kind a picture, and a metal kind its own metal", () => {
+    for (const kind of LEDGER_KINDS) {
+      const subject = ledgerSubjectOf(kind);
+      if (isGoldKind(kind)) expect(subject).toBe("gold");
+      else if (isSilverKind(kind)) expect(subject).toBe("silver");
+      else expect(["piece", "cash"]).toContain(subject);
+    }
+  });
+
+  it("shows cash for money changing hands and a piece for what the counter made or bought", () => {
+    expect(ledgerSubjectOf("payment")).toBe("cash");
+    expect(ledgerSubjectOf("payout")).toBe("cash");
+    expect(ledgerSubjectOf("sale")).toBe("piece");
+    expect(ledgerSubjectOf("purchase")).toBe("piece");
   });
 });

@@ -1,17 +1,7 @@
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Coins,
-  FileText,
-  ImageDown,
-  KeyRound,
-  Loader2,
-  LogOut,
-  Share2,
-  Wallet,
-} from "lucide-react";
+import { FileText, ImageDown, KeyRound, Loader2, LogOut, Share2, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { LedgerIcon } from "@/components/account/LedgerIcon";
 import { useCustomerSession } from "@/hooks/use-customer-session";
 import {
   PIN_LENGTH,
@@ -28,6 +18,7 @@ import {
   isGoldKind,
   isMetalKind,
   isValidPin,
+  ledgerSubjectOf,
   ledgerTotals,
   metalStandingOf,
   signInCustomer,
@@ -35,6 +26,7 @@ import {
   standingOf,
   type CustomerRecord,
   type LedgerEntry,
+  type LedgerSubject,
 } from "@/lib/customers";
 import { ledgerDay } from "@/lib/pkt";
 import { statementFileName, statementShareMessage } from "@/lib/share";
@@ -218,14 +210,15 @@ const TONE: Record<RowTone, { chip: string; figure: string }> = {
   silver: { chip: "bg-warmgrey/10 text-warmgrey", figure: "text-ink" },
 };
 
-function ToneMark({ tone }: { tone: RowTone }) {
-  const Icon = tone === "owed" ? ArrowUpRight : tone === "cleared" ? ArrowDownLeft : Coins;
+/** A row's picture (jewellery, cash, gold or silver) on a disc tinted by
+ *  which way it moved the balance. */
+function ToneMark({ tone, subject }: { tone: RowTone; subject: LedgerSubject }) {
   return (
     <span
-      className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", TONE[tone].chip)}
+      className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", TONE[tone].chip)}
       aria-hidden="true"
     >
-      <Icon className="h-4 w-4" />
+      <LedgerIcon subject={subject} className="h-7 w-7" />
     </span>
   );
 }
@@ -387,12 +380,28 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-[radial-gradient(circle,oklch(0.72_0.1_85/0.28),transparent_70%)] rtl:-left-16 rtl:right-auto"
           aria-hidden="true"
         />
+        {/* What the big figure is counting, on the rate board's cream disc:
+            cash when money leads, the metal's bars when metal does. */}
+        <span
+          className="absolute top-5 right-5 grid h-12 w-12 place-items-center rounded-full bg-rate-ivory shadow-[0_6px_20px_-8px_oklch(0_0_0/0.5)] ring-1 ring-gold-light/60 rtl:right-auto rtl:left-5"
+          aria-hidden="true"
+        >
+          <LedgerIcon
+            subject={headline.lead === "metal" ? headline.metals[0]!.metal : "cash"}
+            className="h-8 w-8"
+          />
+        </span>
 
         {headline.lead === "metal" ? (
           <div className="relative space-y-5">
             {headline.metals.map(({ metal, grams: held, standing: way }, i) => (
               <div key={metal}>
-                <p className="text-[10px] font-semibold tracking-[0.25em] text-champagne/70 uppercase">
+                <p
+                  className={cn(
+                    "text-[10px] font-semibold tracking-[0.25em] text-champagne/70 uppercase",
+                    i === 0 && "flex min-h-12 items-center pe-16",
+                  )}
+                >
                   {t(way === "held" ? "acct.metalHeld" : "acct.metalOver", {
                     metal: metalWord(metal, t.lang),
                   })}
@@ -422,7 +431,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           </div>
         ) : (
           <div className="relative">
-            <p className="text-[10px] font-semibold tracking-[0.25em] text-champagne/70 uppercase">
+            <p className="flex min-h-12 items-center pe-16 text-[10px] font-semibold tracking-[0.25em] text-champagne/70 uppercase">
               {standing === "credit" ? t("acct.yourCredit") : t("acct.balance")}
             </p>
             <p
@@ -486,7 +495,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                     : "border-warmgrey/20 bg-muted/50",
                 )}
               >
-                <ToneMark tone={metal} />
+                <ToneMark tone={metal} subject={metal} />
                 <div className="min-w-0">
                   <p className="text-[10px] font-semibold tracking-widest text-warmgrey uppercase">
                     {t(way === "held" ? "acct.metalHeld" : "acct.metalOver", {
@@ -549,7 +558,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                 key={entry.id}
                 className="flex items-center gap-3 border-b border-gold/10 px-4 py-3 last:border-b-0"
               >
-                <ToneMark tone={tone} />
+                <ToneMark tone={tone} subject={ledgerSubjectOf(entry.kind)} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-ink">{row.title}</span>
                   <span className="nums block text-[11px] leading-snug text-warmgrey">
