@@ -1032,3 +1032,123 @@ nav[aria-label="Breadcrumb"] a::after {
     text-align: center;
   }
 }
+
+/* ================================================================== *
+ * The back office
+ *
+ * Everything below is used by src/routes/admin* and nothing else, and it
+ * is the one place on this site where the house rule about corners is set
+ * aside on purpose.
+ *
+ * The shopfront is built square: every radius token above is zero or two
+ * pixels, and ActionButton's own comment says rounding it "would make a
+ * jewellery house read like a piece of software". That is right for a page
+ * a customer lands on. The admin panel *is* a piece of software -- a tool
+ * nobody outside the shop ever sees, opened every morning by people who
+ * use dashboards all day and read one faster when it looks like one. So it
+ * gets the softer surface the storefront refuses.
+ *
+ * Written as literal values rather than by re-declaring --radius-*: the
+ * theme above is `@theme inline`, so `rounded-xl` in a shared component
+ * compiles to the literal 2px and no scoped variable can reach it. (The
+ * Android app solves the same problem the other way, by compiling its own
+ * CSS entry -- see mobile/app/src/index.css. The admin shares this bundle
+ * with the storefront, so it cannot.)
+ * ================================================================== */
+
+/*
+ * A card in the back office.
+ *
+ * The storefront separates things with a gold hairline, which is the house
+ * style and which, repeated down a screen of twenty rows of data, turns a
+ * working table into a ruled ledger. These lift instead: white, a border
+ * close to invisible, and two shadows -- a tight one that seats the card and
+ * a wide soft one that gives it somewhere to sit. Both in the brand's own ink
+ * rather than black, which is the difference between a shadow that belongs to
+ * this palette and a grey smudge under it.
+ */
+@utility admin-card {
+  background: var(--card);
+  border: 1px solid oklch(0.22 0.006 80 / 0.07);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px oklch(0.22 0.006 80 / 0.04),
+    0 10px 28px -20px oklch(0.22 0.006 80 / 0.3);
+}
+
+/*
+ * The same card, for the ones that answer a question at a glance: the counts
+ * across the top of a screen. They lift a little further under the pointer,
+ * which is the whole of the interaction -- a tile is not a button and must
+ * not pretend to be one.
+ */
+@utility admin-tile {
+  background: var(--card);
+  border: 1px solid oklch(0.22 0.006 80 / 0.07);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px oklch(0.22 0.006 80 / 0.04),
+    0 10px 28px -20px oklch(0.22 0.006 80 / 0.3);
+  transition:
+    box-shadow 200ms ease,
+    transform 200ms ease;
+
+  &:hover {
+    box-shadow:
+      0 1px 2px oklch(0.22 0.006 80 / 0.05),
+      0 18px 36px -24px oklch(0.22 0.006 80 / 0.4);
+    transform: translateY(-2px);
+  }
+}
+
+/* The desktop rail: a white column against the ivory page, hairline on the
+ * inside edge rather than a border all the way round. */
+@utility admin-rail {
+  background: var(--card);
+  border-inline-end: 1px solid oklch(0.22 0.006 80 / 0.07);
+}
+
+/*
+ * The cascade.
+ *
+ * A row of counts that all appear at once reads as a page that has finished
+ * loading; the same row arriving left to right reads as a page that has just
+ * worked something out. Six is as far as it goes -- past that the last card
+ * would be waiting a third of a second for no reason, so everything after it
+ * arrives with the sixth.
+ */
+@utility admin-stagger {
+  & > * {
+    animation: rise-in 420ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  }
+
+  & > *:nth-child(2) {
+    animation-delay: 50ms;
+  }
+
+  & > *:nth-child(3) {
+    animation-delay: 100ms;
+  }
+
+  & > *:nth-child(4) {
+    animation-delay: 150ms;
+  }
+
+  & > *:nth-child(5) {
+    animation-delay: 200ms;
+  }
+
+  & > *:nth-child(n + 6) {
+    animation-delay: 250ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-stagger > * {
+    animation: none;
+  }
+
+  .admin-tile:hover {
+    transform: none;
+  }
+}

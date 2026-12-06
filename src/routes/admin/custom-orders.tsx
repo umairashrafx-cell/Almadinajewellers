@@ -85,7 +85,7 @@ function CustomOrdersScreen() {
         hint="Ideas people have sent in — a picture, a description, a voice note, or all three. Listen or look first, then call: most of these are a conversation, not an order."
       />
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           label="Waiting for you"
           value={open.length}

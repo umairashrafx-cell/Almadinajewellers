@@ -119,7 +119,7 @@ function ReviewsScreen() {
         hint="Nothing appears on the website until you publish it here. Star ratings in Google are built from what you approve, so publish only what a real customer wrote."
       />
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           label="Waiting for you"
           value={waiting.length}

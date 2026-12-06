@@ -71,6 +71,12 @@ export const toneDot = (tone: Tone) => TONES[tone].dot;
  * Surfaces
  * ------------------------------------------------------------------ */
 
+/**
+ * A card in the back office.
+ *
+ * The look lives in `admin-card` in styles.css, with the reasoning for why
+ * these corners are soft when the storefront's are square.
+ */
 export function Card({
   className,
   children,
@@ -78,16 +84,7 @@ export function Card({
   className?: string | undefined;
   children: ReactNode;
 }) {
-  return (
-    <div
-      className={cn(
-        "rounded-xl border border-gold/25 bg-card shadow-[var(--shadow-soft)]",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
+  return <div className={cn("admin-card", className)}>{children}</div>;
 }
 
 /**
@@ -115,31 +112,51 @@ export function StatCard({
   valueClassName?: string | undefined;
 }) {
   return (
-    <Card className="relative overflow-hidden p-5">
-      {/* A colour bar rather than a coloured card: the number stays readable. */}
-      <span className={cn("absolute inset-x-0 top-0 h-1", TONES[tone].bar)} aria-hidden="true" />
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-            {label}
-          </p>
-          <p
+    <div className="admin-tile p-5">
+      {/*
+        Label first, with the kind's colour beside it rather than painted in a
+        bar across the top of the card.
+
+        The bar was there so a bridal booking could be told from a rate
+        question before either word was read, and that job still has to be
+        done -- it is done by the tinted square the icon sits in. A card with
+        no icon keeps a dot, which is the same signal at the same place in the
+        reading order and costs the layout nothing.
+      */}
+      <div className="flex items-center gap-2.5">
+        {Icon ? (
+          <span
             className={cn(
-              "nums mt-2 font-display text-4xl font-light text-primary",
-              valueClassName,
+              "grid h-8 w-8 shrink-0 place-items-center rounded-[10px]",
+              TONES[tone].chip,
             )}
           >
-            {value}
-          </p>
-          {hint ? <p className="mt-1 text-xs text-warmgrey">{hint}</p> : null}
-        </div>
-        {Icon ? (
-          <span className={cn("rounded-lg p-2", TONES[tone].chip)}>
             <Icon className="h-4 w-4" />
           </span>
-        ) : null}
+        ) : (
+          /*
+            No icon, but the same eight pixels of height.
+
+            Four cards across a row have to put their numbers on one line, and
+            they will not if three of them are pushed down by an icon square
+            the fourth does not have. The dot inside is the tone, and a
+            neutral tone has nothing to say, so it draws nothing at all --
+            still inside a box of the same height.
+          */
+          <span className="grid h-8 w-8 shrink-0 place-items-center" aria-hidden="true">
+            {tone === "neutral" ? null : (
+              <span className={cn("h-2 w-2 rounded-full", TONES[tone].bar)} />
+            )}
+          </span>
+        )}
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">{label}</p>
       </div>
-    </Card>
+
+      <p className={cn("nums mt-4 font-display text-4xl font-light text-primary", valueClassName)}>
+        {value}
+      </p>
+      {hint ? <p className="mt-1.5 text-xs leading-relaxed text-warmgrey">{hint}</p> : null}
+    </div>
   );
 }
 
@@ -178,7 +195,7 @@ export function Banner({
       // Only an error interrupts; the rest are read when the eye reaches them.
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "rounded-lg border px-4 py-3 text-sm font-medium leading-relaxed",
+        "rounded-[12px] border px-4 py-3 text-sm font-medium leading-relaxed",
         BANNER_TONES[tone],
         className,
       )}
@@ -200,7 +217,9 @@ export function PageHeading({
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-display text-3xl font-light tracking-wide text-primary">{title}</h1>
+        <h1 className="font-display text-[1.75rem] leading-tight font-light tracking-wide text-primary sm:text-3xl">
+          {title}
+        </h1>
         {hint ? (
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-warmgrey">{hint}</p>
         ) : null}
@@ -227,7 +246,7 @@ export const Select = ({ className, ...props }: ComponentProps<"select">) => (
   <select
     {...props}
     className={cn(
-      "h-11 w-full rounded-md border border-input bg-card px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:h-9 md:text-sm",
+      "h-11 w-full rounded-[10px] border border-input bg-card px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:h-9 md:text-sm",
       className,
     )}
   />
@@ -417,7 +436,7 @@ export function EmptyState({
   return (
     <Card className="px-6 py-14 text-center">
       {Icon ? (
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-champagne/40 text-gold-deep">
+        <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-champagne/40 text-gold-deep">
           <Icon className="h-6 w-6" strokeWidth={1.5} />
         </span>
       ) : null}
