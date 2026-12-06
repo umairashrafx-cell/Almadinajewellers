@@ -1,5 +1,12 @@
 import { Gem, Heart, Home, Menu, PencilRuler } from "lucide-react";
-import { useEffect, useState, type ComponentType, type SVGProps } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type SVGProps,
+} from "react";
 
 import { fetchRateSnapshot } from "@/lib/rates";
 import { cn } from "@/lib/utils";
@@ -275,6 +282,65 @@ export function App() {
   };
 
   /*
+   * Where the lozenge is, measured off the rail rather than worked out.
+   *
+   * Five equal cells makes the active tab's offset a fifth of the rail times
+   * its index, which is true and useless: in Urdu the row runs the other way,
+   * so the third tab is the third cell from the right and the arithmetic
+   * points at the wrong one. The rail is on the screen and knows where its
+   * own children are, so the position is read off it, and nothing here has to
+   * know which direction the language runs.
+   *
+   * Read in a layout effect, before the browser paints, which is what keeps
+   * the lozenge from being seen in the wrong place on the way to the right
+   * one. Read again when the tab changes, when the language turns the row
+   * around, and when the rail itself changes width -- a rotation, or the
+   * on-screen keyboard shrinking the viewport.
+   *
+   * Null on the screens that are not tabs. The calculator, the shop's address
+   * and the settings all come out of the drawer, and the bar is honest about
+   * that: no tab is lit, because none of the five is where you are standing.
+   */
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return undefined;
+
+    const place = () => {
+      const cell = rail.querySelector<HTMLElement>('[data-here="true"]');
+      if (!cell) {
+        setPill(null);
+        return;
+      }
+
+      /*
+       * A plain difference, which it can be because the rail's lit edge is
+       * an outline rather than a border -- see `glass-rail`. A border would
+       * put the lozenge's own origin a pixel inside the box these two rects
+       * are measured from, and the lozenge a pixel off its icon.
+       */
+      const cellBox = cell.getBoundingClientRect();
+      const railBox = rail.getBoundingClientRect();
+      setPill({ x: cellBox.left - railBox.left, w: cellBox.width });
+    };
+
+    place();
+
+    /*
+     * The cells as well as the rail. The five are equal fractions of the rail,
+     * so in practice they change when it changes -- but "in practice" is the
+     * word doing the work there, and a cell that moves without the rail moving
+     * is a lozenge left behind under the wrong icon.
+     */
+    const watch = new ResizeObserver(place);
+    watch.observe(rail);
+    for (const cell of rail.querySelectorAll("button")) watch.observe(cell);
+    return () => watch.disconnect();
+  }, [view, t.lang]);
+
+  /*
    * One snapshot, three screens. The front door, the board and the calculator
    * must never show different figures, and fetching twice is how that starts.
    */
@@ -439,47 +505,61 @@ export function App() {
       {/*
         The bar, which is the one piece of the app that is on every screen.
 
-        It was five icons on a flat strip with a hairline over it, and the only
-        sign of where you were standing was that one of the five had gone from
-        grey to gold — a colour change, at ten pixels, read at arm's length in
-        a bazaar. Every Android phone in the shop's hands answers this question
-        the same way, with a lozenge behind the icon of the tab you are on, and
-        there is nothing to gain by answering it differently: the shape says it
-        before the colour does, and it says it to somebody who cannot tell the
-        shop's two golds apart.
+        It was an ivory strip with a hairline over it, lying across the bottom
+        of the page like a shelf, and the only sign of where you were standing
+        was that one of five icons had gone from grey to gold -- a colour
+        change, at ten pixels, read at arm's length in a bazaar.
 
-        So the active tab carries a champagne lozenge and the rest of the row
-        does not. The icons go up two pixels with it, which is what keeps them
-        from looking small inside it, and `chrome-bottom` lifts the whole bar
-        off the page so the screen scrolls under it rather than into it.
+        It is a floating rail now, clear of all three edges, with the screen
+        visible and softened behind it, and the tab you are on carried under a
+        champagne lozenge that travels to it. The lozenge is the part that
+        answers the question. Every Android phone in the shop's hands answers
+        it with a shape, and there is nothing to gain by answering it with a
+        glow instead: the shape says it before the colour does, and it says it
+        to somebody who cannot tell the shop's two golds apart. The glass and
+        the glow sit on top of that, never in place of it.
 
-        Still one grid cell each, so every tap target is the full width of a
-        fifth of the phone and the full height of the bar — the lozenge is
-        something to look at, not the thing to hit.
+        Sticky rather than fixed, the way the header is, so the rail keeps its
+        own height in the flow and no screen has to be padded to clear it --
+        and the page passes behind it rather than stopping at a line, which is
+        what there is for the blur to do. `glass-rail` and `tab-pill` in
+        index.css carry what the blur costs and the three numbers it was
+        settled at.
+
+        Each tab is still a whole grid cell, so every tap target is a fifth of
+        the rail wide and the full height of it. The lozenge is something to
+        look at, not the thing to hit.
       */}
-      <nav
-        aria-label={t("shell.sections")}
-        className="chrome-bottom sticky bottom-0 z-30 grid grid-cols-5 border-t border-gold/20 bg-ivory"
-      >
-        {TABS.map(({ id, label, icon: Icon }) => {
-          const here = view === id;
+      <nav aria-label={t("shell.sections")} className="sticky bottom-0 z-30 px-3 pt-1.5 pb-2.5">
+        <div ref={railRef} className="glass-rail relative grid grid-cols-5 rounded-full p-1">
+          {/*
+            One element, moved, rather than five backgrounds switched on and
+            off: five cannot be made to travel, and the travel is what a thumb
+            that has just hit Shop watches arrive where it was sent.
+          */}
+          {pill && (
+            <span
+              aria-hidden
+              className="tab-pill pointer-events-none absolute top-1 bottom-1 left-0 rounded-full"
+              style={{ transform: `translateX(${pill.x}px)`, width: `${pill.w}px` }}
+            />
+          )}
 
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onTab(id)}
-              aria-current={here ? "page" : undefined}
-              className={cn(
-                "tap flex flex-col items-center gap-1.5 px-1 pt-2.5 pb-2.5",
-                "text-[10px] leading-none font-semibold tracking-widest uppercase",
-                here ? "text-gold-deep" : "text-warmgrey",
-              )}
-            >
-              <span
+          {TABS.map(({ id, label, icon: Icon }) => {
+            const here = view === id;
+
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onTab(id)}
+                /* What the rail measures the lozenge against. */
+                data-here={here}
+                aria-current={here ? "page" : undefined}
                 className={cn(
-                  "grid h-8 w-14 place-items-center rounded-full transition-colors duration-150",
-                  here ? "bg-champagne/70" : "bg-transparent",
+                  "tap relative z-10 flex flex-col items-center gap-1 px-1 py-1.5",
+                  "text-[10px] leading-none font-semibold tracking-widest uppercase",
+                  here ? "text-gold-deep" : "text-warmgrey",
                 )}
               >
                 {/* The Saved heart fills while you are looking at what it holds,
@@ -488,11 +568,11 @@ export function App() {
                   className={cn("h-[22px] w-[22px]", id === "saved" && here && "fill-current")}
                   aria-hidden
                 />
-              </span>
-              {t(label)}
-            </button>
-          );
-        })}
+                {t(label)}
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       {drawer && <SideDrawer onClose={closeDrawer} onView={goFromDrawer} />}

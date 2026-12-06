@@ -497,3 +497,144 @@ body,
     0 -1px 0 oklch(1 0 0 / 0.05),
     0 -2px 14px oklch(0 0 0 / 0.35);
 }
+
+/*
+ * The tab bar, frosted.
+ *
+ * The bar used to be an opaque ivory strip with a hairline over it, sitting on
+ * the page like a shelf. This lifts it off instead: a rail that floats clear of
+ * the edges, with the screen visible and softened behind it. The blur is what
+ * makes it read as glass rather than as a pale box — a translucent background
+ * on its own just looks faded.
+ *
+ * Three numbers decided on a cheap phone rather than on a desktop, because
+ * `backdrop-filter` on a sticky element is recomputed every scroll frame and
+ * the cost is the blur radius times the blurred area:
+ *
+ *   - 10px of blur. Enough to turn a photograph behind the rail into colour
+ *     and not shapes; twice that costs twice as much and looks the same at
+ *     this size.
+ *   - 78% ivory over it. The rail carries gold text at ten pixels, and the
+ *     22% of a dark photograph that comes through is what that text has to
+ *     survive. Lower and it stops being legible over the catalogue.
+ *   - A rail of about 330x56, not the full width of the screen, which is a
+ *     third less area to blur than the old bar covered.
+ *
+ * The saturate is the trick that keeps it from going grey: blurring averages
+ * colour towards the middle, and pushing the chroma back up is what leaves the
+ * ivory warm instead of chalky.
+ */
+@utility glass-rail {
+  background: color-mix(in oklab, var(--ivory) 78%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  /*
+   * The lit edge is an outline and not a border on purpose. A border
+   * pushes the padding box in by its own width, and the lozenge inside is
+   * placed against that padding box while the tab it has to sit under is
+   * measured against this box -- a pixel apart, for nothing. An outline is
+   * drawn and takes no room, so the two boxes are the same box.
+   */
+  outline: 1px solid oklch(1 0 0 / 0.6);
+  outline-offset: -1px;
+  box-shadow:
+    0 6px 20px oklch(0.16 0.035 160 / 0.1),
+    0 1px 3px oklch(0.16 0.035 160 / 0.06),
+    inset 0 1px 0 oklch(1 0 0 / 0.65);
+}
+
+.dark .glass-rail {
+  background: color-mix(in oklab, var(--app-bg) 72%, transparent);
+  outline-color: oklch(1 0 0 / 0.1);
+  box-shadow:
+    0 6px 20px oklch(0 0 0 / 0.4),
+    inset 0 1px 0 oklch(1 0 0 / 0.07);
+}
+
+/*
+ * Phones with no blur at all get an opaque rail.
+ *
+ * Android's WebView has had `backdrop-filter` since 76, so this is a handful
+ * of very old handsets — but on those the untouched rule would leave gold text
+ * at ten pixels sitting on 78% of a photograph, which is the one outcome worth
+ * writing four lines to avoid.
+ */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-rail {
+    background: var(--ivory);
+  }
+
+  .dark .glass-rail {
+    background: var(--app-bg);
+  }
+}
+
+/*
+ * What says which tab you are standing on.
+ *
+ * One element, moved. Five backgrounds switched on and off cannot be made to
+ * travel between tabs, and the travel is the whole point: a thumb that has
+ * just hit Shop watches the lozenge arrive there, which is a different kind of
+ * answer from noticing afterwards that something has changed colour.
+ *
+ * It is still a shape and not a glow. The reason the old bar grew a lozenge
+ * stands — at ten pixels, in a bazaar, at arm's length, shape reads and colour
+ * does not, and the shop's two golds are not told apart by anyone but the
+ * people who chose them. The glow is on top of the shape, never instead of it.
+ */
+@utility tab-pill {
+  background: linear-gradient(
+    to bottom,
+    oklch(1 0 0 / 0.85),
+    color-mix(in oklab, var(--champagne) 72%, transparent)
+  );
+  box-shadow:
+    0 2px 10px oklch(0.625 0.11 85 / 0.26),
+    inset 0 1px 0 oklch(1 0 0 / 0.85);
+  outline: 1px solid oklch(0.72 0.1 85 / 0.32);
+  outline-offset: -1px;
+  transition:
+    transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    width 280ms cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* The arc of light over the tab, the one thing taken from the video. */
+  &::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 50%;
+    width: 2rem;
+    height: 2px;
+    translate: -50% 0;
+    border-radius: 9999px;
+    background: var(--gold-mid);
+    box-shadow: 0 0 8px 1px oklch(0.625 0.11 85 / 0.55);
+  }
+}
+
+.dark .tab-pill {
+  background: linear-gradient(
+    to bottom,
+    oklch(1 0 0 / 0.12),
+    color-mix(in oklab, var(--champagne) 55%, transparent)
+  );
+  box-shadow:
+    0 2px 12px oklch(0 0 0 / 0.45),
+    inset 0 1px 0 oklch(1 0 0 / 0.12);
+  outline-color: oklch(0.8 0.105 85 / 0.35);
+
+  &::before {
+    background: var(--gold-deep);
+    box-shadow: 0 0 8px 1px oklch(0.8 0.105 85 / 0.5);
+  }
+}
+
+/*
+ * Somebody who has asked their phone to stop animating gets the lozenge where
+ * it belongs and no journey to it.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .tab-pill {
+    transition: none;
+  }
+}
