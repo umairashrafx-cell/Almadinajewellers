@@ -8,9 +8,10 @@ Roman-Urdu and Urdu ways people actually ask for the rate.
 
 Every feature named below is one [`FEATURE_AUDIT.md`](FEATURE_AUDIT.md) marks
 **Implemented**, found by reading the app's code, not by trusting an older
-listing. Two claims are deliberately absent, because the app's own screens do
-not do them: a sell-gold estimator (website only), and sharing the rate as a
-picture (website only).
+listing. Three claims are deliberately absent, because the app's own screens
+do not do them: a sell-gold estimator, the shop's buying rate, and sharing the
+rate as a picture. Selling gold left the app in release 12 (2.5) and is on the
+website only; the Zakat calculator took its place here on 6 December 2026.
 
 **Check before pasting:** `node scripts/check-play-metadata.mjs` from the repo
 root reads this file and fails if any field is over Play's limit. Edit the
@@ -48,7 +49,6 @@ Aaj ka gold rate aur sone ka rate, per tola aur per gram — Mandi Bahauddin ke 
 TODAY'S RATE
 • 24K (Piece), 23.65K (Pathor) and 22K (Jewellery) gold, and silver
 • Per tola and per gram, with the time the shop last set the board
-• The shop's buying rate for your old gold, before you make the trip
 • International gold price and silver price beside the shop's own, with the dollar index, crude oil and bitcoin
 
 WORKS WITHOUT A SIGNAL
@@ -66,9 +66,10 @@ JEWELLERY
 • Tap the heart to save a piece — your saved pieces stay on the phone
 • Share a piece with family in one tap
 
-SELL YOUR GOLD
-• Today's buying rate, what the shop buys, how you are paid and what to bring
-• Your gold is tested and weighed in front of you, and you are under no obligation to sell
+ZAKAT CALCULATOR
+• Add your gold by weight and purity, your silver, cash, savings, business stock and money owed to you, less your debts
+• Valued at the shop's rate of the day and checked against the nisab
+• See the 2.5% due, and share the working as a picture or text
 
 CUSTOM ORDERS
 • Send a photograph, a written description or a voice note of the piece you want
@@ -97,9 +98,9 @@ Weighed Honestly, Made Beautifully.
 آج پاکستان میں سونے کا ریٹ — المدینہ جیولرز، صرافہ بازار منڈی بہاؤالدین، روزانہ جو ریٹ لگاتے ہیں وہی آپ کے فون پر، ریٹ لگنے کے وقت کے ساتھ۔ سگنل نہ ہو تب بھی آخری دیکھا ہوا ریٹ کھل جاتا ہے۔
 
 • 24 کیرٹ (پیس)، 23.65 کیرٹ (پتھر) اور 22 کیرٹ (زیور) سونا، اور چاندی — فی تولہ اور فی گرام
-• پرانا سونا بیچنا ہو تو دکان کا آج کا خرید ریٹ پہلے دیکھ لیں
 • عالمی منڈی: سونا، چاندی، ڈالر انڈیکس، خام تیل اور بٹ کوائن
 • سونے کا کیلکولیٹر: وزن گرام یا تولے میں لکھیں، کیرٹ چنیں اور آج کے ریٹ پر قیمت دیکھیں
+• زکوٰۃ کیلکولیٹر: سونا، چاندی، نقدی اور بچت آج کے ریٹ پر، نصاب کے ساتھ
 • زیورات دیکھیں — ہر پیس کا کیرٹ، وزن اور آج کے ریٹ پر قیمت
 • پسند کے زیورات محفوظ کریں، جو انٹرنیٹ کے بغیر بھی کھلتے ہیں
 • اپنی پسند کا زیور بنوائیں: تصویر، تفصیل یا آواز کا پیغام بھیجیں
@@ -107,7 +108,7 @@ Weighed Honestly, Made Beautifully.
 • قیمت ڈالر، پاؤنڈ، یورو، درہم، ریال اور دینار میں بھی دیکھیں
 • دکان کا پتا، اوقات، کال اور واٹس ایپ — سب ایک ٹیپ پر
 
-سونا آپ کے سامنے پرکھا اور تولا جاتا ہے، اور بیچنے کی کوئی پابندی نہیں۔ کوئی اکاؤنٹ بنانے کی ضرورت نہیں۔
+کوئی اکاؤنٹ بنانے کی ضرورت نہیں، اور ہر پیس آپ کے سامنے تولا جاتا ہے۔
 
 وزن میں ایمانداری، بناوٹ میں خوبصورتی۔
 ```
@@ -139,7 +140,6 @@ Play limit: 4,000 characters.
 آج کا ریٹ
 • 24 کیرٹ (پیس)، 23.65 کیرٹ (پتھر) اور 22 کیرٹ (زیور) سونا، اور چاندی
 • فی تولہ اور فی گرام، اور یہ بھی کہ دکان نے ریٹ کب لگایا
-• پرانا سونا بیچنا ہو تو دکان کا آج کا خرید ریٹ پہلے دیکھ لیں
 • عالمی منڈی: سونے اور چاندی کی قیمت، ڈالر انڈیکس، خام تیل اور بٹ کوائن
 
 انٹرنیٹ کے بغیر بھی
@@ -157,9 +157,10 @@ Play limit: 4,000 characters.
 • دل کے نشان سے پسند کا زیور محفوظ کریں — وہ فون پر ہی رہتا ہے
 • کوئی بھی پیس ایک ٹیپ میں گھر والوں کو بھیجیں
 
-سونا بیچیں
-• آج کا خرید ریٹ، دکان کیا خریدتی ہے، ادائیگی کیسے ہوتی ہے اور ساتھ کیا لانا ہے
-• سونا آپ کے سامنے پرکھا اور تولا جاتا ہے، اور بیچنے کی کوئی پابندی نہیں
+زکوٰۃ کیلکولیٹر
+• سونا وزن اور کیرٹ کے ساتھ، چاندی، نقدی، بچت، کاروبار کا مال اور دوسروں پر آپ کا قرض لکھیں، اپنا قرض منہا کریں
+• سب کچھ دکان کے آج کے ریٹ پر، نصاب کے ساتھ
+• ڈھائی فیصد زکوٰۃ دیکھیں، اور حساب تصویر یا ٹیکسٹ کی صورت میں بھیجیں
 
 اپنی پسند کا زیور بنوائیں
 • جو زیور چاہیے اس کی تصویر، تفصیل یا آواز کا پیغام بھیجیں

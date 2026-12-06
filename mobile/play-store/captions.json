@@ -26,10 +26,10 @@
       "sub": "Your saved pieces stay on the phone and open without a signal"
     },
     {
-      "id": "sell",
-      "title": "Selling gold? See the buying rate first",
-      "urdu": "سونا بیچنا ہے؟ پہلے آج کا خرید ریٹ دیکھیں",
-      "sub": "Tested and weighed in front of you, with no obligation to sell"
+      "id": "zakat",
+      "title": "Your zakat, at today’s gold rate",
+      "urdu": "آج کے ریٹ پر اپنی زکوٰۃ کا حساب",
+      "sub": "Gold, silver, cash and savings, checked against the nisab"
     },
     {
       "id": "custom",

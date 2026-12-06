@@ -77,7 +77,26 @@ const SETUP = {
       localStorage.setItem("CapacitorStorage.amj:wishlist", localStorage.getItem("amj:wishlist") ?? "[]");
       __show("saved");`,
   },
-  sell: { wait: 3000, run: `__show("sell")` },
+  /*
+   * Invented figures, typed in the way a customer would: 5 tola of 22K and
+   * Rs 2,00,000 in cash. Scrolled so the answer and its share buttons sit
+   * just above the tab bar.
+   */
+  zakat: {
+    wait: 2000,
+    run: `__show("zakat");
+      await new Promise((r) => setTimeout(r, 3000));
+      const type = (input, value) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      const boxes = [...document.querySelectorAll('main input[type="text"]')];
+      type(boxes[0], "5");
+      type(boxes[2], "200000");
+      await new Promise((r) => setTimeout(r, 500));
+      const answer = document.querySelector('[aria-label="Your zakat"]');
+      if (answer) window.scrollTo({ top: answer.getBoundingClientRect().bottom + scrollY - 566, behavior: "instant" });`,
+  },
   custom: { wait: 3000, run: `__show("custom")` },
   international: {
     wait: 7000,
