@@ -13,6 +13,7 @@ import { AppButton, AppLink } from "../components/AppButton";
 import { Kept } from "../components/Kept";
 import { Approx } from "../components/Money";
 import { PIECES_KEY, useCached } from "../lib/cache";
+import { useSlidingPill } from "../lib/sliding-pill";
 import { shareText } from "../lib/share";
 import { openShop } from "../lib/shop";
 import { formatWeightGrams, formatWeightTola } from "../lib/weight";
@@ -194,6 +195,14 @@ function Filters({
   setCategory: (value: string | null) => void;
 }) {
   const t = useT();
+
+  /*
+   * The track is measured, not counted: these chips are as wide as the words
+   * in them, a Bridal Set and a Ring are not the same width, and the words
+   * change with the language.
+   */
+  const { railRef, pillStyle } = useSlidingPill<HTMLDivElement>(`${category ?? "all"}:${t.lang}`);
+
   if (categories.length < 2) return null;
 
   return (
@@ -201,16 +210,33 @@ function Filters({
      * A scrolling row rather than a wrapping block: the number of categories is
      * the shop's business, not the layout's, and six of them must not push the
      * first piece off the screen.
+     *
+     * One frosted track inside the scroller rather than a row of separate
+     * chips, which is what makes the choice travel: the lozenge slides from
+     * the category you left to the one you asked for. The track runs off the
+     * right edge of the screen when there are more categories than fit, and
+     * that is the point -- a row that stops neatly at the edge is a row
+     * nobody scrolls.
      */
-    <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
-      <Chip active={category === null} onClick={() => setCategory(null)}>
-        {t("pieces.all")}
-      </Chip>
-      {categories.map((name) => (
-        <Chip key={name} active={category === name} onClick={() => setCategory(name)}>
-          {categoryLabel(name, t.lang)}
+    <div className="no-scrollbar -mx-4 mt-4 overflow-x-auto px-4 pb-1">
+      <div ref={railRef} className="glass-seg relative inline-flex w-max gap-1 rounded-full p-1">
+        {pillStyle && (
+          <span
+            aria-hidden
+            className="seg-pill pointer-events-none absolute top-1 bottom-1 left-0 rounded-full"
+            style={pillStyle}
+          />
+        )}
+
+        <Chip active={category === null} onClick={() => setCategory(null)}>
+          {t("pieces.all")}
         </Chip>
-      ))}
+        {categories.map((name) => (
+          <Chip key={name} active={category === name} onClick={() => setCategory(name)}>
+            {categoryLabel(name, t.lang)}
+          </Chip>
+        ))}
+      </div>
     </div>
   );
 }
@@ -229,14 +255,15 @@ function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
+      /* What the track measures the lozenge against. */
+      data-here={active}
       className={cn(
         // h-11, not py-1.5: a 28px-tall chip in a row that scrolls sideways is
         // the easiest thing in the app to miss with a thumb, and missing it
         // scrolls the row instead of choosing the category.
-        "tap inline-flex h-11 shrink-0 items-center rounded-full border px-5 text-[11px] font-semibold tracking-widest whitespace-nowrap uppercase",
-        active
-          ? "card-lift-sm border-primary bg-primary text-ivory"
-          : "border-gold/25 bg-white text-warmgrey hover:border-gold/60 active:border-gold/60 active:bg-champagne/30",
+        "tap relative z-10 inline-flex h-11 shrink-0 items-center rounded-full px-5",
+        "text-[11px] font-semibold tracking-widest whitespace-nowrap uppercase transition-colors",
+        active ? "text-ivory" : "text-warmgrey active:text-gold-deep",
       )}
     >
       {children}

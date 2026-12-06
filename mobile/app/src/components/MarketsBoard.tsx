@@ -4,6 +4,7 @@ import { Bitcoin, ChevronDown, DollarSign, Droplet, TrendingDown, TrendingUp } f
 
 import { MetalIcon } from "@/components/rate/MetalIcon";
 
+import { useLang } from "@/lib/i18n";
 import { eventTime, rangePosition } from "@/lib/markets";
 import type {
   MarketBoard as Board,
@@ -34,6 +35,7 @@ import { cn } from "@/lib/utils";
 
 import { InfoNote } from "@/components/ui/InfoNote";
 import { useLiveBitcoin } from "../lib/btc-stream";
+import { useSlidingPill } from "../lib/sliding-pill";
 import type { Cached } from "../lib/cache";
 
 /**
@@ -204,6 +206,15 @@ function UnitToggle({
   usdPkr: number;
   onChange: (unit: Unit) => void;
 }) {
+  /*
+   * The language as well as the choice, even though these two labels are
+   * English in both: Urdu turns the page right-to-left, which swaps the two
+   * buttons over without changing either one's width. Nothing else would
+   * tell the lozenge it is now on the wrong side.
+   */
+  const lang = useLang();
+  const { railRef, pillStyle } = useSlidingPill<HTMLSpanElement>(`${unit}:${lang}`);
+
   return (
     <div className="mt-4 flex items-center justify-between gap-3 px-1">
       <span className="flex flex-col">
@@ -217,7 +228,15 @@ function UnitToggle({
         ) : null}
       </span>
 
-      <span className="card-lift-sm grid grid-cols-2 gap-1 rounded-full border border-gold/20 bg-white p-1">
+      <span ref={railRef} className="glass-seg relative grid grid-cols-2 gap-1 rounded-full p-1">
+        {pillStyle && (
+          <span
+            aria-hidden
+            className="seg-pill seg-pill-rate pointer-events-none absolute top-1 bottom-1 left-0 rounded-full"
+            style={pillStyle}
+          />
+        )}
+
         {(
           [
             { id: "usd", label: "$ / oz" },
@@ -229,11 +248,11 @@ function UnitToggle({
             type="button"
             aria-pressed={unit === choice.id}
             onClick={() => onChange(choice.id)}
+            /* What the rail measures the lozenge against. */
+            data-here={unit === choice.id}
             className={cn(
-              "rounded-full px-3.5 py-1.5 text-[11px] font-semibold tracking-wide transition-colors",
-              unit === choice.id
-                ? "bg-rate-emerald text-rate-ivory shadow-sm"
-                : "text-rate-ink/70 active:bg-rate-gold/10",
+              "relative z-10 rounded-full px-3.5 py-1.5 text-[11px] font-semibold tracking-wide transition-colors",
+              unit === choice.id ? "text-rate-ivory" : "text-rate-ink/70",
             )}
           >
             {choice.label}

@@ -630,11 +630,102 @@ body,
 }
 
 /*
+ * The same glass, sized for a control inside a screen.
+ *
+ * Three rows in this app are a short list of choices: the two boards on the
+ * rate screen, the units on the markets board, and the shop's categories.
+ * All three were a white box with a gold hairline, which is how every card on
+ * every screen is drawn -- so a control you are meant to press looked like
+ * the panel it sits on. Frosted, it reads as a thing laid over the page
+ * instead of a thing printed on it.
+ *
+ * Cheaper than the bottom bar on purpose. These do not sit over the
+ * catalogue's photographs, they sit over ivory and over white cards, so there
+ * is far less for the blur to do: 8px rather than 10, over 82% ivory rather
+ * than 78, and none of them is sticky, so the blur is computed when the
+ * screen is painted and not again on every scroll frame.
+ */
+@utility glass-seg {
+  background: color-mix(in oklab, var(--ivory) 82%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.25);
+  backdrop-filter: blur(8px) saturate(1.25);
+  /* An outline, not a border, so the lozenge inside is measured against the
+   * same box as the cells it has to sit under -- see lib/sliding-pill.ts. */
+  outline: 1px solid color-mix(in oklab, var(--gold-mid) 35%, transparent);
+  outline-offset: -1px;
+  box-shadow:
+    0 2px 8px oklch(0.16 0.035 160 / 0.08),
+    inset 0 1px 0 oklch(1 0 0 / 0.7);
+}
+
+.dark .glass-seg {
+  background: color-mix(in oklab, var(--app-surface-raised) 78%, transparent);
+  outline-color: oklch(1 0 0 / 0.1);
+  box-shadow:
+    0 2px 8px oklch(0 0 0 / 0.35),
+    inset 0 1px 0 oklch(1 0 0 / 0.07);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-seg {
+    background: var(--ivory);
+  }
+
+  .dark .glass-seg {
+    background: var(--app-surface-raised);
+  }
+}
+
+/*
+ * The lozenge that travels between those choices.
+ *
+ * Green and not the bottom bar's champagne, because these are different
+ * answers to different questions. The bar says which of five screens you are
+ * on, under gold-on-ivory labels it must not drown; a segmented control says
+ * which of two readings is on the screen below it, and the shop's green under
+ * ivory text is the strongest statement this palette has. It is also what
+ * these three controls already said -- the change is that one lozenge now
+ * travels instead of two backgrounds taking turns.
+ */
+@utility seg-pill {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--primary) 88%, white),
+    var(--primary)
+  );
+  box-shadow:
+    0 2px 8px oklch(0.16 0.035 160 / 0.28),
+    inset 0 1px 0 oklch(1 0 0 / 0.18);
+  outline: 1px solid oklch(1 0 0 / 0.16);
+  outline-offset: -1px;
+  transition:
+    transform 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    width 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/*
+ * The markets board is the one screen drawn in the rate card's own palette --
+ * a deeper emerald on a warmer ivory, kept apart from the shop's green on
+ * purpose. Its lozenge follows the screen it is on, not the other two.
+ */
+@utility seg-pill-rate {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--rate-emerald) 88%, white),
+    var(--rate-emerald)
+  );
+  box-shadow:
+    0 2px 8px oklch(0.16 0.035 160 / 0.3),
+    inset 0 1px 0 oklch(1 0 0 / 0.16);
+}
+
+/*
  * Somebody who has asked their phone to stop animating gets the lozenge where
  * it belongs and no journey to it.
  */
 @media (prefers-reduced-motion: reduce) {
-  .tab-pill {
+  .tab-pill,
+  .seg-pill {
     transition: none;
   }
 }
