@@ -33,7 +33,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         /*
          * Play takes an update only if versionCode is higher than the live one.
-         * Release 14 (2.7) was built on 3 December 2026, so this is 15.
+         * Release 15 (2.8) was built on 4 December 2026, so this is 16.
          *
          * Read the live number off the Console before every release — what is
          * written here is a note of what was true once, not a source of truth.
@@ -41,7 +41,11 @@ android {
          * already gone out, and a bundle built against it would have been
          * rejected at upload.
          *
-         * versionName is what a customer sees. 2.8 lets the whole app be
+         * versionName is what a customer sees. 2.9 redraws Mera hisaab: the
+         * balance as three equal parts (rupees, sona, chandi), each with its
+         * own picture; the book in grams, with the year on every date; and a
+         * picture on every entry for what it was (jewellery, cash, gold or
+         * silver). 2.8 lets the whole app be
          * read in Urdu script, right to left (Settings, Zaban); redraws
          * every screen, with today's rate the biggest thing on Home; and
          * shows silver beside gold in Mera hisaab, each entry worded as
@@ -71,8 +75,8 @@ android {
          * prices and a TradingView gold chart and added tola
          * weights; 2.1.1 added the one-time Play review prompt.
          */
-        versionCode 15
-        versionName "2.8"
+        versionCode 16
+        versionName "2.9"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

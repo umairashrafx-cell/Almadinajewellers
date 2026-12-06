@@ -117,6 +117,25 @@ Weighed Honestly, Made Beautifully.
 
 ## What's new (500 characters max)
 
+For version 2.9 (versionCode 16):
+
+```
+A clearer Mera hisaab. Your balance is now three equal parts: rupees, gold
+and silver, each on its own. When you owe nothing and the shop holds your
+gold, the gold comes first. Every entry has a picture for what it was, and
+the book shows weights in grams with the full date, year included. The
+statement you send matches.
+```
+
+Urdu (for the Urdu listing):
+
+```
+”میرا حساب“ اب زیادہ صاف: آپ کا حساب تین برابر حصوں میں، روپے، سونا اور
+چاندی، ہر ایک الگ۔ جب روپے برابر ہوں اور دکان کے پاس آپ کا سونا ہو تو سونا
+سب سے پہلے۔ ہر اندراج کے ساتھ اس کی تصویر، وزن گراموں میں اور تاریخ سال کے
+ساتھ۔ جو اسٹیٹمنٹ آپ بھیجیں وہ بھی ویسی ہی۔
+```
+
 For version 2.8 (versionCode 15):
 
 ```
@@ -323,8 +342,8 @@ it is what Play's link verification reads.
 1. Website PR merged and live. The app reads the live site, so anything the
    release depends on has to be there first.
 2. Read the live **versionCode** off the Play Console and raise the one in
-   `mobile/android/app/build.gradle` above it. Release 14 (2.7) was built on
-   3 December 2026, so the repository is set to **15 (2.8)**. _App bundle
+   `mobile/android/app/build.gradle` above it. Release 15 (2.8) was built on
+   4 December 2026, so the repository is set to **16 (2.9)**. _App bundle
    explorer_ lists every code
    uploaded, test tracks included, and is the quickest place to check.
 3. `cd mobile && bun run release`, with `android/keystore.properties` pointing
