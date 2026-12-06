@@ -104,7 +104,7 @@ function CategoriesScreen() {
         </Button>
       </PageHeading>
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard label="Categories" value={tops.length} tone="product" icon={FolderTree} />
         <StatCard
           label="Sub-categories"

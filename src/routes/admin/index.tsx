@@ -114,7 +114,7 @@ function EnquiriesScreen() {
         hint="Everything submitted through the website. Marking one handled clears it from this list — nothing is sent to the customer."
       />
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Needs a reply"
           value={counts["new"] ?? 0}

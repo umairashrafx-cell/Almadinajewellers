@@ -185,7 +185,7 @@ function CustomersScreen() {
         a third of a narrow screen wraps it mid-figure; the counter's own
         phone is narrower still, where these stack anyway.
       */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           label="Out on udhaar"
           value={formatLedgerPKR(totals.owed)}

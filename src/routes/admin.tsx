@@ -72,115 +72,226 @@ function AdminLayout() {
   if (status === "not-admin") return <NotAdminScreen email={email} error={error} />;
 
   return (
-    <div className="min-h-screen bg-ivory">
+    <div className="min-h-screen bg-ivory lg:flex">
+      <SideRail email={email} />
+      <TopBar email={email} />
+
       {/*
-        Deep green chrome carrying the brand into the back office, with a gold
-        hairline under it. The storefront's restraint is the right call for
-        customers; behind the counter, a screen someone looks at every morning
-        can afford to look like it belongs to this shop.
+        The screens themselves. `min-w-0` because a flex child defaults to its
+        content's width, and the widest tables on these screens would push the
+        rail off the left of the window rather than scroll inside their own
+        card.
       */}
-      <header className="bg-gradient-to-br from-primary-deep via-primary to-primary-deep">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-lg bg-gold/15 text-gold">
-              <Gem className="h-5 w-5" strokeWidth={1.4} />
-            </span>
-            <span>
-              <span className="block font-display text-lg leading-tight tracking-wide text-ivory">
-                Al-Madina
-              </span>
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.25em] text-gold">
-                Admin
-              </span>
-            </span>
-          </div>
-
-          {/*
-            Eleven tabs laid out in a row need well over a thousand pixels, and
-            a phone offers 343. They used to be given `flex-1` and no way to
-            wrap, so each one was squeezed to a sliver of the width and the
-            labels were unreadable. On a phone they become a three-up grid of
-            stacked icon-and-label tiles — every tab visible without scrolling
-            or hiding, and a target big enough for a thumb. Three across rather
-            than four because a third of 343px is a roomier target than a
-            quarter. From sm up they sit in a single row, wrapping if the screen
-            runs out.
-
-            Customers sits between Visits and Products: the four before it are
-            what arrived overnight and who is coming in, which is how a morning
-            starts, and the counter book is read when somebody is standing
-            there rather than at opening.
-          */}
-          <nav className="order-3 grid w-full grid-cols-3 gap-1 sm:order-none sm:flex sm:w-auto sm:flex-wrap">
-            <NavTab to="/admin" exact icon={Inbox}>
-              Enquiries
-            </NavTab>
-            <NavTab to="/admin/orders" icon={Package}>
-              Orders
-            </NavTab>
-            <NavTab to="/admin/custom-orders" icon={Sparkles}>
-              Custom
-            </NavTab>
-            <NavTab to="/admin/appointments" icon={CalendarCheck}>
-              Visits
-            </NavTab>
-            <NavTab to="/admin/customers" icon={Users}>
-              Customers
-            </NavTab>
-            <NavTab to="/admin/products" icon={Gem}>
-              Products
-            </NavTab>
-            <NavTab to="/admin/reviews" icon={Star}>
-              Reviews
-            </NavTab>
-            <NavTab to="/admin/categories" icon={FolderTree}>
-              Categories
-            </NavTab>
-            <NavTab to="/admin/rates" icon={Coins}>
-              Gold rate
-            </NavTab>
-            <NavTab to="/admin/calculator" icon={Calculator}>
-              Calculator
-            </NavTab>
-            <NavTab to="/admin/reports" icon={BarChart3}>
-              Reports
-            </NavTab>
-          </nav>
-
-          <div className="ml-auto flex items-center gap-4 text-xs">
-            {/*
-              The site link used to disappear below sm, which is the one place
-              someone is most likely to want it — checking on a phone whether
-              an edit came out right. It keeps its label where there is room
-              and falls back to the icon alone, still a full-sized target.
-            */}
-            <a
-              href="/"
-              title="View site"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-champagne/70 transition-colors hover:text-gold sm:min-h-0 sm:px-0"
-            >
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">View site</span>
-              <span className="sr-only sm:hidden">View site</span>
-            </a>
-            <span className="hidden text-champagne/60 md:inline">{email}</span>
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gold/40 px-3 font-medium text-champagne transition-colors hover:bg-gold hover:text-primary sm:min-h-0 sm:py-1.5"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              Sign out
-            </button>
-          </div>
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+        <div className="mx-auto max-w-6xl">
+          <Outlet />
         </div>
-        <div className="h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent" />
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-        <Outlet />
       </main>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Where the eleven screens are listed, once
+ * ------------------------------------------------------------------ *
+ *
+ * Read twice -- by the rail on a desktop and by the tile grid on a phone --
+ * so that adding a screen is one line rather than two that can disagree.
+ *
+ * Customers sits between Visits and Products: the four before it are what
+ * arrived overnight and who is coming in, which is how a morning starts, and
+ * the counter book is read when somebody is standing there rather than at
+ * opening.
+ */
+const NAV: ReadonlyArray<{
+  to: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  exact?: boolean;
+}> = [
+  { to: "/admin", label: "Enquiries", icon: Inbox, exact: true },
+  { to: "/admin/orders", label: "Orders", icon: Package },
+  { to: "/admin/custom-orders", label: "Custom", icon: Sparkles },
+  { to: "/admin/appointments", label: "Visits", icon: CalendarCheck },
+  { to: "/admin/customers", label: "Customers", icon: Users },
+  { to: "/admin/products", label: "Products", icon: Gem },
+  { to: "/admin/reviews", label: "Reviews", icon: Star },
+  { to: "/admin/categories", label: "Categories", icon: FolderTree },
+  { to: "/admin/rates", label: "Gold rate", icon: Coins },
+  { to: "/admin/calculator", label: "Calculator", icon: Calculator },
+  { to: "/admin/reports", label: "Reports", icon: BarChart3 },
+];
+
+/* ------------------------------------------------------------------ *
+ * The rail
+ * ------------------------------------------------------------------ */
+
+/**
+ * Eleven screens down the side, on a desktop.
+ *
+ * They used to be eleven tabs across the top, which needs well over a
+ * thousand pixels of a window that also has to hold the page title and the
+ * account controls, so they wrapped onto a second row and the chrome took a
+ * fifth of the screen before a single figure was on it. Down the left they
+ * cost a column and no height at all, every one of them is visible without
+ * wrapping, and the labels are read rather than guessed from an icon.
+ *
+ * Only from lg up. A rail on a phone is a drawer, and a drawer is a tap
+ * before anything happens; behind the counter the tiles below are faster.
+ */
+function SideRail({ email }: { email: string | null }) {
+  return (
+    <aside className="admin-rail sticky top-0 hidden h-screen w-60 shrink-0 flex-col lg:flex">
+      <div className="flex items-center gap-3 px-5 pt-6 pb-5">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-primary text-gold">
+          <Gem className="h-5 w-5" strokeWidth={1.4} />
+        </span>
+        <span>
+          <span className="block font-display text-lg leading-tight tracking-wide text-primary">
+            Al-Madina
+          </span>
+          <span className="block text-[10px] font-semibold tracking-[0.25em] text-gold-deep uppercase">
+            Admin
+          </span>
+        </span>
+      </div>
+
+      {/* Scrolls on a short window rather than pushing the account block off. */}
+      <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Admin sections">
+        {NAV.map((item) => (
+          <RailLink key={item.to} {...item} />
+        ))}
+      </nav>
+
+      <div className="border-t border-ink/8 px-3 py-4">
+        {email ? (
+          <p className="truncate px-2 pb-2 text-xs text-warmgrey" title={email}>
+            {email}
+          </p>
+        ) : null}
+        <a
+          href="/"
+          className="flex items-center gap-3 rounded-[10px] px-2 py-2 text-sm text-warmgrey transition-colors hover:bg-champagne/30 hover:text-primary"
+        >
+          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+          View site
+        </a>
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-sm text-warmgrey transition-colors hover:bg-champagne/30 hover:text-primary"
+        >
+          <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+          Sign out
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+/** One line of the rail. The screen you are on is a green pill, not a tint. */
+function RailLink({
+  to,
+  label,
+  icon: Icon,
+  exact,
+}: {
+  to: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  exact?: boolean | undefined;
+}) {
+  return (
+    <Link
+      to={to}
+      activeOptions={{ exact: exact ?? false }}
+      className="mb-0.5 flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-medium text-warmgrey transition-colors hover:bg-champagne/30 hover:text-primary"
+      activeProps={{
+        className:
+          "bg-primary text-ivory hover:bg-primary hover:text-ivory shadow-[0_6px_16px_-10px_oklch(0.3_0.06_160/0.9)]",
+      }}
+    >
+      <Icon className="h-4 w-4 shrink-0" />
+      {label}
+    </Link>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * The phone and tablet header
+ * ------------------------------------------------------------------ */
+
+/**
+ * The same eleven, above the page, where there is no room for a rail.
+ *
+ * Deep green chrome carrying the brand into the back office, with a gold
+ * hairline under it. The storefront's restraint is the right call for
+ * customers; behind the counter, a screen someone looks at every morning can
+ * afford to look like it belongs to this shop.
+ */
+function TopBar({ email }: { email: string | null }) {
+  return (
+    <header className="bg-gradient-to-br from-primary-deep via-primary to-primary-deep lg:hidden">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-4 px-4 py-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-gold/15 text-gold">
+            <Gem className="h-5 w-5" strokeWidth={1.4} />
+          </span>
+          <span>
+            <span className="block font-display text-lg leading-tight tracking-wide text-ivory">
+              Al-Madina
+            </span>
+            <span className="block text-[10px] font-semibold tracking-[0.25em] text-gold uppercase">
+              Admin
+            </span>
+          </span>
+        </div>
+
+        {/*
+          Eleven tabs laid out in a row need well over a thousand pixels, and a
+          phone offers 343. They used to be given `flex-1` and no way to wrap,
+          so each one was squeezed to a sliver of the width and the labels were
+          unreadable. On a phone they become a three-up grid of stacked
+          icon-and-label tiles — every tab visible without scrolling or hiding,
+          and a target big enough for a thumb. Three across rather than four
+          because a third of 343px is a roomier target than a quarter. From sm
+          up they sit in a single row, wrapping if the screen runs out.
+        */}
+        <nav className="order-3 grid w-full grid-cols-3 gap-1 sm:order-none sm:flex sm:w-auto sm:flex-wrap">
+          {NAV.map((item) => (
+            <NavTab key={item.to} {...item} />
+          ))}
+        </nav>
+
+        <div className="ml-auto flex items-center gap-4 text-xs">
+          {/*
+            The site link used to disappear below sm, which is the one place
+            someone is most likely to want it — checking on a phone whether an
+            edit came out right. It keeps its label where there is room and
+            falls back to the icon alone, still a full-sized target.
+          */}
+          <a
+            href="/"
+            title="View site"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-2 text-champagne/70 transition-colors hover:text-gold sm:min-h-0 sm:px-0"
+          >
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">View site</span>
+            <span className="sr-only sm:hidden">View site</span>
+          </a>
+          <span className="hidden text-champagne/60 md:inline">{email}</span>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-gold/40 px-3 font-medium text-champagne transition-colors hover:bg-gold hover:text-primary sm:min-h-0 sm:py-1.5"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            Sign out
+          </button>
+        </div>
+      </div>
+      <div className="h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent" />
+    </header>
   );
 }
 
@@ -188,22 +299,22 @@ function NavTab({
   to,
   exact,
   icon: Icon,
-  children,
+  label,
 }: {
   to: string;
-  exact?: boolean;
+  exact?: boolean | undefined;
   icon: ComponentType<{ className?: string }>;
-  children: ReactNode;
+  label: string;
 }) {
   return (
     <Link
       to={to}
       activeOptions={{ exact: exact ?? false }}
-      className="inline-flex flex-col items-center justify-center gap-1 rounded-lg px-1 py-2.5 text-[11px] font-medium leading-tight text-champagne/70 transition-colors hover:bg-ivory/10 hover:text-ivory sm:flex-row sm:gap-2 sm:px-3 sm:py-2 sm:text-sm"
+      className="inline-flex flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-2.5 text-[11px] leading-tight font-medium text-champagne/70 transition-colors hover:bg-ivory/10 hover:text-ivory sm:flex-row sm:gap-2 sm:px-3 sm:py-2 sm:text-sm"
       activeProps={{ className: "bg-gold text-primary hover:bg-gold hover:text-primary" }}
     >
       <Icon className="h-4 w-4 shrink-0" />
-      {children}
+      {label}
     </Link>
   );
 }
@@ -227,7 +338,7 @@ function Centred({ children }: { children: ReactNode }) {
  */
 function Panel({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-lift)]">
+    <div className="overflow-hidden rounded-[18px] bg-card shadow-[var(--shadow-lift)]">
       <div className="h-1 bg-gradient-to-r from-gold via-champagne to-gold" aria-hidden="true" />
       <div className="p-8">{children}</div>
     </div>

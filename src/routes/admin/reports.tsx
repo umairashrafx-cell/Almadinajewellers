@@ -12,6 +12,7 @@ import type { Group } from "@/lib/reports";
 import { fetchKaratSeries, fetchRateSnapshot, formatRateDate, rateFor } from "@/lib/rates";
 import type { RatePoint } from "@/lib/rates";
 import { formatPKR } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/reports")({
   component: ReportsScreen,
@@ -38,9 +39,23 @@ const HEADLINE_KARAT = "22K";
 /** How far back the rate chart looks — roughly the quarter the shop has. */
 const SERIES_DAYS = 120;
 
-/** A plain line of the rate over time. No axes: the figures beside it say the scale. */
+/** The chart's gradient. One chart on the screen, so one fixed id will do. */
+const FILL_ID = "admin-rate-fill";
+
+/**
+ * The rate over time. No axes: the figures beside it say the scale.
+ *
+ * A line with the ground under it shaded, rather than a line on its own. The
+ * shading carries no extra information -- it is the same series -- but it
+ * gives the eye the shape of the quarter at a glance instead of a thread to
+ * follow, and it is the one thing a chart can borrow from a dashboard without
+ * pretending to more precision than the shop actually has.
+ *
+ * Still gold and not the brand's green: this is the gold rate, and the green
+ * is what every other figure on these screens is drawn in.
+ */
 function Sparkline({ series }: { series: RatePoint[] }) {
-  const path = useMemo(() => {
+  const shape = useMemo(() => {
     if (series.length < 2) return undefined;
 
     const values = series.map((point) => point.perTola);
@@ -52,16 +67,19 @@ function Sparkline({ series }: { series: RatePoint[] }) {
     const height = 120;
     const pad = 6;
 
-    return series
+    const line = series
       .map((point, index) => {
         const x = pad + (index / (series.length - 1)) * (width - pad * 2);
         const y = pad + (1 - (point.perTola - low) / span) * (height - pad * 2);
         return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
       })
       .join(" ");
+
+    /* The same line, dropped to the floor at both ends and closed. */
+    return { line, area: `${line} L${width - pad},${height} L${pad},${height} Z` };
   }, [series]);
 
-  if (!path) return null;
+  if (!shape) return null;
 
   return (
     <svg
@@ -71,7 +89,21 @@ function Sparkline({ series }: { series: RatePoint[] }) {
       role="img"
       aria-label={`The ${HEADLINE_KARAT} rate over the last ${series.length} published days`}
     >
-      <path d={path} fill="none" stroke="currentColor" strokeWidth="2" />
+      <defs>
+        <linearGradient id={FILL_ID} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={shape.area} fill={`url(#${FILL_ID})`} stroke="none" />
+      <path
+        d={shape.line}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -171,19 +203,36 @@ function Change({ series, days }: { series: RatePoint[]; days: number }) {
   const percent =
     change !== undefined && prior && prior.perTola > 0 ? (change / prior.perTola) * 100 : undefined;
 
+  const up = change !== undefined && change >= 0;
+
   return (
-    <div className="rounded-lg border border-gold/20 px-4 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
+    <div className="rounded-[12px] border border-ink/8 bg-ivory/60 px-4 py-3">
+      <p className="text-[11px] font-semibold tracking-widest text-warmgrey uppercase">
         {days} days
       </p>
       <p className="nums mt-1 text-lg text-ink">
-        {change === undefined ? "—" : `${change >= 0 ? "+" : "−"}${formatPKR(Math.abs(change))}`}
+        {change === undefined ? "—" : `${up ? "+" : "−"}${formatPKR(Math.abs(change))}`}
       </p>
-      <p className="mt-1 text-xs text-warmgrey">
-        {percent === undefined
-          ? "Not that far back yet"
-          : `${percent >= 0 ? "+" : "−"}${Math.abs(percent).toFixed(1)}% per tola`}
-      </p>
+      {/*
+        The percent as a pill rather than another grey line. Which way the
+        rate went is the one thing read here, and a tinted shape says it
+        before the sign in front of the number does. Green up and rose down
+        is the convention a rate is read with; it is not a judgement -- a
+        falling rate is a good morning for somebody buying.
+      */}
+      {percent === undefined ? (
+        <p className="mt-1.5 text-xs text-warmgrey">Not that far back yet</p>
+      ) : (
+        <span
+          className={cn(
+            "nums mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
+            up ? "bg-settled-tint text-settled" : "bg-rose/10 text-rose",
+          )}
+        >
+          {up ? "▲" : "▼"}
+          {Math.abs(percent).toFixed(1)}%
+        </span>
+      )}
     </div>
   );
 }
@@ -255,13 +304,15 @@ function ReportsScreen() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="admin-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Stock worth today"
           value={formatPKR(report.value)}
           hint={`${report.forSale.length} pieces for sale`}
           tone="bridal"
           icon={Tag}
+          /* Eight figures and a "Rs." wrap mid-number at 4xl in a four-up row. */
+          valueClassName="text-3xl"
         />
         <StatCard
           label="Gold in stock"

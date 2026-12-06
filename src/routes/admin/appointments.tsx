@@ -167,7 +167,7 @@ function AppointmentsScreen() {
         hint="People who have said when they are coming. None of them is confirmed until somebody rings and agrees it — the app tells them so. Call back, agree a time, and the day fills in below."
       />
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           label="To call back"
           value={toCall.length}
