@@ -18,7 +18,7 @@ import {
   Select,
   useFlash,
 } from "@/components/admin/ui";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonIcon } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -811,11 +811,13 @@ function ProductForm({
             <Button
               type="button"
               variant="outline"
-              size="sm"
               className="mt-3"
               onClick={priceFromRate}
               disabled={!rates.data}
             >
+              <ButtonIcon>
+                <Gem aria-hidden="true" />
+              </ButtonIcon>
               Fill from today's rate
             </Button>
           </div>
@@ -860,16 +862,17 @@ function ProductForm({
             <Button
               type="button"
               variant="outline"
-              size="sm"
               className="mt-4"
               disabled={uploading || imageKeys.length >= 4}
               onClick={() => fileInput.current?.click()}
             >
-              {uploading ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : (
-                <Upload aria-hidden="true" />
-              )}
+              <ButtonIcon>
+                {uploading ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Upload aria-hidden="true" />
+                )}
+              </ButtonIcon>
               Upload images
             </Button>
 

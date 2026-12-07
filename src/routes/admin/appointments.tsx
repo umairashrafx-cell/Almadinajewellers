@@ -36,6 +36,7 @@ import {
   type AdminAppointment,
   type AppointmentStatus,
 } from "@/lib/appointments";
+import { ButtonIcon, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/appointments")({
@@ -223,7 +224,7 @@ function AppointmentsScreen() {
                   <button
                     type="button"
                     onClick={() => setFilter("diary")}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-gold/40 px-4 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-primary md:min-h-9"
+                    className={buttonVariants({ variant: "outline" })}
                   >
                     Open the diary
                   </button>
@@ -425,8 +426,11 @@ function VisitCard({
               type="button"
               disabled={working}
               onClick={() => onMove(day, slot)}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-ivory transition-opacity hover:opacity-90 disabled:opacity-50 sm:w-auto md:min-h-9"
+              className={cn(buttonVariants(), "w-full sm:w-auto")}
             >
+              <ButtonIcon tone="onDark">
+                <CalendarCheck aria-hidden="true" />
+              </ButtonIcon>
               {changed ? "Move and confirm" : "Confirm this time"}
             </button>
           </div>

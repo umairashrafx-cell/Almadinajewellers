@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Loader2, MessageSquareQuote, Star } from "lucide-react";
+import { BadgeCheck, Check, Loader2, MessageSquareQuote, Star } from "lucide-react";
 
 import {
   Banner,
@@ -26,6 +26,7 @@ import {
   type AdminReview,
   type ReviewStatus,
 } from "@/lib/admin";
+import { ButtonIcon, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/reviews")({
@@ -46,8 +47,7 @@ function toneFor(status: string) {
 }
 
 /** The supporting actions on a review card — everything that is not Publish. */
-const secondary =
-  "inline-flex min-h-11 items-center justify-center rounded-lg border border-gold/40 px-4 text-sm text-ink transition-colors hover:border-gold hover:text-primary disabled:opacity-50 md:min-h-9";
+const secondary = buttonVariants({ variant: "outline" });
 
 function ReviewsScreen() {
   const [filter, setFilter] = useState<ReviewStatus | "all">("pending");
@@ -163,7 +163,7 @@ function ReviewsScreen() {
                   <button
                     type="button"
                     onClick={() => setFilter("all")}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-gold/40 px-4 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-primary md:min-h-9"
+                    className={buttonVariants({ variant: "outline" })}
                   >
                     Show every review
                   </button>
@@ -278,8 +278,11 @@ function ReviewCard({
                 type="button"
                 disabled={busy}
                 onClick={() => onModerate("approved")}
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-settled px-4 text-sm font-medium text-ivory transition-opacity hover:opacity-90 disabled:opacity-50 sm:w-auto md:min-h-9"
+                className={cn(buttonVariants({ variant: "settled" }), "w-full sm:w-auto")}
               >
+                <ButtonIcon tone="ivory">
+                  <Check aria-hidden="true" />
+                </ButtonIcon>
                 Publish
               </button>
             ) : null}

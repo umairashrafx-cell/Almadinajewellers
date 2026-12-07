@@ -1,7 +1,16 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, Loader2, Trash2, UserPlus, Users, Wallet } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  KeyRound,
+  Loader2,
+  Trash2,
+  UserPlus,
+  Users,
+  Wallet,
+} from "lucide-react";
 
 import {
   Banner,
@@ -14,7 +23,7 @@ import {
   StatCard,
   type Tone,
 } from "@/components/admin/ui";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonIcon } from "@/components/ui/button";
 import { ShareCardButton } from "@/components/ui/ShareCardButton";
 import { Input } from "@/components/ui/input";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
@@ -477,7 +486,15 @@ function CustomerPanel({
         <SendStatement customer={customer} entries={data ?? []} />
         <PinReset customer={customer} />
         <Button variant="outline" onClick={() => archive.mutate()} disabled={archive.isPending}>
-          {archive.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+          <ButtonIcon>
+            {archive.isPending ? (
+              <Loader2 className="animate-spin" aria-hidden="true" />
+            ) : customer.archived_at ? (
+              <ArchiveRestore aria-hidden="true" />
+            ) : (
+              <Archive aria-hidden="true" />
+            )}
+          </ButtonIcon>
           {customer.archived_at ? "Reopen this account" : "Close this account"}
         </Button>
 
@@ -1200,7 +1217,9 @@ function SendOnWhatsApp({
   return (
     <Button variant="outline" asChild>
       <a href={customerWhatsAppLink(phone, message)} target="_blank" rel="noopener noreferrer">
-        <WhatsAppIcon className="h-4 w-4" />
+        <ButtonIcon tone="whatsapp">
+          <WhatsAppIcon className="h-4 w-4" />
+        </ButtonIcon>
         {label}
       </a>
     </Button>
@@ -1237,9 +1256,6 @@ function SendStatement({
    */
   const day = new Date();
   const title = `Hisaab \u2014 ${customer.name}`;
-  // ShareCardButton gives shape but no colour; this is the outline the rate
-  // card's button wears on the admin side.
-  const outline = "border border-gold/60 bg-transparent text-ink hover:bg-champagne/50";
 
   return (
     <>
@@ -1254,7 +1270,7 @@ function SendStatement({
         /* The caption carries no figures: they are all in the picture. */
         text={SITE.name}
         filename={statementFileName(customer.name, day, "jpg")}
-        className={outline}
+        shape="pill"
       >
         Statement JPG
       </ShareCardButton>
@@ -1264,7 +1280,7 @@ function SendStatement({
         text={SITE.name}
         filename={statementFileName(customer.name, day, "pdf")}
         noun="file"
-        className={outline}
+        shape="pill"
       >
         Statement PDF
       </ShareCardButton>
@@ -1439,11 +1455,13 @@ function PinReset({ customer }: { customer: CustomerBalance }) {
           reset.mutate(next);
         }}
       >
-        {reset.isPending ? (
-          <Loader2 className="animate-spin" aria-hidden="true" />
-        ) : (
-          <KeyRound className="h-4 w-4" aria-hidden="true" />
-        )}
+        <ButtonIcon>
+          {reset.isPending ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : (
+            <KeyRound className="h-4 w-4" aria-hidden="true" />
+          )}
+        </ButtonIcon>
         {customer.has_sign_in ? "New PIN" : "Give a sign-in"}
       </Button>
       {reset.error ? <Banner tone="error">{(reset.error as Error).message}</Banner> : null}

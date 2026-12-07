@@ -4,6 +4,7 @@ import { Check, Loader2, ShieldCheck } from "lucide-react";
 
 import { PageShell } from "@/components/page/PageShell";
 import { ActionButton, ActionLink } from "@/components/ui/ActionButton";
+import { ButtonIcon } from "@/components/ui/button";
 import { CopyTextButton } from "@/components/ui/CopyTextButton";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
@@ -77,7 +78,9 @@ function Unusable() {
         rel="noopener noreferrer"
         className="mt-8"
       >
-        <WhatsAppIcon className="h-4 w-4" />
+        <ButtonIcon tone="onGold">
+          <WhatsAppIcon className="h-4 w-4" />
+        </ButtonIcon>
         Ask on WhatsApp
       </ActionLink>
     </Sheet>

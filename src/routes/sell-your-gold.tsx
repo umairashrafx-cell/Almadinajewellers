@@ -25,6 +25,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
 import { ActionLink } from "@/components/ui/ActionButton";
+import { ButtonIcon } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -792,12 +793,16 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
 
               <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
                 <ActionLink href={whatsapp} target="_blank" rel="noopener noreferrer">
-                  <WhatsAppIcon className="h-4 w-4" />
+                  <ButtonIcon tone="onGold">
+                    <WhatsAppIcon className="h-4 w-4" />
+                  </ButtonIcon>
                   WhatsApp Us
                 </ActionLink>
                 {phone ? (
                   <ActionLink variant="ghostLight" href={`tel:${phone.replace(/\s/g, "")}`}>
-                    <Phone className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+                    <ButtonIcon tone="ivory">
+                      <Phone strokeWidth={1.6} aria-hidden="true" />
+                    </ButtonIcon>
                     Call Now
                   </ActionLink>
                 ) : null}
@@ -807,7 +812,9 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <MapPin className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+                  <ButtonIcon tone="ivory">
+                    <MapPin strokeWidth={1.6} aria-hidden="true" />
+                  </ButtonIcon>
                   Get Directions
                 </ActionLink>
               </div>

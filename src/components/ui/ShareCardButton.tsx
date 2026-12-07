@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Download, ImageDown, Loader2 } from "lucide-react";
 
+import { ButtonIcon, buttonVariants } from "@/components/ui/button";
 import { TileIcon, shareTile } from "@/components/ui/ShareTile";
 import { cn } from "@/lib/utils";
 import { useSharedT } from "@/lib/strings/shared";
@@ -29,6 +30,19 @@ type Props = {
   children?: React.ReactNode;
   /** Draw as a square tile, for a row of ways to share. */
   tile?: boolean;
+  /**
+   * Draw as bare text, for a row of share links rather than a row of buttons.
+   * Only the product page wants this; everywhere else gets a real button,
+   * which is the whole point of not letting each caller invent its own.
+   */
+  plain?: boolean;
+  /**
+   * Which button this is. The shopfront's is sharp-cornered and wide-tracked;
+   * the counter's -- the admin panel and the customer's own account page -- is
+   * a pill. The behaviour underneath is identical; the shape is the only thing
+   * that changes, and only the caller knows which screen it is standing on.
+   */
+  shape?: "sharp" | "pill";
   /** What is being made, for the button's own words while it makes it. */
   noun?: string;
   /**
@@ -55,6 +69,8 @@ export function ShareCardButton({
   className,
   children,
   tile = false,
+  plain = false,
+  shape = "sharp",
   noun,
   share,
 }: Props) {
@@ -114,13 +130,30 @@ export function ShareCardButton({
     }
   }
 
-  const icon = busy ? (
+  const glyph = busy ? (
     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
   ) : downloaded ? (
     <Download className="h-4 w-4" aria-hidden="true" />
   ) : (
     <ImageDown className="h-4 w-4" aria-hidden="true" />
   );
+
+  /*
+   * Three shapes, and the caller picks one rather than describing it. Every
+   * call site used to hand this button its own border, background and padding
+   * because the button drew shape and no colour -- which is how five statement
+   * buttons ended up five different sizes.
+   */
+  const icon = tile ? (
+    <TileIcon>{glyph}</TileIcon>
+  ) : plain ? (
+    glyph
+  ) : (
+    <ButtonIcon>{glyph}</ButtonIcon>
+  );
+
+  const sharp =
+    "btn-surface inline-flex h-11 items-center justify-center gap-2.5 rounded-action border border-gold px-7 text-[12px] font-semibold uppercase tracking-widest text-ink hover:-translate-y-px hover:bg-champagne/50 active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-55";
 
   return (
     <span className={cn("inline-flex flex-col items-start gap-1", tile && "w-full items-stretch")}>
@@ -131,11 +164,15 @@ export function ShareCardButton({
         className={cn(
           tile
             ? shareTile
-            : "inline-flex min-h-11 items-center justify-center gap-2 rounded-action px-7 py-3.5 text-[12px] font-semibold uppercase tracking-widest transition-colors duration-300 disabled:opacity-70",
+            : plain
+              ? "inline-flex min-h-11 items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold disabled:opacity-70"
+              : shape === "pill"
+                ? buttonVariants({ variant: "outline" })
+                : sharp,
           className,
         )}
       >
-        {tile ? <TileIcon>{icon}</TileIcon> : icon}
+        {icon}
         {tile
           ? busy
             ? t("share.making")

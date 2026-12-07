@@ -29,6 +29,7 @@ import {
   type AdminCustomOrder,
   type CustomOrderStatus,
 } from "@/lib/admin";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/custom-orders")({
@@ -128,7 +129,7 @@ function CustomOrdersScreen() {
                   <button
                     type="button"
                     onClick={() => setFilter("all")}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-gold/40 px-4 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-primary md:min-h-9"
+                    className={buttonVariants({ variant: "outline" })}
                   >
                     Show every custom order
                   </button>
