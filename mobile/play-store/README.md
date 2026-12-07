@@ -117,6 +117,26 @@ Weighed Honestly, Made Beautifully.
 
 ## What's new (500 characters max)
 
+For version 2.10 (versionCode 17):
+
+```
+The bar at the bottom of the app is new. It floats clear of the edges, the
+screen shows softly through it, and a lozenge slides across to whichever tab
+you press. The same lozenge now runs along the two boards on the rate screen,
+the units on the world board, and the shop's categories — which scroll as one
+row instead of nine separate buttons.
+```
+
+Urdu (for the Urdu listing):
+
+```
+ایپ کے نیچے والی پٹی نئی ہے۔ یہ کناروں سے ہٹ کر رہتی ہے، اسکرین اس کے پیچھے
+سے ہلکی نظر آتی ہے، اور آپ جس ٹیب کو دبائیں وہاں ایک گولی سرک کر پہنچ جاتی
+ہے۔ یہی گولی اب ریٹ اسکرین کے دونوں بورڈوں، عالمی بورڈ کی اکائیوں اور دکان
+کی قسموں میں بھی چلتی ہے، جو اب نو الگ بٹنوں کے بجائے ایک ہی قطار میں
+سرکتی ہیں۔
+```
+
 For version 2.9 (versionCode 16):
 
 ```
