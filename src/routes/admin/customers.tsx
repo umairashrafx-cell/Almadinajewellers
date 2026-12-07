@@ -12,6 +12,7 @@ import {
   PageHeading,
   Select,
   StatCard,
+  type Tone,
 } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { ShareCardButton } from "@/components/ui/ShareCardButton";
@@ -331,7 +332,7 @@ function CustomerRow({
                 key={metal}
                 className={cn(
                   "nums mt-1 block text-xs font-medium",
-                  metal === "gold" ? "text-gold-deep" : "text-warmgrey",
+                  metal === "gold" ? "text-gold-deep" : "text-silver",
                 )}
               >
                 {METAL_WORDS[metal].urdu} {formatTola(grams)}{" "}
@@ -387,7 +388,7 @@ function CustomerPanel({
   });
 
   return (
-    <div className="border-t border-gold/20 bg-muted/30 p-5">
+    <div className="border-t border-gold/25 bg-gradient-to-b from-champagne/25 to-ivory/60 p-5">
       <EntryForm customerId={customer.customer_id} onSaved={onChanged} />
 
       <h3 className="mt-8 mb-3 text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
@@ -410,7 +411,10 @@ function CustomerPanel({
                   {dayName(row.happened_on)}
                 </span>
                 <span className="w-28 shrink-0">
-                  <Chip tone={up ? "callback" : "settled"}>{LEDGER_KIND_INFO[row.kind].label}</Chip>
+                  {/* Money rows keep the two directions they have always had;
+                      a metal row takes the colour of its metal, because which
+                      way it moves matters less than which total it is in. */}
+                  <Chip tone={rowTone(row.kind, up)}>{LEDGER_KIND_INFO[row.kind].label}</Chip>
                 </span>
                 {/* The piece first, in the order the shop says it -- what it
                     was, how pure, how heavy -- and the note under it: the
@@ -525,6 +529,22 @@ function pieceLine(row: {
   ].filter((part): part is string => Boolean(part));
 
   return parts.length > 0 ? parts.join(" \u00b7 ") : null;
+}
+
+/**
+ * The colour a row of the book wears.
+ *
+ * Money keeps the two directions it has always had -- violet for what adds to
+ * a debt, green for what takes it away. A metal row takes the colour of its
+ * metal instead: on a page that is mostly rupees, the question about a gold
+ * line is which metal it is, not which way it points, and the weight beside it
+ * already carries the sign.
+ */
+function rowTone(kind: LedgerKind, up: boolean): Tone {
+  const moves = LEDGER_KIND_INFO[kind].moves;
+  if (moves === "gold") return "gold";
+  if (moves === "silver") return "silver";
+  return up ? "callback" : "settled";
 }
 
 /** The three groups the dropdown is divided into, so the kinds read as
@@ -806,7 +826,7 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
       */}
       <div
         className={cn(
-          "grid gap-4 rounded-lg border border-gold/20 bg-champagne/15 p-4",
+          "grid gap-4 rounded-[12px] border border-gold/25 bg-gradient-to-br from-champagne/35 to-ivory/40 p-4",
           pricing ? "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" : "sm:grid-cols-3",
         )}
       >
@@ -1038,7 +1058,7 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
         is about to happen.
       */}
       {boxes.length > 0 ? (
-        <div className="grid gap-4 rounded-lg border border-gold/20 bg-muted/40 p-4 sm:grid-cols-3">
+        <div className="grid gap-4 rounded-[12px] border border-settled/20 bg-gradient-to-br from-settled-tint to-ivory/40 p-4 sm:grid-cols-3">
           {boxes.map((box) => {
             const value = extras[box.key];
             return (

@@ -95,6 +95,8 @@
   --color-settled-tint: var(--settled-tint);
   --color-caution: var(--caution);
   --color-caution-tint: var(--caution-tint);
+  --color-silver: var(--silver);
+  --color-silver-tint: var(--silver-tint);
 
   /* Typography */
   /*
@@ -236,6 +238,15 @@
   --callback-tint: oklch(0.5 0.12 300 / 0.1);
   --piece: oklch(0.55 0.1 70); /* bronze — about a specific piece */
   --piece-tint: oklch(0.55 0.1 70 / 0.12);
+  /*
+   * Chandi held for a customer. Gold already has a colour on this site and
+   * silver had none, so every weight the shop was holding was printed in the
+   * same grey as the date beside it. Slate rather than a true grey: at this
+   * chroma it still belongs to the family, and it is the one accent that
+   * reads as metal rather than as a status.
+   */
+  --silver: oklch(0.52 0.035 250);
+  --silver-tint: oklch(0.52 0.035 250 / 0.12);
   /*
    * These two are the semantic pair under their admin names. One value, two
    * vocabularies: the admin reads better saying a job is "settled" than
@@ -1189,11 +1200,57 @@ nav[aria-label="Breadcrumb"] a::after {
   }
 }
 
-/* The desktop rail: a white column against the ivory page, hairline on the
- * inside edge rather than a border all the way round. */
+/* The desktop rail: a near-white column against the ivory page, hairline on
+ * the inside edge rather than a border all the way round. The wash is the
+ * brand green at two percent, which is not a colour anybody will name but is
+ * the difference between a column that sits on the page and one that was cut
+ * out of it. */
 @utility admin-rail {
-  background: var(--card);
+  background: linear-gradient(
+    180deg,
+    var(--card) 0%,
+    color-mix(in oklab, var(--primary) 3%, var(--card)) 100%
+  );
   border-inline-end: 1px solid oklch(0.22 0.006 80 / 0.07);
+}
+
+/*
+ * The page the screens sit on.
+ *
+ * Flat ivory, until the owner asked for colour. Two wide, very pale pools --
+ * gold at the top left, green at the bottom right -- fixed to the viewport so
+ * they do not slide away as a long list scrolls. Both under 5% of the ink
+ * they are mixed from: enough that the white cards have something to lift off,
+ * not enough to tint a figure printed on them.
+ */
+@utility admin-page {
+  background-color: var(--ivory);
+  background-image:
+    radial-gradient(
+      68rem 38rem at 0% -8%,
+      color-mix(in oklab, var(--gold) 13%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      58rem 34rem at 100% 108%,
+      color-mix(in oklab, var(--primary) 9%, transparent),
+      transparent 62%
+    );
+  background-attachment: fixed;
+}
+
+/*
+ * The coloured edge along the top of a counting tile.
+ *
+ * The tone used to be carried by the icon square alone. On a row of four
+ * tiles that is four small marks the eye has to find; a full-width edge is
+ * read before the card is, which is the job colour is doing on this screen.
+ */
+@utility admin-tile-edge {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 3px;
 }
 
 /*
