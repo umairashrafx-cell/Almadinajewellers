@@ -8,7 +8,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { LedgerIcon } from "@/components/account/LedgerIcon";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonIcon } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -468,7 +468,9 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <WhatsAppIcon className="h-4 w-4" />
+              <ButtonIcon tone="whatsapp">
+                <WhatsAppIcon className="h-4 w-4" />
+              </ButtonIcon>
               Statement bhejein
             </a>
           </Button>
@@ -479,7 +481,8 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
               /* The caption carries no figures: they are all in the picture. */
               text={SITE.name}
               filename={statementFileName(customer.name, new Date(), "jpg")}
-              className="w-full border border-gold/50 bg-transparent px-4 text-ink hover:bg-champagne/50"
+              shape="pill"
+              className="w-full"
             >
               JPG
             </ShareCardButton>
@@ -489,7 +492,8 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
               text={SITE.name}
               filename={statementFileName(customer.name, new Date(), "pdf")}
               noun="file"
-              className="w-full border border-gold/50 bg-transparent px-4 text-ink hover:bg-champagne/50"
+              shape="pill"
+              className="w-full"
             >
               PDF
             </ShareCardButton>

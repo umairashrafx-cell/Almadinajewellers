@@ -30,6 +30,7 @@ import {
   whatsappNumber,
   type AdminEnquiry,
 } from "@/lib/admin";
+import { ButtonIcon, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/")({
@@ -167,7 +168,7 @@ function EnquiriesScreen() {
                   <button
                     type="button"
                     onClick={() => setFilter("all")}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-gold/40 px-4 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-primary md:min-h-9"
+                    className={buttonVariants({ variant: "outline" })}
                   >
                     Show every enquiry
                   </button>
@@ -284,19 +285,19 @@ function EnquiryCard({
             aria-pressed={enquiry.handled}
             onClick={() => onToggle(!enquiry.handled)}
             className={cn(
-              "mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors disabled:opacity-60 sm:w-auto md:min-h-9",
-              enquiry.handled
-                ? "border border-gold/40 text-ink hover:border-gold hover:text-primary"
-                : "bg-settled text-ivory hover:opacity-90",
+              buttonVariants({ variant: enquiry.handled ? "outline" : "settled" }),
+              "mt-5 w-full sm:w-auto",
             )}
           >
-            {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : enquiry.handled ? (
-              <Undo2 className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Check className="h-4 w-4" aria-hidden="true" />
-            )}
+            <ButtonIcon tone={enquiry.handled ? "gold" : "ivory"}>
+              {busy ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : enquiry.handled ? (
+                <Undo2 aria-hidden="true" />
+              ) : (
+                <Check aria-hidden="true" />
+              )}
+            </ButtonIcon>
             {enquiry.handled ? "Put back on the list" : "Mark handled"}
           </button>
         </div>

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 
 import { ActionLink } from "@/components/ui/ActionButton";
+import { ButtonIcon } from "@/components/ui/button";
 import { CopyTextButton } from "@/components/ui/CopyTextButton";
 import { ShareCardButton } from "@/components/ui/ShareCardButton";
 import { TileIcon, shareTile } from "@/components/ui/ShareTile";
@@ -465,7 +466,9 @@ export function GoldValueCalculator({
             rel="noopener noreferrer"
             className="w-full"
           >
-            <WhatsAppIcon className="h-4 w-4" />
+            <ButtonIcon tone="onGold">
+              <WhatsAppIcon className="h-4 w-4" />
+            </ButtonIcon>
             {selling ? t("calc.quote") : t("calc.price")}
           </ActionLink>
 

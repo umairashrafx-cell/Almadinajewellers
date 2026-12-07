@@ -20,7 +20,7 @@ const rupees = (value: number) => formatPKR(Math.round(value));
  */
 export function PrintBillButton({
   calc,
-  size = "sm",
+  size = "default",
   variant = "outline",
   className,
 }: {

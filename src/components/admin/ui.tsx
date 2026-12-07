@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { Check, Loader2, Phone, Trash2 } from "lucide-react";
 
+import { ButtonIcon, buttonVariants } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { cn } from "@/lib/utils";
 
@@ -331,7 +332,7 @@ export const Select = ({ className, ...props }: ComponentProps<"select">) => (
   <select
     {...props}
     className={cn(
-      "h-11 w-full rounded-[10px] border border-input bg-card px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:h-9 md:text-sm",
+      "h-11 w-full rounded-[10px] border border-input bg-card px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm",
       className,
     )}
   />
@@ -348,19 +349,24 @@ export const Select = ({ className, ...props }: ComponentProps<"select">) => (
  * each, so the next change lands on all four.
  */
 
-/** The size every tappable thing on these screens is at least. */
-const TAP = "min-h-11 md:min-h-9";
+/**
+ * The size every tappable thing on these screens is.
+ *
+ * It used to shrink to 36px on a desktop, which left the panel with two button
+ * heights on every screen wide enough to show both. One size: the counter is
+ * where this is used, and a mouse never minded the larger target.
+ */
+const TAP = "min-h-11";
 
 export function PhoneLink({ phone }: { phone: string }) {
   return (
     <a
       href={`tel:${phone.replace(/\s/g, "")}`}
-      className={cn(
-        "nums inline-flex items-center gap-2 rounded-lg border border-gold/30 px-3 py-2 text-sm text-ink transition-colors hover:border-gold hover:text-primary",
-        TAP,
-      )}
+      className={cn("nums", buttonVariants({ variant: "outline" }))}
     >
-      <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <ButtonIcon>
+        <Phone aria-hidden="true" />
+      </ButtonIcon>
       {phone}
     </a>
   );
@@ -374,12 +380,11 @@ export function WhatsAppLink({ digits }: { digits: string | null }) {
       href={`https://wa.me/${digits}`}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn(
-        "inline-flex items-center gap-2 rounded-lg bg-settled px-3 py-2 text-sm font-medium text-ivory transition-opacity hover:opacity-90",
-        TAP,
-      )}
+      className={buttonVariants({ variant: "settled" })}
     >
-      <WhatsAppIcon className="h-4 w-4 shrink-0" />
+      <ButtonIcon tone="ivory">
+        <WhatsAppIcon className="h-4 w-4" />
+      </ButtonIcon>
       WhatsApp
     </a>
   );
@@ -582,17 +587,15 @@ export function ConfirmButton({
         disabled={busy || disabled}
         title={title}
         onClick={() => setAsking(true)}
-        className={cn(
-          "inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 px-3 text-sm text-destructive transition-colors hover:bg-destructive/5 disabled:cursor-not-allowed disabled:opacity-40",
-          TAP,
-          className,
-        )}
+        className={cn(buttonVariants({ variant: "danger" }), className)}
       >
-        {busy ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        ) : (
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-        )}
+        <ButtonIcon tone="danger">
+          {busy ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : (
+            <Trash2 aria-hidden="true" />
+          )}
+        </ButtonIcon>
         {label}
       </button>
     );
@@ -608,10 +611,7 @@ export function ConfirmButton({
           setAsking(false);
           onConfirm();
         }}
-        className={cn(
-          "inline-flex items-center gap-1.5 rounded-lg bg-destructive px-3 text-sm font-medium text-destructive-foreground transition-opacity hover:opacity-90 disabled:opacity-50",
-          TAP,
-        )}
+        className={buttonVariants({ variant: "destructive" })}
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
         {confirmLabel}
@@ -619,10 +619,7 @@ export function ConfirmButton({
       <button
         type="button"
         onClick={() => setAsking(false)}
-        className={cn(
-          "inline-flex items-center rounded-lg border border-gold/40 px-3 text-sm text-ink transition-colors hover:border-gold hover:text-primary",
-          TAP,
-        )}
+        className={buttonVariants({ variant: "outline" })}
       >
         Keep
       </button>

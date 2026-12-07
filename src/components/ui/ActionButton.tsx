@@ -9,7 +9,10 @@ import { cn } from "@/lib/utils";
  *
  * The shape is deliberate and unchanged: two-pixel corners and wide-tracked
  * capitals are what the rest of the site is built around, and rounding them
- * would make a jewellery house read like a piece of software.
+ * would make a jewellery house read like a piece of software. The admin's
+ * buttons are pills; these are not, and that is the one difference between
+ * them. Everything else — the height, and the ring an icon sits in — is now
+ * shared, so a shopfront button and a counter button are the same size.
  *
  * What they gained is depth and response. A gradient rather than a flat fill,
  * a hairline of light along the top edge the way a bevelled metal edge catches
@@ -22,7 +25,7 @@ import { cn } from "@/lib/utils";
 type Variant = "primary" | "outline" | "ghostLight";
 
 const base =
-  "btn-surface inline-flex items-center justify-center gap-2 rounded-action px-7 py-3.5 text-[12px] font-semibold uppercase tracking-widest hover:-translate-y-px active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-55";
+  "btn-surface inline-flex h-11 items-center justify-center gap-2.5 rounded-action px-7 text-[12px] font-semibold uppercase tracking-widest hover:-translate-y-px active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-55";
 
 const variants: Record<Variant, string> = {
   primary:

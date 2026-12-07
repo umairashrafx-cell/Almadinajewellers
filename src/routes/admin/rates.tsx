@@ -4,8 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 
 import { Banner, Card, PageHeading } from "@/components/admin/ui";
-import { ActionLink } from "@/components/ui/ActionButton";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonIcon } from "@/components/ui/button";
 import { CopyTextButton } from "@/components/ui/CopyTextButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -304,21 +303,18 @@ function ShareRates({ snapshot }: { snapshot: RateSnapshot }) {
           // The caption is the address only: every figure is in the picture.
           text={`${SITE.origin}/gold-rate-in-mandi-bahauddin-today`}
           filename={`al-madina-gold-rate-${snapshot.date}.jpg`}
-          // ShareCardButton draws its own shape but no colour, so a caller that
-          // passes nothing gets bare text. The outline here is the one the two
-          // buttons below it already wear, so the three read as one set.
-          className="w-full border border-gold bg-transparent text-ink hover:bg-champagne/50"
+          shape="pill"
+          className="w-full"
         />
-        <ActionLink
-          variant="outline"
-          href={shareOnWhatsApp(text)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <WhatsAppIcon className="h-4 w-4" />
-          Send as message
-        </ActionLink>
-        <CopyTextButton text={text} label="Copy rates" />
+        <Button variant="outline" asChild>
+          <a href={shareOnWhatsApp(text)} target="_blank" rel="noopener noreferrer">
+            <ButtonIcon tone="whatsapp">
+              <WhatsAppIcon className="h-4 w-4" />
+            </ButtonIcon>
+            Send as message
+          </a>
+        </Button>
+        <CopyTextButton text={text} label="Copy rates" shape="pill" />
       </div>
     </div>
   );

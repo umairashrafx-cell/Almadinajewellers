@@ -331,7 +331,7 @@ function ProductDetailPage() {
                       title={product.name}
                       text={productShareMessage(product, listed)}
                       filename={`${product.slug}.jpg`}
-                      className="min-h-11 px-0 py-0 text-[11px] tracking-widest text-ink hover:text-gold"
+                      plain
                     >
                       {t("pp.sharePicture")}
                     </ShareCardButton>

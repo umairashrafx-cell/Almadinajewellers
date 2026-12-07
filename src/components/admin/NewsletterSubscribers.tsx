@@ -4,6 +4,7 @@ import { Check, ChevronDown, Copy, Mail } from "lucide-react";
 
 import { Banner, Card, ConfirmButton } from "@/components/admin/ui";
 import { deleteSubscriber, fetchSubscribers, formatEnquiryDate } from "@/lib/admin";
+import { ButtonIcon, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const KEY = ["admin", "newsletter"] as const;
@@ -72,13 +73,11 @@ export function NewsletterSubscribers() {
               type="button"
               onClick={() => void copyAll()}
               disabled={subscribers.length === 0}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gold/30 px-3 text-sm text-ink transition-colors hover:border-gold hover:text-primary disabled:pointer-events-none disabled:opacity-50"
+              className={buttonVariants({ variant: "outline" })}
             >
-              {copied ? (
-                <Check className="h-4 w-4 text-settled" aria-hidden="true" />
-              ) : (
-                <Copy className="h-4 w-4" aria-hidden="true" />
-              )}
+              <ButtonIcon tone={copied ? "settled" : "gold"}>
+                {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              </ButtonIcon>
               {copied ? "Copied" : "Copy all emails"}
             </button>
             <button
@@ -86,7 +85,7 @@ export function NewsletterSubscribers() {
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               disabled={subscribers.length === 0}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gold/30 px-3 text-sm text-ink transition-colors hover:border-gold hover:text-primary disabled:pointer-events-none disabled:opacity-50"
+              className={buttonVariants({ variant: "outline" })}
             >
               {open ? "Hide list" : "Show list"}
               <ChevronDown

@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
 import { ActionLink } from "@/components/ui/ActionButton";
+import { ButtonIcon } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -175,7 +176,9 @@ function GoldRatePage() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <WhatsAppIcon className="h-4 w-4" />
+                <ButtonIcon tone="onGold">
+                  <WhatsAppIcon className="h-4 w-4" />
+                </ButtonIcon>
                 {t("ratePage.share")}
               </ActionLink>
               <CopyTextButton text={rateText} label={t("ratePage.copy")} />
@@ -193,7 +196,6 @@ function GoldRatePage() {
                 title={t("ratePage.cardTitle")}
                 text={`${SITE.origin}/gold-rate-in-mandi-bahauddin-today`}
                 filename={`al-madina-gold-rate-${snapshot.date}.jpg`}
-                className="border border-gold bg-transparent text-ink hover:bg-champagne/50"
               />
               <ActionLink
                 variant="outline"

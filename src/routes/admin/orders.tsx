@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { History, Loader2, Package, Wallet } from "lucide-react";
+import { History, Link2, Loader2, Package, Wallet } from "lucide-react";
 
 import {
   Banner,
@@ -33,6 +33,7 @@ import {
   type OrderStatus,
 } from "@/lib/admin";
 import { SITE, formatPKR } from "@/lib/site";
+import { ButtonIcon, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/orders")({
@@ -142,7 +143,7 @@ function OrdersScreen() {
                   <button
                     type="button"
                     onClick={() => setFilter("all")}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-gold/40 px-4 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-primary md:min-h-9"
+                    className={buttonVariants({ variant: "outline" })}
                   >
                     Show every order
                   </button>
@@ -312,9 +313,11 @@ function PayLink({ order }: { order: AdminOrder }) {
           type="button"
           disabled={!usable || issue.isPending}
           onClick={() => issue.mutate()}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-ivory transition-opacity hover:opacity-90 disabled:opacity-50 md:min-h-9"
+          className={buttonVariants()}
         >
-          {issue.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          <ButtonIcon tone="onDark">
+            {issue.isPending ? <Loader2 className="animate-spin" /> : <Link2 aria-hidden="true" />}
+          </ButtonIcon>
           {url ? "Update the amount" : "Create a pay link"}
         </button>
       </div>
@@ -326,7 +329,7 @@ function PayLink({ order }: { order: AdminOrder }) {
             text={url}
             label="Copy link"
             announce="Payment link copied to the clipboard"
-            className="h-8 px-3 text-xs"
+            shape="pill"
           />
           <span className="nums text-xs text-ink">asks for {formatPKR(order.amount_due_pkr)}</span>
         </div>
