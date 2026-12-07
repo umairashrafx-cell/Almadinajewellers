@@ -5,6 +5,7 @@ import { Bitcoin, ChevronDown, DollarSign, Droplet, TrendingDown, TrendingUp } f
 import { MetalIcon } from "@/components/rate/MetalIcon";
 import { InfoNote } from "@/components/ui/InfoNote";
 
+import { ltr, useLang } from "@/lib/i18n";
 import { eventTime, rangePosition } from "@/lib/markets";
 import type { MarketEvent, MarketQuote, MarketRange, MarketSnapshot } from "@/lib/markets";
 import {
@@ -25,6 +26,7 @@ import type { BoardRowKey, PriceFormatter, Unit } from "@/lib/markets-board";
 import { useTicks } from "@/lib/ticks";
 import type { Tick } from "@/lib/ticks";
 import { BOARD_TICKERS, minutesBehind, rowCaption } from "@/lib/tradingview";
+import { useSlidingPill } from "@/lib/sliding-pill";
 import { cn } from "@/lib/utils";
 
 /**
@@ -178,6 +180,15 @@ function UnitToggle({
   usdPkr: number;
   onChange: (unit: Unit) => void;
 }) {
+  /*
+   * The language as well as the choice, even though both labels are English
+   * in Urdu too: Urdu turns the page right-to-left, which swaps the two
+   * buttons over without changing either one's width. Nothing else would
+   * tell the lozenge it is now on the wrong side.
+   */
+  const lang = useLang();
+  const { railRef, pillStyle } = useSlidingPill<HTMLSpanElement>(`${unit}:${lang}`);
+
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <span className="flex flex-col">
@@ -189,7 +200,18 @@ function UnitToggle({
         ) : null}
       </span>
 
-      <span className="grid grid-cols-2 gap-px rounded-[2px] border border-rate-gold/40 bg-rate-gold/20 p-px">
+      <span ref={railRef} className="rate-seg relative grid grid-cols-2 gap-px rounded-[2px] p-px">
+        {/* One lozenge that travels, rather than two backgrounds taking
+            turns. Absent until the browser has measured the track, which is
+            why the server sends this control without it. */}
+        {pillStyle && (
+          <span
+            aria-hidden
+            className="rate-seg-pill pointer-events-none absolute top-px bottom-px left-0 rounded-[1px]"
+            style={pillStyle}
+          />
+        )}
+
         {(
           [
             { id: "usd", label: "$ / oz" },
@@ -201,14 +223,16 @@ function UnitToggle({
             type="button"
             aria-pressed={unit === choice.id}
             onClick={() => onChange(choice.id)}
+            /* What the track measures the lozenge against. */
+            data-here={unit === choice.id}
             className={cn(
-              "rounded-[1px] px-4 py-2 text-xs font-semibold tracking-wide transition-colors",
-              unit === choice.id
-                ? "bg-rate-emerald text-rate-ivory"
-                : "bg-white text-rate-ink/70 hover:bg-rate-gold/10",
+              "relative z-10 rounded-[1px] px-4 py-2 text-xs font-semibold tracking-wide transition-colors",
+              unit === choice.id ? "text-rate-ivory" : "text-rate-ink/70 hover:text-rate-emerald",
             )}
           >
-            {choice.label}
+            {/* Both labels are Latin and stay Latin in Urdu, where the bidi
+                algorithm would otherwise reorder "$ / oz" into "oz / $". */}
+            {ltr(choice.label)}
           </button>
         ))}
       </span>

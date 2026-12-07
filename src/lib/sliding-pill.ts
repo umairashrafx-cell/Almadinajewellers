@@ -1,4 +1,16 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+/**
+ * A layout effect in the browser, an ordinary one on the server.
+ *
+ * The measurement has to happen before the browser paints, or the lozenge is
+ * seen in the wrong place on its way to the right one. But the website
+ * renders this on the server as well, where React warns that a layout effect
+ * does nothing — and it is right: there is no layout to read. Neither effect
+ * runs there, so the server sends the control with no lozenge at all and the
+ * browser places it on the first paint after hydration.
+ */
+const useMeasureEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** Where the lozenge has to be, in pixels from the rail's left edge. */
 export type PillBox = { x: number; w: number };
@@ -6,13 +18,18 @@ export type PillBox = { x: number; w: number };
 /**
  * One lozenge, moved to whichever choice is lit.
  *
- * Four controls in this app are a row of choices with the current one marked:
- * the bar at the bottom of the screen, the two boards on the rate screen, the
- * units on the markets board, and the categories in the shop. Every one of
- * them used to mark its choice by switching a background on and off, and the
- * switch is the thing worth replacing — a thumb that has just hit a tab
- * watches the lozenge travel to it, which is a different kind of answer from
- * noticing afterwards that something has changed colour.
+ * Five controls across the app and the website are a row of choices with the
+ * current one marked: the bar at the bottom of the app's screen, the two
+ * boards on its rate screen, the categories in its shop, and the units on the
+ * markets board — which the website draws too. Every one of them used to mark
+ * its choice by switching a background on and off, and the switch is the
+ * thing worth replacing: a thumb that has just hit a tab watches the lozenge
+ * travel to it, which is a different kind of answer from noticing afterwards
+ * that something has changed colour.
+ *
+ * It lives here, beside the rest of the code the two share, rather than in
+ * the app: the app reads this folder through the same `@/lib` alias the
+ * website does.
  *
  * Travel needs one element that moves, and one element that moves needs to be
  * told where to go, which is measuring: the lit cell's box against the rail's
@@ -32,7 +49,7 @@ export function useSlidingPill<T extends HTMLElement = HTMLDivElement>(mark: str
   const railRef = useRef<T | null>(null);
   const [pill, setPill] = useState<PillBox | null>(null);
 
-  useLayoutEffect(() => {
+  useMeasureEffect(() => {
     const rail = railRef.current;
     if (!rail) return undefined;
 
@@ -45,7 +62,8 @@ export function useSlidingPill<T extends HTMLElement = HTMLDivElement>(mark: str
 
       /*
        * A plain difference, which it can be because a rail's lit edge is an
-       * outline rather than a border -- see `glass-rail` and `glass-seg`. A
+       * outline rather than a border -- see `glass-rail` and `glass-seg` in
+       * the app's index.css, `rate-seg` in the website's styles.css. A
        * border would put the lozenge's own origin a pixel inside the box
        * these two rects are measured from, and the lozenge a pixel off its
        * label.

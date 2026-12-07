@@ -7,13 +7,13 @@ import { useWishlist } from "@/hooks/use-wishlist";
 import { fetchAllProducts, searchProducts } from "@/lib/catalogue";
 import { shareOnWhatsApp } from "@/lib/share";
 import { formatPKR, productEnquiryLink, productUrl } from "@/lib/site";
+import { useSlidingPill } from "@/lib/sliding-pill";
 import { cn } from "@/lib/utils";
 
 import { AppButton, AppLink } from "../components/AppButton";
 import { Kept } from "../components/Kept";
 import { Approx } from "../components/Money";
 import { PIECES_KEY, useCached } from "../lib/cache";
-import { useSlidingPill } from "../lib/sliding-pill";
 import { shareText } from "../lib/share";
 import { openShop } from "../lib/shop";
 import { formatWeightGrams, formatWeightTola } from "../lib/weight";
