@@ -369,3 +369,55 @@ describe("the kinds the form offers", () => {
     expect(directionOf("discount")).toBe(-1);
   });
 });
+
+describe("a piece sold and left at the shop", () => {
+  it("files the sale and a gold row for the same weight", () => {
+    const rows = entryRows({ ...BASE, keepsMetal: true });
+
+    expect(rows.map((r) => r.kind)).toEqual(["sale", "gold_in"]);
+
+    const kept = rows[1];
+    expect(kept).toMatchObject({
+      kind: "gold_in",
+      amount_pkr: 0,
+      weight_g: 23.328,
+      gold_category: "Bangles",
+      purity: "22K",
+      description: "Dukaan ke paas jama",
+    });
+  });
+
+  it("puts it after the cash, in the order the counter does it", () => {
+    expect(kinds({ ...BASE, keepsMetal: true, extras: { cashPkr: 20000 } })).toEqual([
+      "sale",
+      "payment",
+      "gold_in",
+    ]);
+  });
+
+  it("follows the piece to silver when the purity is a silver one", () => {
+    expect(kinds({ ...BASE, keepsMetal: true, purity: "925" })).toEqual(["sale", "silver_in"]);
+  });
+
+  it("holds nothing without a weight, because there is nothing to hold", () => {
+    expect(kinds({ ...BASE, keepsMetal: true, weightG: null })).toEqual(["sale"]);
+    expect(kinds({ ...BASE, keepsMetal: true, weightG: 0 })).toEqual(["sale"]);
+  });
+
+  it("is a thing only a sale can be", () => {
+    expect(kinds({ ...BASE, kind: "purchase", keepsMetal: true })).toEqual(["purchase"]);
+    expect(kinds({ ...BASE, kind: "payment", keepsMetal: true })).toEqual(["payment"]);
+  });
+
+  it("leaves the money alone: metal is held, not owed", () => {
+    /* The rupees are the sale's. A row carrying no amount cannot move the
+       balance, which is the whole point of keeping the two totals apart. */
+    expect(netEffectOf({ ...BASE, keepsMetal: true })).toBe(netEffectOf(BASE));
+  });
+
+  it("keeps the piece on the kept row, so the book says what is in the safe", () => {
+    const kept = entryRows({ ...BASE, keepsMetal: true, description: "Bridal set" })[1];
+    expect(kept?.gold_category).toBe("Bangles");
+    expect(kept?.weight_g).toBe(23.328);
+  });
+});

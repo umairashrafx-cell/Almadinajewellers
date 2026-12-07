@@ -6,6 +6,7 @@ import {
   LEDGER_KINDS,
   LEDGER_KIND_INFO,
   PIN_LENGTH,
+  SILVER_PURITIES,
   directionOf,
   isMetalKind,
   isValidPin,
@@ -114,6 +115,19 @@ export type NewEntry = {
   /* The extra boxes the sale and purchase forms offer. Each one filled files
    * its OWN row, and `entryRows` below is where that happens. */
   extras?: EntryExtras;
+  /**
+   * The piece was sold but did not leave the shop.
+   *
+   * It happens at this counter every week: a customer buys and asks the shop
+   * to keep the gold -- for a wedding later in the year, or because they would
+   * rather not carry it home. The money side is an ordinary sale, so they owe
+   * for it; the metal side is that the shop is now holding gold that belongs
+   * to somebody else, which is exactly what `gold_in` is for. Filed as its own
+   * row, so the weight lands in the gold total and the rupees in the money
+   * one -- the two never share a column, and the customer's own screen shows
+   * both.
+   */
+  keepsMetal?: boolean;
 };
 
 /**
@@ -274,7 +288,42 @@ export function entryRows(entry: NewEntry): EntryRow[] {
   if (sale) add(positive(extras.discountPkr), "discount", "Riayat");
   add(positive(extras.cashPkr), sale ? "payment" : "payout", sale ? "Cash" : "Cash diya");
 
+  /*
+   * Sold, paid for or owed for, and left here. The weight goes in a second
+   * time, on a metal row, and that is not double counting: signed_weight_g is
+   * zero on every kind but the four metal ones, so the sale's own weight never
+   * reaches a metal total. Without this row the book says the customer took a
+   * piece away that is in fact in the shop's safe.
+   *
+   * Last, after the cash, because that is the order it happens in: the piece
+   * is priced, the money is settled, and then it is put away.
+   */
+  if (sale && entry.keepsMetal && hasWeight) {
+    rows.push({
+      ...parent,
+      kind: keptKindFor(parent.purity),
+      amount_pkr: 0,
+      description: "Dukaan ke paas jama",
+    });
+  }
+
   return rows;
+}
+
+/**
+ * The kind a kept piece is filed under, from its purity.
+ *
+ * A sale is offered the gold purities, so this is `gold_in` almost every time
+ * -- but the metal has to follow the piece and not the usual case. Exported
+ * because the form says on screen which row the tick will file, and a screen
+ * that works that out for itself is a screen that can be made to disagree with
+ * what is saved.
+ */
+export function keptKindFor(purity: string | null): LedgerKind {
+  if (purity !== null && (SILVER_PURITIES as readonly string[]).includes(purity)) {
+    return "silver_in";
+  }
+  return "gold_in";
 }
 
 /**
@@ -381,6 +430,32 @@ export function filesAs(kind: LedgerKind): string {
 export async function deleteEntry(id: string): Promise<void> {
   const { error } = await untyped.from("customer_transactions").delete().eq("id", id);
   if (error) throw readable(error, "Could not remove that entry");
+}
+
+/**
+ * Removing a customer and everything filed under them.
+ *
+ * Closing an account (setCustomerArchived) is what the shop usually wants: the
+ * history stays and the row goes quiet. This is for the other case -- a
+ * duplicate, a number typed wrong, somebody added by mistake -- where the
+ * account should never have existed and leaving it archived only clutters the
+ * list.
+ *
+ * It goes through the Edge Function rather than deleting the row from here,
+ * even though the policy would allow the row to go: the sign-in lives in Auth,
+ * which no browser key can touch. A customers row deleted on its own leaves an
+ * Auth user behind under that mobile number, and the next attempt to add the
+ * number back fails on the sign-in that is already there -- which is the one
+ * failure the create path already has to warn about. The function holds the
+ * service-role key and removes both. The entries go with the customer through
+ * ON DELETE CASCADE on customer_transactions.
+ */
+export async function deleteCustomer(customerId: string): Promise<void> {
+  const { error } = await supabase.functions.invoke("customer-accounts", {
+    body: { action: "delete", customer_id: customerId },
+  });
+
+  if (error) throw await functionError(error, "Could not remove that customer");
 }
 
 export async function setCustomerArchived(customerId: string, archived: boolean): Promise<void> {

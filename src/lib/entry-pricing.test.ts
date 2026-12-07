@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  boardRateFor,
   entryNote,
   priceEntry,
   workingLine,
@@ -213,5 +214,102 @@ describe("entryNote", () => {
 
   it("leaves it as typed when there was no price at all", () => {
     expect(entryNote(" Cash ", null, 5000)).toBe("Cash");
+  });
+});
+
+describe("a rate typed at the counter", () => {
+  it("prices the sale at the typed rate and keeps the board's beside it", () => {
+    // One tola exactly, so the figure is the rate.
+    const sale = priced({
+      kind: "sale",
+      purity: "22K",
+      weightG: 11.664,
+      perTola: null,
+      ratePerTola: 350000,
+    });
+
+    expect(sale.amount).toBe(350000);
+    expect(sale.ratePerTola).toBe(350000);
+    expect(sale.boardPerTola).toBe(358500);
+    expect(sale.rateTyped).toBe(true);
+    // Still the board's row: a typed rate changes the figure, not the purity.
+    expect(sale.rateKarat).toBe("22K");
+  });
+
+  it("prices a purchase at the typed rate, after the kaat comes off", () => {
+    // 11.664 g less 20/96 = 9.234 g of pure; / 11.664 x 400,000 = 316,666.67.
+    const buy = priced({
+      kind: "purchase",
+      purity: "22K",
+      weightG: 11.664,
+      perTola: 20,
+      ratePerTola: 400000,
+    });
+
+    expect(buy.pricedG).toBeCloseTo(9.234, 3);
+    expect(buy.amount).toBe(316667);
+    expect(buy.boardPerTola).toBe(397000);
+    expect(buy.rateTyped).toBe(true);
+  });
+
+  it("treats a blank, a zero and a negative as the box left alone", () => {
+    for (const typed of [null, 0, -100]) {
+      const sale = priced({
+        kind: "sale",
+        purity: "22K",
+        weightG: 11.664,
+        perTola: null,
+        ratePerTola: typed,
+      });
+      expect(sale.ratePerTola).toBe(358500);
+      expect(sale.rateTyped).toBe(false);
+    }
+  });
+
+  it("says the rate was typed rather than worked out, in the line and in the note", () => {
+    const sale = priced({
+      kind: "sale",
+      purity: "21K",
+      weightG: 11.664,
+      perTola: null,
+      ratePerTola: 300000,
+    });
+
+    /* 21K is a worked-out rate on the board, but this one did not come from
+       there at all, so "worked out" would be untrue. */
+    expect(workingLine(sale)).toContain("21K (typed) Rs 300,000/tola");
+    expect(workingLine(sale)).not.toContain("worked out");
+    expect(entryNote("Chain", sale, sale.amount)).toBe("Chain · Rate Rs 300,000/tola (typed)");
+  });
+});
+
+describe("boardRateFor", () => {
+  it("gives the selling rate for the purity on a sale", () => {
+    expect(boardRateFor("sale", "22K", BOARD)).toEqual({
+      karat: "22K",
+      perTola: 358500,
+      derived: false,
+    });
+  });
+
+  it("marks a purity the board does not publish as worked out", () => {
+    expect(boardRateFor("sale", "21K", BOARD)).toEqual({
+      karat: "21K",
+      perTola: 342100,
+      derived: true,
+    });
+  });
+
+  it("gives the 24K rate on a purchase, whatever the piece is", () => {
+    expect(boardRateFor("purchase", "22K", BOARD)).toEqual({
+      karat: "24K",
+      perTola: 397000,
+      derived: false,
+    });
+  });
+
+  it("answers nothing without a board, and nothing for a sale with no purity", () => {
+    expect(boardRateFor("sale", "22K", undefined)).toBeNull();
+    expect(boardRateFor("sale", "", BOARD)).toBeNull();
   });
 });

@@ -7,6 +7,7 @@ import {
   Banner,
   Card,
   Chip,
+  ConfirmButton,
   FieldError,
   PageHeading,
   Select,
@@ -22,6 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   createCustomer,
   customerWhatsAppLink,
+  deleteCustomer,
   deleteEntry,
   fetchCustomerBalances,
   fetchCustomerLedger,
@@ -30,6 +32,7 @@ import {
   OFFERED_KINDS,
   extraBoxesFor,
   hasMoney,
+  keptKindFor,
   netEffectOf,
   newPinMessage,
   setCustomerArchived,
@@ -41,6 +44,7 @@ import {
   type NewEntry,
 } from "@/lib/customer-admin";
 import {
+  boardRateFor,
   entryNote,
   isPricedKind,
   priceEntry,
@@ -374,6 +378,14 @@ function CustomerPanel({
     onSuccess: onChanged,
   });
 
+  /* The other kind of removal: the account should never have existed. Closing
+     one keeps the history; this takes the customer, their entries and their
+     sign-in together -- see deleteCustomer. */
+  const purge = useMutation({
+    mutationFn: () => deleteCustomer(customer.customer_id),
+    onSuccess: onChanged,
+  });
+
   return (
     <div className="border-t border-gold/20 bg-muted/30 p-5">
       <EntryForm customerId={customer.customer_id} onSaved={onChanged} />
@@ -454,7 +466,27 @@ function CustomerPanel({
           {archive.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
           {customer.archived_at ? "Reopen this account" : "Close this account"}
         </Button>
+
+        {/* Last, and asked twice. The question names what goes with it: a
+            balance the shop still wants is not something to find out about
+            after the row has gone. */}
+        <ConfirmButton
+          className="ml-auto"
+          label="Delete this customer"
+          question={`Delete ${customer.name}, ${customer.entries} ${
+            customer.entries === 1 ? "entry" : "entries"
+          } and their sign-in?`}
+          confirmLabel="Yes, delete it all"
+          busy={purge.isPending}
+          onConfirm={() => purge.mutate()}
+        />
       </div>
+
+      {purge.error ? (
+        <Banner tone="error" className="mt-3">
+          {(purge.error as Error).message}
+        </Banner>
+      ) : null}
 
       {archive.error ? (
         <Banner tone="error" className="mt-3">
@@ -526,6 +558,14 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
   /* Polish on a sale in GRAMS per tola, kaat on a purchase in RATI per tola --
      the sheet's own units, side by side on purpose. */
   const [perTola, setPerTola] = useState("");
+  /* A rate typed at the counter, or null while the box is following the board.
+     The same arrangement as typedAmount above, for the same reason: a rate
+     nobody has touched keeps up with the board as the purity is changed, and
+     one somebody typed is never quietly replaced. */
+  const [typedRate, setTypedRate] = useState<string | null>(null);
+  /* The piece was bought but left at the shop. Files a metal row beside the
+     sale -- see keepsMetal in customer-admin.ts. */
+  const [keepsMetal, setKeepsMetal] = useState(false);
   /* The extra boxes a sale or a purchase offers, keyed as entryRows reads them.
      Each one filled files its own row. */
   const [extras, setExtras] = useState<Record<keyof EntryExtras, string>>({
@@ -547,13 +587,30 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
   const which = metalOf(kind);
   const boxes = extraBoxesFor(kind);
   const sale = kind === "sale";
+  /* Which row a kept piece would file. From the same function that files it,
+     so the tick's own label cannot promise one metal and save the other. */
+  const keptKind = keptKindFor(purity === "" ? null : purity);
 
   const number = (raw: string): number | null => (raw.trim() === "" ? null : Number(raw));
   const weightG = number(weight);
   const hasWeight = weightG !== null && Number.isFinite(weightG) && weightG > 0;
 
+  /* What the board says for this piece, whether or not it is what prices it.
+     Read here as well as inside priceEntry so the rate box can be filled in
+     before there is a weight to price, and so a typed rate can be shown
+     beside the figure it replaced. */
+  const boardRate = isPricedKind(kind) ? boardRateFor(kind, purity, rates.data) : null;
   const pricing: Pricing | null = isPricedKind(kind)
-    ? priceEntry({ kind, purity, weightG, perTola: number(perTola) }, rates.data)
+    ? priceEntry(
+        {
+          kind,
+          purity,
+          weightG,
+          perTola: number(perTola),
+          ratePerTola: typedRate === null ? null : number(typedRate),
+        },
+        rates.data,
+      )
     : null;
   const ratedAmount = pricing?.ok ? String(pricing.amount) : null;
   const amount = metal ? "" : (typedAmount ?? ratedAmount ?? "");
@@ -577,6 +634,7 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
         discountPkr: number(extras.discountPkr),
         cashPkr: number(extras.cashPkr),
       },
+      keepsMetal,
     };
   };
 
@@ -587,6 +645,11 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
       setDescription("");
       setWeight("");
       setPerTola("");
+      /* Back to the board for the next piece. A rate agreed with the customer
+         standing here is not the rate for the one after them, and a figure
+         left in the box is the kind of thing nobody re-reads. */
+      setTypedRate(null);
+      setKeepsMetal(false);
       setExtras({ chargePkr: "", discountPkr: "", cashPkr: "" });
       setFault(null);
       onSaved();
@@ -646,8 +709,13 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
             onChange={(e) => {
               setKind(e.target.value as LedgerKind);
               /* Polish and kaat are the same box pointing opposite ways: a
-                 polish carried over into a purchase would be read as kaat. */
+                 polish carried over into a purchase would be read as kaat.
+                 The rate is the same story -- a selling rate carried into a
+                 purchase would pay a customer the shop's own price -- and a
+                 piece kept at the shop is only a thing a sale can be. */
               setPerTola("");
+              setTypedRate(null);
+              setKeepsMetal(false);
             }}
             className="mt-1.5"
           >
@@ -739,7 +807,7 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
       <div
         className={cn(
           "grid gap-4 rounded-lg border border-gold/20 bg-champagne/15 p-4",
-          pricing ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3",
+          pricing ? "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" : "sm:grid-cols-3",
         )}
       >
         <div>
@@ -834,12 +902,58 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
         ) : null}
 
         {/*
+          The rate itself, which until now was the board's and nobody else's.
+          It starts on the board's figure and is tinted while it is still
+          following it, the same signal the Amount box uses; typing in it
+          prices the piece at what was actually agreed, and the working line
+          below, the note in the book and the statement all follow.
+
+          A purchase shows the 24K rate here, because that is the one its
+          figure is built on -- see entry-pricing.ts.
+        */}
+        {pricing ? (
+          <div>
+            <Label htmlFor={`rate-${customerId}`}>Rate (Rs per tola)</Label>
+            <Input
+              id={`rate-${customerId}`}
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="1"
+              value={typedRate ?? (boardRate ? String(boardRate.perTola) : "")}
+              onChange={(e) => setTypedRate(e.target.value)}
+              placeholder={boardRate ? String(boardRate.perTola) : "Rate"}
+              className={cn(
+                "nums mt-1.5",
+                typedRate === null && boardRate ? "bg-champagne/30" : null,
+              )}
+            />
+            {typedRate !== null && boardRate ? (
+              <button
+                type="button"
+                onClick={() => setTypedRate(null)}
+                className="nums mt-1 text-xs font-medium text-gold-deep underline underline-offset-2"
+              >
+                Board {boardRate.karat} {formatLedgerPKR(boardRate.perTola)}. Use it
+              </button>
+            ) : (
+              <p className="nums mt-1 text-xs font-medium text-warmgrey">
+                {boardRate ? `${boardRate.karat} \u00b7 today's board` : "\u00a0"}
+              </p>
+            )}
+          </div>
+        ) : null}
+
+        {/*
           How the figure was reached, in one line, or why there is no figure.
           The rate's own date is beside it: a rate from yesterday priced into
           today's book is the kind of mistake nobody sees.
         */}
         {pricing ? (
-          <div className="space-y-1 text-sm sm:col-span-2 lg:col-span-4" aria-live="polite">
+          <div
+            className="space-y-1 text-sm sm:col-span-2 lg:col-span-3 xl:col-span-5"
+            aria-live="polite"
+          >
             {pricing.ok ? (
               <>
                 <p className="nums font-medium text-ink">
@@ -872,6 +986,47 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
               </p>
             ) : null}
           </div>
+        ) : null}
+
+        {/*
+          Sold, and left here.
+
+          The money side is the sale above; this is the metal side, and the
+          two are different totals that must not be added together. Ticking it
+          files a Sona jama row for the same weight, so the customer's own
+          screen shows the shop holding their gold while they also owe for it.
+          Handing the piece over later is a Sona wapas entry.
+        */}
+        {sale ? (
+          <label
+            htmlFor={`jama-${customerId}`}
+            className="flex cursor-pointer items-start gap-3 rounded-[12px] border border-gold/30 bg-ivory/80 p-3 sm:col-span-2 lg:col-span-3 xl:col-span-5"
+          >
+            <input
+              id={`jama-${customerId}`}
+              type="checkbox"
+              checked={keepsMetal}
+              onChange={(e) => setKeepsMetal(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+            />
+            <span className="text-sm">
+              <span className="block font-medium text-ink">
+                Jama — the piece stays with the shop
+              </span>
+              <span
+                className={cn(
+                  "nums block text-xs",
+                  keepsMetal && !hasWeight ? "font-medium text-callback" : "text-warmgrey",
+                )}
+              >
+                {!keepsMetal
+                  ? "Sold now, kept here"
+                  : hasWeight
+                    ? `Files ${LEDGER_KIND_INFO[keptKind].label} \u00b7 ${LEDGER_KIND_INFO[keptKind].urdu} \u2014 ${formatTola(weightG)}`
+                    : "Give the weight, or nothing is held"}
+              </span>
+            </span>
+          </label>
         ) : null}
       </div>
 
