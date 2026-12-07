@@ -1,5 +1,7 @@
 import rateCardBackground from "@/assets/hero-bridal.webp";
 import brandLockup from "@/assets/brand/logo-stacked-on-light.svg";
+import cashIcon from "@/assets/ledger-icons/cash.png";
+import goldBarsIcon from "@/assets/ledger-icons/gold-bars.png";
 import jewelleryIcon from "@/assets/rate-icons/jewellery.png";
 import pathorIcon from "@/assets/rate-icons/pathor.png";
 import pieceIcon from "@/assets/rate-icons/piece.png";
@@ -8,18 +10,21 @@ import type { ProductDetail } from "@/lib/catalogue";
 import {
   LEDGER_KIND_INFO,
   METAL_WORDS,
+  accountHeadline,
+  accountParts,
   balanceOf,
   balanceOfMetal,
   entrySign,
   formatLedgerPKR,
   formatLedgerGrams,
-  gramsToTola,
+  formatTola,
   isGoldKind,
   isMetalKind,
   ledgerTotals,
   metalStandingOf,
   standingOf,
   statementWhat,
+  type BalanceStanding,
   type LedgerEntry,
   type Metal,
 } from "@/lib/customers";
@@ -519,6 +524,38 @@ async function loadMetalIcons(): Promise<Record<string, HTMLImageElement>> {
   );
 
   return Object.fromEntries(entries.filter((e): e is NonNullable<typeof e> => e !== null));
+}
+
+/** What a balance part is about, and the picture for it. */
+type PartSubject = "cash" | Metal;
+
+const LEDGER_ICON: Record<PartSubject, string> = {
+  cash: cashIcon,
+  gold: goldBarsIcon,
+  // The rate board's own silver bars, which is what chandi wears everywhere.
+  silver: silverIcon,
+};
+
+/**
+ * Loads the three pictures the balance panel draws, together.
+ *
+ * The same files the account page and the app's Account screen show, so a
+ * statement arrives carrying the pictures the customer already reads their
+ * own balance by. Bundled with the site, so same-origin; one that will not
+ * load leaves a plain disc, as the rate card's marks do.
+ */
+async function loadLedgerIcons(): Promise<Partial<Record<PartSubject, HTMLImageElement>>> {
+  const loaded = await Promise.all(
+    Object.entries(LEDGER_ICON).map(async ([subject, src]) => {
+      try {
+        return [subject, await loadImage(src)] as const;
+      } catch {
+        return null;
+      }
+    }),
+  );
+
+  return Object.fromEntries(loaded.filter((e): e is NonNullable<typeof e> => e !== null));
 }
 
 /**
@@ -1731,8 +1768,10 @@ export type StatementCardInput = {
  * band are drawn to the same number the rows were laid out against.
  */
 const STATEMENT_TOP = 534; // Where every light card's content starts, under the pill.
-const STATEMENT_PANEL_H = 188; // The balance panel.
-const STATEMENT_GOLD_H = 126; // The gold row and the gap under it.
+const STATEMENT_PART_H = 118; // One of the balance panel's three equal parts.
+const STATEMENT_PART_GAP = 14; // Between two of them.
+const STATEMENT_PANEL_PAD = 28; // Over the first part, and under the last line.
+const STATEMENT_TOTALS_H = 66; // The gold rule and the Liya/Diya line under the parts.
 const STATEMENT_HEAD_H = 40; // The table's column heads.
 const STATEMENT_ROW_H = 52;
 const STATEMENT_EMPTY_H = 76; // "Abhi koi entry nahi", in place of a table.
@@ -1745,21 +1784,98 @@ const STATEMENT_EMPTY_H = 76; // "Abhi koi entry nahi", in place of a table.
 const STATEMENT_FOOT = 344;
 
 /**
- * The metals this book has a balance in, with their figures.
+ * How tall the balance panel comes out: three equal parts, and the two
+ * totals under them on a book that has any entries.
  *
- * One list, used by the height arithmetic and by the drawing, because a card
- * measured for one row and drawn with two overflows its own canvas.
+ * Three whatever the book holds. The panel says the same three things the
+ * customer's own screen says - rupees, sona, chandi - and a part that
+ * disappears when it is nothing is a figure the customer has to open the app
+ * to be sure of.
  */
-function heldMetals(
-  entries: ReadonlyArray<LedgerEntry>,
-): ReadonlyArray<{ metal: Metal; grams: number; held: boolean }> {
-  return (["gold", "silver"] as const)
-    .map((metal) => {
-      const grams = balanceOfMetal(entries, metal);
-      return { metal, grams, standing: metalStandingOf(grams, metal) };
-    })
-    .filter(({ standing }) => standing !== "none")
-    .map(({ metal, grams, standing }) => ({ metal, grams, held: standing === "held" }));
+function statementPanelHeight(entries: ReadonlyArray<LedgerEntry>): number {
+  const parts = 3 * STATEMENT_PART_H + 2 * STATEMENT_PART_GAP;
+  return STATEMENT_PANEL_PAD * 2 + parts + (entries.length > 0 ? STATEMENT_TOTALS_H : 0);
+}
+
+/**
+ * What a rupee balance means, in a line short enough to sit under the figure.
+ *
+ * The screens' own words, except the unreadable case: they say "Hisaab nahi
+ * parha ja saka - dukaan se raabta karein", and in a part this size the
+ * second half is the half worth the room.
+ */
+const STANDING_WORDS: Record<BalanceStanding, string> = {
+  owes: "Aap ke zimme",
+  credit: "Dukaan ke paas",
+  clear: "Hisaab barabar",
+  unknown: "Dukaan se raabta karein",
+};
+
+/** The light a figure takes on the green, as the account card sets it:
+ *  ivory, and a credit in the green that card gives money the shop holds -
+ *  oklch(0.84 0.11 160), written in sRGB because a canvas has no tokens. */
+const ON_GREEN = { ivory: "#FAF7F2", credit: "#87E1B2" } as const;
+
+/** One of the balance panel's three equal parts, ready to draw. */
+type BalancePart = {
+  subject: PartSubject;
+  /** "Baqaya", or "Sona dukaan ke paas". */
+  label: string;
+  figure: string;
+  /** The one line under the figure: what the balance means, or the tola. */
+  sub: string;
+  /** Gold's own figure is set in gold leaf; the other two in a flat colour. */
+  leaf: boolean;
+  colour: string;
+};
+
+/**
+ * The balance panel's three parts, in the order the account screens put them.
+ *
+ * Money leads whenever any is owed either way; when the rupees are square and
+ * metal is held, the metal does. accountParts decides that, and the words are
+ * the screens' own, so a statement cannot order or name its figures
+ * differently from the page it was shared from.
+ */
+function balanceParts(entries: ReadonlyArray<LedgerEntry>): ReadonlyArray<BalancePart> {
+  const balance = balanceOf(entries);
+  const standing = standingOf(balance);
+  /* Sona and chandi, each its own total. Never added together. */
+  const metals = (["gold", "silver"] as const).map((metal) => {
+    const grams = balanceOfMetal(entries, metal);
+    return { metal, grams, standing: metalStandingOf(grams, metal) };
+  });
+
+  return accountParts(accountHeadline(balance, metals)).map((part): BalancePart => {
+    if (part === "money") {
+      return {
+        subject: "cash",
+        label: standing === "credit" ? "Aap ka jama" : "Baqaya",
+        figure: formatLedgerPKR(balance),
+        sub: STANDING_WORDS[standing],
+        leaf: false,
+        colour: standing === "credit" ? ON_GREEN.credit : ON_GREEN.ivory,
+      };
+    }
+
+    const held = metals.find((m) => m.metal === part);
+    const grams = held?.grams ?? 0;
+    const word = METAL_WORDS[part].urdu;
+
+    return {
+      subject: part,
+      label:
+        held?.standing === "held"
+          ? `${word} dukaan ke paas`
+          : held?.standing === "over"
+            ? `${word} zyada nikla`
+            : word,
+      figure: formatLedgerGrams(grams),
+      sub: formatTola(grams),
+      leaf: part === "gold",
+      colour: ON_GREEN.ivory,
+    };
+  });
 }
 
 /** How many entries this statement will draw. */
@@ -1775,13 +1891,11 @@ function statementRows(entries: ReadonlyArray<LedgerEntry>): number {
  */
 export function statementCardHeight(entries: ReadonlyArray<LedgerEntry>): number {
   const rows = statementRows(entries);
-  /* A row each for sona and chandi, and neither when the shop holds neither.
-   * The card grows to fit rather than scrolling, so this has to be counted
-   * before a single pixel is drawn. */
-  const metals = heldMetals(entries).length * STATEMENT_GOLD_H;
   const table = rows === 0 ? STATEMENT_EMPTY_H : STATEMENT_HEAD_H + rows * STATEMENT_ROW_H;
 
-  return STATEMENT_TOP + STATEMENT_PANEL_H + 28 + metals + table + STATEMENT_FOOT;
+  /* The card grows to fit rather than scrolling, so every piece of it has to
+   * be counted before a single pixel is drawn. */
+  return STATEMENT_TOP + statementPanelHeight(entries) + 28 + table + STATEMENT_FOOT;
 }
 
 /** Cuts a line of text to fit, with an ellipsis, in whatever font is set. */
@@ -1865,13 +1979,84 @@ function statementRow(
 }
 
 /**
+ * One of the balance panel's three equal parts, on the green.
+ *
+ * The account screen's row, drawn: the picture on a cream disc, the tracked
+ * label, the figure, and one line under it. Equal boxes on purpose - the
+ * whole point of the three is that none of them is a conversion of another,
+ * and a part drawn larger than its neighbours claims to be the real total.
+ */
+function drawBalancePart(
+  ctx: CanvasRenderingContext2D,
+  y: number,
+  part: BalancePart,
+  icon: HTMLImageElement | undefined,
+): void {
+  const { L, R } = COLUMN;
+  const h = STATEMENT_PART_H;
+
+  /* A box lifted off the green rather than cut into it, which is the account
+   * card's white-on-white-at-six-percent in paint. */
+  ctx.fillStyle = "rgba(255,253,250,0.07)";
+  roundedRect(ctx, L, y, R - L, h, 16);
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(242,231,212,0.18)";
+  ctx.lineWidth = 1.2;
+  roundedRect(ctx, L, y, R - L, h, 16);
+  ctx.stroke();
+
+  const cy = y + h / 2;
+  medallion(ctx, L + 58, cy, 35);
+
+  if (icon) {
+    const box = 46;
+    const fit = Math.min(box / icon.width, box / icon.height);
+    ctx.drawImage(
+      icon,
+      L + 58 - (icon.width * fit) / 2,
+      cy - (icon.height * fit) / 2,
+      icon.width * fit,
+      icon.height * fit,
+    );
+  } else {
+    ornament(ctx, L + 58, cy, 16, LIGHT.gold);
+  }
+
+  const x = L + 116;
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(242,231,212,0.72)";
+  ctx.font = `600 19px ${SANS}`;
+  tracked(ctx, part.label.toUpperCase(), x, y + 34, 3);
+
+  /* Fitted to the box rather than allowed to run over the photograph: a
+   * ten-lakh balance and a three-decimal weight both have to sit here. */
+  let size = 46;
+  ctx.font = `700 ${size}px ${SANS}`;
+  while (ctx.measureText(part.figure).width > R - 30 - x && size > 28) {
+    size -= 2;
+    ctx.font = `700 ${size}px ${SANS}`;
+  }
+
+  const w = ctx.measureText(part.figure).width;
+  ctx.fillStyle = part.leaf ? goldLeaf(ctx, x, y + 52, x + w, y + 88) : part.colour;
+  ctx.fillText(part.figure, x, y + 80);
+
+  ctx.fillStyle = "rgba(242,231,212,0.72)";
+  ctx.font = `400 21px ${SANS}`;
+  ctx.fillText(part.sub, x, y + 106);
+}
+
+/**
  * A customer's hisaab, as a picture.
  *
  * The same cream, gold and green as the rate and estimate cards, so a
- * statement arrives from the shop the customer already recognises. The balance
- * is the headline, in gold leaf on green; the gold the shop is holding gets a
- * row of its own in tolas, because it is a second thing owed and not a
- * conversion of the figure above it; then the entries, newest first.
+ * statement arrives from the shop the customer already recognises. The green
+ * panel is the account screen's balance card: three equal parts - rupees,
+ * sona, chandi - each its own figure, because none of the three is a
+ * conversion of another and the customer is reading the picture against those
+ * same three figures in the app. Then the entries, newest first.
  *
  * Every figure comes from the same functions the screens and the WhatsApp
  * statement use - balanceOf, ledgerTotals, balanceOfMetal, entrySign - so a
@@ -1887,7 +2072,7 @@ async function drawStatement(input: StatementCardInput): Promise<HTMLCanvasEleme
 
   const [, icons, lockup] = await Promise.all([
     ensureFonts(),
-    loadMetalIcons(),
+    loadLedgerIcons(),
     loadImage(brandLockup).catch(() => null),
   ]);
 
@@ -1920,93 +2105,57 @@ async function drawStatement(input: StatementCardInput): Promise<HTMLCanvasEleme
 
   drawPill(ctx, bandY + bandH + 14, `${dayName(pktDay(at))} \u00b7 ${pktTime(at)}`);
 
-  const balance = balanceOf(entries);
-  const standing = standingOf(balance);
   const totals = ledgerTotals(entries);
-  const metals = heldMetals(entries);
+  const parts = balanceParts(entries);
+  const panelH = statementPanelHeight(entries);
 
   let y = STATEMENT_TOP;
 
-  // The balance, on green in gold leaf, said in the words the screens use.
+  // The balance, on green: the three parts, in the account screen's order.
   ctx.save();
   ctx.shadowColor = "rgba(11,61,46,0.3)";
   ctx.shadowBlur = 22;
   ctx.shadowOffsetY = 8;
   ctx.fillStyle = LIGHT.green;
-  roundedRect(ctx, L, y, R - L, STATEMENT_PANEL_H, 18);
+  roundedRect(ctx, L, y, R - L, panelH, 18);
   ctx.fill();
   ctx.restore();
 
-  ctx.strokeStyle = goldLeaf(ctx, L, y, R, y + STATEMENT_PANEL_H);
+  ctx.strokeStyle = goldLeaf(ctx, L, y, R, y + panelH);
   ctx.lineWidth = 3;
-  roundedRect(ctx, L, y, R - L, STATEMENT_PANEL_H, 18);
+  roundedRect(ctx, L, y, R - L, panelH, 18);
   ctx.stroke();
 
-  const label =
-    standing === "owes"
-      ? "BAQAYA \u00b7 AAP KE ZIMME"
-      : standing === "credit"
-        ? "JAMA \u00b7 DUKAAN KE PAAS"
-        : standing === "clear"
-          ? "HISAAB BARABAR"
-          : "DUKAAN SE RAABTA KAREIN";
-
-  ctx.fillStyle = "rgba(242,231,212,0.9)";
-  ctx.font = `600 20px ${SANS}`;
-  tracked(ctx, label, mid, y + 48, 5, "center");
-
-  const figure = formatLedgerPKR(balance);
-  let size = 76;
-  ctx.font = `700 ${size}px ${SANS}`;
-  while (ctx.measureText(figure).width > R - L - 80 && size > 42) {
-    size -= 4;
-    ctx.font = `700 ${size}px ${SANS}`;
+  let partY = y + STATEMENT_PANEL_PAD;
+  for (const part of parts) {
+    drawBalancePart(ctx, partY, part, icons[part.subject]);
+    partY += STATEMENT_PART_H + STATEMENT_PART_GAP;
   }
-  const figureW = ctx.measureText(figure).width;
-  ctx.textAlign = "center";
-  ctx.fillStyle = goldLeaf(ctx, mid - figureW / 2, y + 70, mid + figureW / 2, y + 130);
-  ctx.fillText(figure, mid, y + 124);
-
-  const sep = ctx.createLinearGradient(L + 80, 0, R - 80, 0);
-  sep.addColorStop(0, "rgba(201,162,75,0)");
-  sep.addColorStop(0.5, "rgba(201,162,75,0.65)");
-  sep.addColorStop(1, "rgba(201,162,75,0)");
-  ctx.fillStyle = sep;
-  ctx.fillRect(L + 80, y + 144, R - L - 160, 1.5);
 
   // The two totals the whole book adds up to, said once - and not at all on
-  // an empty book, where two zeroes under a zero say nothing.
+  // an empty book, where two zeroes under three of them say nothing.
   if (entries.length > 0) {
+    const ruleY = partY - STATEMENT_PART_GAP + 18;
+
+    const sep = ctx.createLinearGradient(L + 80, 0, R - 80, 0);
+    sep.addColorStop(0, "rgba(201,162,75,0)");
+    sep.addColorStop(0.5, "rgba(201,162,75,0.65)");
+    sep.addColorStop(1, "rgba(201,162,75,0)");
+    ctx.fillStyle = sep;
+    ctx.fillRect(L + 80, ruleY, R - L - 160, 1.5);
+
+    ctx.textAlign = "center";
     ctx.fillStyle = "rgba(242,231,212,0.85)";
     ctx.font = `400 23px ${SANS}`;
     ctx.fillText(
       `Liya ${formatLedgerPKR(totals.owedAdded)}  ·  Diya ${formatLedgerPKR(totals.owedCleared)}`,
       mid,
-      y + 174,
+      ruleY + 36,
     );
+    ctx.textAlign = "left";
   }
-  ctx.textAlign = "left";
 
-  y += STATEMENT_PANEL_H + 28;
-
-  /*
-   * The metals, grams first, and only the ones the shop is holding. A customer who
-   * has never left gold at the counter should not read a row about it, and the
-   * two never share a row: adding sona to chandi is the one thing this card
-   * must never look like it is doing.
-   */
-  for (const { metal, grams, held } of metals) {
-    estimateRow(
-      ctx,
-      y,
-      /* The rate board's own marks, so sona and chandi are told apart by the
-       * same pictures the customer sees on the front page. */
-      icons[metal === "gold" ? "22K" : "999"],
-      [METAL_WORDS[metal].urdu, held ? "Dukaan ke paas" : "Zyada nikla"],
-      [formatLedgerGrams(grams), `${gramsToTola(Math.abs(grams)).toFixed(3)} tola`],
-    );
-    y += STATEMENT_GOLD_H;
-  }
+  y += panelH + 28;
 
   const shown = entries.slice(0, statementRows(entries));
 

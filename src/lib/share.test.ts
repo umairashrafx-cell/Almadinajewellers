@@ -285,10 +285,28 @@ describe("statementShareMessage", () => {
     expect(gold).toContain("Dukaan ke paas");
   });
 
-  it("says nothing about gold when there is none", () => {
+  it("names all three even where one of them is nothing", () => {
+    /* Rupees, sona and chandi, as the account screen shows them: the
+       customer reads this beside those same three figures, so a line that is
+       simply missing is a line they have to go and check. */
     const money = statementShareMessage({ name: "Bilal Test", entries: LEDGER, at: AT });
-    expect(money).not.toContain("Sona:");
+    expect(money).toContain("Sona: *0.000 g · 0.000 tola*");
+    expect(money).toContain("Chandi: *0.000 g · 0.000 tola*");
+    expect(money).toContain("Dukaan ke paas kuch nahi");
+    // The unit footnote belongs to the table, and no entry here is a weight.
     expect(money).not.toContain("g = gram");
+  });
+
+  it("puts the metal first when the rupees are square and the shop holds some", () => {
+    const held = statementShareMessage({
+      name: "Bilal Test",
+      entries: [entry({ kind: "gold_in", amount_pkr: 0, weight_g: 23.328 })],
+      at: AT,
+    });
+    /* The order the account screen uses, decided by the same function: money
+       leads whenever any is owed either way, and the metal does when it is
+       the only thing outstanding. */
+    expect(held.indexOf("Sona:")).toBeLessThan(held.indexOf("Baqaya:"));
   });
 
   it("prints a gold entry as weight, not as the zero rupees it carries", () => {

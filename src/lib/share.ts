@@ -1,6 +1,8 @@
 import type { ProductDetail } from "@/lib/catalogue";
 import {
   LEDGER_KIND_INFO,
+  accountHeadline,
+  accountParts,
   balanceOf,
   entrySign,
   formatLedgerPKR,
@@ -244,38 +246,53 @@ export function statementShareMessage(
     `*${SITE.name}*`,
     `Hisaab \u2014 ${name}`,
     `${dayName(pktDay(at))} \u00b7 ${pktTime(at)}`,
-    "",
-    `${standing === "credit" ? "Jama" : "Baqaya"}: *${formatLedgerPKR(balance)}*`,
-    /*
-     * What the balance means, in the same words the screens print. An
-     * unreadable total says so rather than standing alone as an em dash - this
-     * is the one case where the customer needs to be told to come in.
-     */
-    standing === "owes"
-      ? "Aap ke zimme"
-      : standing === "credit"
-        ? "Dukaan ke paas"
-        : standing === "clear"
-          ? "Hisaab barabar"
-          : "Hisaab nahi parha ja saka \u2014 dukaan se raabta karein",
   ];
 
   /*
-   * Metal is a second thing owed, in grams, not a conversion of the rupee
-   * balance above - so it gets a line of its own, and only when there is some.
-   * A customer who has never left gold at the shop should not read about it,
-   * and one who leaves only chandi should not be sent a line about sona.
+   * The three things a customer's account holds - rupees, sona, chandi - in
+   * the order the account screen puts them, which is what accountParts
+   * decides: money leads unless the rupees are square and metal is held.
+   *
+   * Each gets its own block because each is its own debt in its own unit,
+   * and adding sona to rupees is the one thing a statement must never look
+   * like it is doing. All three are here even where one is nothing: the
+   * customer reads this beside the same three figures in the app, and a line
+   * that is simply missing is a line they have to go and check.
    */
-  for (const { metal, grams, standing } of metals) {
-    if (standing === "none") continue;
+  for (const part of accountParts(accountHeadline(balance, metals))) {
+    if (part === "money") {
+      lines.push(
+        "",
+        `${standing === "credit" ? "Jama" : "Baqaya"}: *${formatLedgerPKR(balance)}*`,
+        /*
+         * What the balance means, in the same words the screens print. An
+         * unreadable total says so rather than standing alone as an em dash -
+         * this is the one case where the customer needs to be told to come in.
+         */
+        standing === "owes"
+          ? "Aap ke zimme"
+          : standing === "credit"
+            ? "Dukaan ke paas"
+            : standing === "clear"
+              ? "Hisaab barabar"
+              : "Hisaab nahi parha ja saka \u2014 dukaan se raabta karein",
+      );
+      continue;
+    }
+
+    const metal = metals.find((m) => m.metal === part);
+    const word = METAL_WORDS[part].urdu;
+
     lines.push(
       "",
-      `${METAL_WORDS[metal].urdu}: *${formatGramsAndTola(grams)}*`,
-      standing === "held"
+      `${word}: *${formatGramsAndTola(metal?.grams ?? 0)}*`,
+      metal?.standing === "held"
         ? "Dukaan ke paas"
-        : standing === "over"
+        : metal?.standing === "over"
           ? "Zyada nikla"
-          : `${METAL_WORDS[metal].urdu} nahi parha ja saka — dukaan se raabta karein`,
+          : metal?.standing === "none"
+            ? "Dukaan ke paas kuch nahi"
+            : `${word} nahi parha ja saka — dukaan se raabta karein`,
     );
   }
 
@@ -384,33 +401,47 @@ function statementShareMessageUrdu({
   const standing = standingOf(balance);
   const totals = ledgerTotals(entries);
 
+  const metals = (["gold", "silver"] as const).map((metal) => {
+    const grams = balanceOfMetal(entries, metal);
+    return { metal, grams, standing: metalStandingOf(grams, metal) };
+  });
+
   const lines: string[] = [
     `*${SITE.name}*`,
     `حساب — ${name}`,
     `${dayNameUrdu(pktDay(at))} · ${ltr(pktTime(at))}`,
-    "",
-    `${standing === "credit" ? "جمع" : "بقایا"}: *${ltr(formatLedgerPKR(balance))}*`,
-    standing === "owes"
-      ? "آپ کے ذمے"
-      : standing === "credit"
-        ? "دکان کے پاس"
-        : standing === "clear"
-          ? "حساب برابر"
-          : "حساب پڑھا نہیں جا سکا — دکان سے رابطہ کریں",
   ];
 
-  for (const metal of ["gold", "silver"] as const) {
-    const grams = balanceOfMetal(entries, metal);
-    const held = metalStandingOf(grams, metal);
-    if (held === "none") continue;
+  /* The same three, in the same order, as the Roman statement above. */
+  for (const part of accountParts(accountHeadline(balance, metals))) {
+    if (part === "money") {
+      lines.push(
+        "",
+        `${standing === "credit" ? "جمع" : "بقایا"}: *${ltr(formatLedgerPKR(balance))}*`,
+        standing === "owes"
+          ? "آپ کے ذمے"
+          : standing === "credit"
+            ? "دکان کے پاس"
+            : standing === "clear"
+              ? "حساب برابر"
+              : "حساب پڑھا نہیں جا سکا — دکان سے رابطہ کریں",
+      );
+      continue;
+    }
+
+    const metal = metals.find((m) => m.metal === part);
+    const word = metalWord(part, "ur");
+
     lines.push(
       "",
-      `${metalWord(metal, "ur")}: *${ltr(weightWords(formatGramsAndTola(grams), "ur"))}*`,
-      held === "held"
+      `${word}: *${ltr(weightWords(formatGramsAndTola(metal?.grams ?? 0), "ur"))}*`,
+      metal?.standing === "held"
         ? "دکان کے پاس"
-        : held === "over"
+        : metal?.standing === "over"
           ? "زیادہ نکلا"
-          : `${metalWord(metal, "ur")} پڑھا نہیں جا سکا — دکان سے رابطہ کریں`,
+          : metal?.standing === "none"
+            ? "دکان کے پاس کچھ نہیں"
+            : `${word} پڑھا نہیں جا سکا — دکان سے رابطہ کریں`,
     );
   }
 
