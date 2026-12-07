@@ -1033,6 +1033,33 @@ nav[aria-label="Breadcrumb"] a::after {
   }
 }
 
+/*
+ * The surface of the header's drop-downs.
+ *
+ * Ivory at 92% with the page blurred behind it. The two numbers are the whole
+ * of the judgement: these panels carry small gold-on-ivory type over whatever
+ * the visitor was reading -- a photograph of a bridal set, as often as not --
+ * so the ivory has to do nearly all the work and the blur is what keeps the
+ * remaining 8% from reading as a smudge under the words.
+ *
+ * Cheap, because a drop-down is not sticky: the blur is computed when the
+ * panel opens, not on every scroll frame the way a pinned bar's would be.
+ */
+@utility menu-pane {
+  background: color-mix(in oklab, var(--ivory) 92%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+  border: 1px solid color-mix(in oklab, var(--gold) 20%, transparent);
+}
+
+/* No blur, no glass: the panel goes solid rather than leaving the catalogue
+   showing through 8% of a surface the links have to be read against. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .menu-pane {
+    background: var(--ivory);
+  }
+}
+
 /* ================================================================== *
  * The back office
  *
