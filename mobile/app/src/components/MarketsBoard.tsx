@@ -4,7 +4,8 @@ import { Bitcoin, ChevronDown, DollarSign, Droplet, TrendingDown, TrendingUp } f
 
 import { MetalIcon } from "@/components/rate/MetalIcon";
 
-import { useLang } from "@/lib/i18n";
+import { ltr, useLang } from "@/lib/i18n";
+import { useSlidingPill } from "@/lib/sliding-pill";
 import { eventTime, rangePosition } from "@/lib/markets";
 import type {
   MarketBoard as Board,
@@ -35,7 +36,6 @@ import { cn } from "@/lib/utils";
 
 import { InfoNote } from "@/components/ui/InfoNote";
 import { useLiveBitcoin } from "../lib/btc-stream";
-import { useSlidingPill } from "../lib/sliding-pill";
 import type { Cached } from "../lib/cache";
 
 /**
@@ -84,11 +84,7 @@ export function MarketsBoard({ markets }: { markets: Cached<MarketSnapshot> }) {
    * rows worked out from it. Both are shared with the website's own board --
    * see lib/markets-board.ts, which carries the reasoning for each.
    */
-  const board: Board = withLiveBitcoin(
-    markets.data?.board ?? {},
-    live,
-    new Date().toISOString(),
-  );
+  const board: Board = withLiveBitcoin(markets.data?.board ?? {}, live, new Date().toISOString());
   const rows = boardRows(board, markets.data?.calendar);
 
   /*
@@ -255,7 +251,9 @@ function UnitToggle({
               unit === choice.id ? "text-rate-ivory" : "text-rate-ink/70",
             )}
           >
-            {choice.label}
+            {/* Latin in both languages, and the bidi algorithm would reorder
+                "$ / oz" into "oz / $" on the Urdu page without this. */}
+            {ltr(choice.label)}
           </button>
         ))}
       </span>

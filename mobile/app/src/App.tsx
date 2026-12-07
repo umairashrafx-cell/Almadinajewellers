@@ -2,6 +2,7 @@ import { Gem, Heart, Home, Menu, PencilRuler } from "lucide-react";
 import { useEffect, useState, type ComponentType, type SVGProps } from "react";
 
 import { fetchRateSnapshot } from "@/lib/rates";
+import { useSlidingPill } from "@/lib/sliding-pill";
 import { cn } from "@/lib/utils";
 
 import { MoneyProvider } from "./components/Money";
@@ -11,7 +12,6 @@ import { ReviewPrompt } from "./components/ReviewPrompt";
 import { ShortcutHousekeeping } from "./components/ShortcutHousekeeping";
 import { SideDrawer } from "./components/SideDrawer";
 import { RATES_KEY, useCached } from "./lib/cache";
-import { useSlidingPill } from "./lib/sliding-pill";
 import { getSettings, startView } from "./lib/settings";
 import { viewFromHistory, type View } from "./lib/views";
 import { AccountScreen } from "./screens/AccountScreen";
@@ -277,7 +277,7 @@ export function App() {
 
   /*
    * Where the lozenge is, measured off the rail rather than worked out --
-   * see lib/sliding-pill.ts, which three other controls in the app share.
+   * see @/lib/sliding-pill, which four other controls share with it.
    * Five equal cells makes the offset a fifth of the rail times the index,
    * which is true and useless: in Urdu the row runs the other way.
    *
