@@ -12,18 +12,21 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { InternationalRates } from "@/components/rate/InternationalRates";
 import { GoldRateBoard } from "@/components/rate/GoldRateBoard";
+import { RateTrend, TREND_DAYS } from "@/components/rate/RateTrend";
 import { GoldValueCalculator } from "@/components/sell/GoldValueCalculator";
 
 import {
   GOLD_KARATS,
   rateBoard,
   TOLA_IN_GRAMS,
+  fetchKaratSeries,
   fetchRateHistory,
   fetchRateSnapshot,
   formatRateDate,
   formatRateStamp,
   goldOnly,
   rateFor,
+  type RatePoint,
   type RateSnapshot,
 } from "@/lib/rates";
 import { fetchMarketSnapshot } from "@/lib/markets";
@@ -53,9 +56,12 @@ export const Route = createFileRoute("/gold-rate-in-mandi-bahauddin-today")({
    * matters, and it is already in hand by the time these settle.
    */
   loader: async () => {
-    const [snapshot, history, markets] = await Promise.all([
+    const [snapshot, history, series, markets] = await Promise.all([
       fetchRateSnapshot(),
       fetchRateHistory(10).catch(() => []),
+      /* A year of the 22K rate for the chart. One figure a day, so the whole
+         quarter costs less to send than a photograph of it would. */
+      fetchKaratSeries("22K", TREND_DAYS).catch(() => []),
       /*
        * The world markets board. Null rather than a throw: it is reference
        * material beside the shop's own figures, and the section removes itself
@@ -66,7 +72,7 @@ export const Route = createFileRoute("/gold-rate-in-mandi-bahauddin-today")({
         return null;
       }),
     ]);
-    return { snapshot, history, markets };
+    return { snapshot, history, series, markets };
   },
   head: ({ loaderData }) => {
     const snapshot = loaderData?.snapshot;
@@ -96,7 +102,7 @@ export const Route = createFileRoute("/gold-rate-in-mandi-bahauddin-today")({
 });
 
 function GoldRatePage() {
-  const { snapshot, history, markets } = Route.useLoaderData();
+  const { snapshot, history, series, markets } = Route.useLoaderData();
   const gold = goldOnly(snapshot);
   const board = rateBoard(snapshot);
   // One message behind Copy and WhatsApp, so the two can never differ.
@@ -213,12 +219,12 @@ function GoldRatePage() {
         <Calculator snapshot={snapshot} />
         {/*
           The world markets board, the week's releases and the Fed — the app's
-          International tab, on the page. Below the calculator on purpose: the
-          top of this page is the shop's own rate and the tools a customer came
-          for, and this is the context behind it.
+          International tab, on the page. Last on purpose: everything above it
+          is this counter's own rate and the tools a customer came for, and
+          this is the context behind it.
         */}
+        <RateHistory initial={history} series={series} />
         <InternationalRates initial={markets} />
-        <RateHistory initial={history} />
         <RomanUrduAnswers answers={RATE_ANSWERS} />
       </main>
 
@@ -268,7 +274,14 @@ function Calculator({ snapshot }: { snapshot: RateSnapshot }) {
  * today derived from a national figure, not what this counter charged on each
  * of the last ten mornings — and it was the part a crawler never saw.
  */
-function RateHistory({ initial }: { initial: RateSnapshot[] }) {
+function RateHistory({
+  initial,
+  series,
+}: {
+  initial: RateSnapshot[];
+  /** The 22K rate over the year, for the chart. See RateTrend. */
+  series: RatePoint[];
+}) {
   const { data } = useQuery({
     queryKey: ["gold-rate-history"],
     queryFn: () => fetchRateHistory(10),
@@ -289,7 +302,13 @@ function RateHistory({ initial }: { initial: RateSnapshot[] }) {
         align="left"
       />
 
-      <div className="mt-10 overflow-x-auto">
+      <RateTrend initial={series} />
+
+      <h3 className="mt-12 text-[11px] font-semibold tracking-[0.2em] text-warmgrey uppercase">
+        {t("ratePage.lastTen")}
+      </h3>
+
+      <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[520px] text-start">
           <thead>
             <tr className="border-b border-gold text-[11px] uppercase tracking-[0.2em] text-warmgrey">
