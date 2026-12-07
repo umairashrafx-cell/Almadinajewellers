@@ -69,6 +69,19 @@ export type PricingInput = {
   /** Polish on a sale in GRAMS per tola; kaat on a purchase in RATI per tola.
    *  Null when blank. */
   perTola: number | null;
+  /**
+   * A rate the counter typed, in rupees per tola, instead of the board's.
+   *
+   * Null is the usual case and means the board decides. It exists because the
+   * board is one rate for the whole day and a counter is not: a regular
+   * customer is given a rupee or two off the tola, and gold bought from
+   * somebody who is not a customer is argued over. Before this the only way to
+   * price either was to type over the AMOUNT, which left the sum behind the
+   * figure out of the book -- the note drops the rate line as soon as the
+   * amount stops matching it. A typed rate keeps the whole working: weight,
+   * polish or kaat, rate, amount, with the rate marked as typed.
+   */
+  ratePerTola?: number | null;
 };
 
 export type Pricing =
@@ -77,7 +90,13 @@ export type Pricing =
       kind: PricedKind;
       /** Which row of the board the rate came from: "22K", or "24K" on a purchase. */
       rateKarat: string;
+      /** The rate the amount was worked out at: the board's, or the typed one. */
       ratePerTola: number;
+      /** What the board says for this purity, whether or not it was used. The
+       *  form shows it beside a typed rate so the difference is visible. */
+      boardPerTola: number;
+      /** The rate came from the counter rather than from the board. */
+      rateTyped: boolean;
       /** True when the board does not publish this purity and the rate is worked
        *  out from it, as 21K and 18K are. The form says so on screen. */
       derived: boolean;
@@ -117,6 +136,31 @@ function karatOf(purity: string): number | null {
   return Number.isFinite(value) && value > 0 && value <= 24 ? value : null;
 }
 
+/** The board's own rate for what is being priced, before anybody types over
+ *  it: the selling rate for the purity on a sale, the 24K rate on a purchase.
+ *  Null when the board cannot answer. The form reads this to fill the rate box
+ *  in, and priceEntry reads it so both see one rate. */
+export type BoardRate = { karat: string; perTola: number; derived: boolean };
+
+export function boardRateFor(
+  kind: PricedKind,
+  purity: string,
+  snapshot: RateSnapshot | undefined,
+): BoardRate | null {
+  if (!snapshot?.date) return null;
+
+  if (kind === "purchase") {
+    const rate = rateFor(snapshot, "24K");
+    return rate ? { karat: "24K", perTola: rate.perTola, derived: false } : null;
+  }
+
+  if (karatOf(purity) === null) return null;
+  const rate = sellingRateFor(snapshot, purity);
+  return rate
+    ? { karat: rate.karat, perTola: rate.perTola, derived: !published(rate.karat) }
+    : null;
+}
+
 /** Whether the board publishes this purity as it stands. */
 function published(karat: string): boolean {
   return RATE_BOARD.some((row) => row.karat === karat);
@@ -130,23 +174,30 @@ export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefin
   const weightG = input.weightG;
   const typed = input.perTola;
   const perTola = typed !== null && Number.isFinite(typed) && typed > 0 ? typed : 0;
+  /* A rate typed at the counter. Anything that is not a figure above zero is
+   * the box left alone, which means the board decides. */
+  const askedRate = input.ratePerTola ?? null;
+  const typedRate = positive(askedRate) ? askedRate : null;
 
   if (input.kind === "sale") {
     if (karatOf(input.purity) === null) return { ok: false, reason: "no-purity" };
 
-    /* sellingRateFor works 21K and 18K out from pathor, the same rule the
+    /* boardRateFor works 21K and 18K out from pathor, the same rule the
      * website's calculator uses, so a customer who checks the site gets the
      * figure the counter quoted. */
-    const rate = sellingRateFor(snapshot, input.purity);
-    if (!rate) return { ok: false, reason: "no-rate" };
+    const board = boardRateFor("sale", input.purity, snapshot);
+    if (!board) return { ok: false, reason: "no-rate" };
 
-    const line = sellingLine(weightG, perTola, rate.perTola);
+    const ratePerTola = typedRate ?? board.perTola;
+    const line = sellingLine(weightG, perTola, ratePerTola);
     return {
       ok: true,
       kind: "sale",
-      rateKarat: rate.karat,
-      ratePerTola: rate.perTola,
-      derived: !published(rate.karat),
+      rateKarat: board.karat,
+      ratePerTola,
+      boardPerTola: board.perTola,
+      rateTyped: typedRate !== null,
+      derived: board.derived,
       weightG,
       perTola,
       adjustG: line.polishGrams,
@@ -166,11 +217,13 @@ export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefin
   const karat = karatOf(input.purity);
   if (perTola === 0 && karat !== 24) return { ok: false, reason: "needs-kaat" };
 
-  const rate = rateFor(snapshot, "24K");
-  if (!rate) return { ok: false, reason: "no-rate" };
+  const board = boardRateFor("purchase", input.purity, snapshot);
+  if (!board) return { ok: false, reason: "no-rate" };
+
+  const ratePerTola = typedRate ?? board.perTola;
 
   /* Kaat in rati per tola, straight into the sheet's own formula. */
-  const line = buyingLine(weightG, perTola, rate.perTola);
+  const line = buyingLine(weightG, perTola, ratePerTola);
   const amount = Math.round(line.amount);
 
   /* The website's buy-back, for comparison. Only jewellery is held to it: a
@@ -184,7 +237,9 @@ export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefin
     ok: true,
     kind: "purchase",
     rateKarat: "24K",
-    ratePerTola: rate.perTola,
+    ratePerTola,
+    boardPerTola: board.perTola,
+    rateTyped: typedRate !== null,
     derived: false,
     weightG,
     perTola,
@@ -224,7 +279,11 @@ function unitOf(priced: Extract<Pricing, { ok: true }>): string {
  */
 export function workingLine(priced: Extract<Pricing, { ok: true }>): string {
   const sale = priced.kind === "sale";
-  const rate = `${priced.rateKarat}${priced.derived ? " (worked out)" : ""} ${rupees(priced.ratePerTola)}/tola`;
+  /* A typed rate says so instead of saying where the board got it from: it did
+   * not come from the board at all, and "worked out" beside a figure somebody
+   * typed would be untrue. */
+  const source = priced.rateTyped ? " (typed)" : priced.derived ? " (worked out)" : "";
+  const rate = `${priced.rateKarat}${source} ${rupees(priced.ratePerTola)}/tola`;
 
   if (priced.perTola === 0) return `${grams(priced.weightG)} × ${rate}`;
 
@@ -265,7 +324,12 @@ export function entryNote(
 
   const sale = pricing.kind === "sale";
   const adjustment = pricing.perTola > 0 ? `${sale ? "Polish" : "Kaat"} ${unitOf(pricing)}` : null;
-  const rate = `Rate ${sale ? "" : `${pricing.rateKarat} `}${rupees(pricing.ratePerTola)}/tola`;
+  /* A rate the counter set is written into the book as such. Next month the
+   * question is why this piece was cheaper than the board that day, and the
+   * answer belongs on the line rather than in somebody's memory. */
+  const rate =
+    `Rate ${sale ? "" : `${pricing.rateKarat} `}${rupees(pricing.ratePerTola)}/tola` +
+    (pricing.rateTyped ? " (typed)" : "");
 
   const note = [typed, adjustment, rate]
     .filter((part): part is string => Boolean(part))

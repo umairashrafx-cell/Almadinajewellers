@@ -1,5 +1,6 @@
 /**
- * Creating a customer's sign-in, and resetting a forgotten PIN.
+ * Creating a customer's sign-in, resetting a forgotten PIN, and removing an
+ * account for good.
  *
  * Runs as a Supabase Edge Function (Deno), called only from the Customers tab
  * of /admin. It exists for one reason: creating an Auth user and setting
@@ -9,13 +10,21 @@
  * through the ordinary publishable key and row-level security, and none of it
  * comes through here.
  *
- * Two actions, which are the two things the counter needs:
+ * Three actions, which are the three things the counter needs:
  *
  *   create     the shop writes down a new customer and gives them a PIN. Makes
  *              the Auth user, then the customers row linked to it.
  *   set-pin    the customer has forgotten theirs. Replaces the password on the
  *              Auth user the customer row already points at, and makes one if
  *              the row has never had a sign-in.
+ *   delete     the account should never have existed -- a duplicate, a number
+ *              typed wrong. Removes the customers row, which takes the entries
+ *              with it through ON DELETE CASCADE, and the Auth user with it.
+ *              Here rather than in the browser only because of that Auth user:
+ *              the row itself would go under the admin's own policy, but a
+ *              sign-in left behind blocks the number from ever being added
+ *              again. Closing an account instead is setCustomerArchived, which
+ *              is a browser write and keeps the history.
  *
  * NOTHING IS CONFIGURED. SUPABASE_URL, SUPABASE_ANON_KEY and
  * SUPABASE_SERVICE_ROLE_KEY are injected into every Edge Function by the
@@ -129,7 +138,11 @@ export default {
     const action = text(body.action);
     const pin = text(body.pin);
 
-    if (!PIN.test(pin)) return json({ error: "The PIN must be six digits." }, 400);
+    /* Only the two actions that set a password need one. `delete` carries no
+     * PIN, and checking for one before the action is read would refuse it. */
+    if (action === "create" || action === "set-pin") {
+      if (!PIN.test(pin)) return json({ error: "The PIN must be six digits." }, 400);
+    }
 
     /* Past the admin check, so it is safe to hold the key that can write Auth. */
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
@@ -271,6 +284,60 @@ export default {
       if (updateError) {
         console.error("[customer-accounts] updateUser failed", updateError.message);
         return json({ error: "Could not set the PIN." }, 500);
+      }
+
+      return json({ ok: true });
+    }
+
+    // -----------------------------------------------------------------------
+    // delete
+    // -----------------------------------------------------------------------
+
+    if (action === "delete") {
+      const customerId = text(body.customer_id);
+      if (!customerId) return json({ error: "Which customer?" }, 400);
+
+      const { data: customer, error: findError } = await admin
+        .from("customers")
+        .select("id, auth_user_id")
+        .eq("id", customerId)
+        .maybeSingle();
+
+      if (findError) {
+        console.error("[customer-accounts] find failed", findError.message);
+        return json({ error: "Could not find that customer." }, 500);
+      }
+
+      if (!customer) return json({ error: "No such customer." }, 404);
+
+      /*
+       * The row first. Its entries go with it through the cascade, and if this
+       * fails nothing has been destroyed -- the customer can still sign in and
+       * read the book that is still there. Deleting the Auth user first would
+       * leave the opposite: a ledger nobody can reach.
+       */
+      const { error: deleteError } = await admin.from("customers").delete().eq("id", customer.id);
+
+      if (deleteError) {
+        console.error("[customer-accounts] delete failed", deleteError.message);
+        return json({ error: "Could not remove that customer." }, 500);
+      }
+
+      if (customer.auth_user_id) {
+        const { error: authError } = await admin.auth.admin.deleteUser(customer.auth_user_id);
+
+        if (authError) {
+          /* Said plainly rather than swallowed: the shop needs to know why
+           * adding that number back may refuse. */
+          console.error("[customer-accounts] deleteUser failed", authError.message);
+          return json(
+            {
+              error:
+                "The customer was removed, but their sign-in was not. Adding that number again may be refused.",
+            },
+            500,
+          );
+        }
       }
 
       return json({ ok: true });

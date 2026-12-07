@@ -24,16 +24,80 @@ import { cn } from "@/lib/utils";
  * hundred times a rate question. Colour lets that difference register before
  * the label is read.
  */
-export type Tone = "bridal" | "product" | "contact" | "callback" | "settled" | "neutral";
+export type Tone =
+  "bridal" | "product" | "contact" | "callback" | "settled" | "gold" | "silver" | "neutral";
 
-const TONES: Record<Tone, { chip: string; bar: string; dot: string }> = {
-  bridal: { chip: "bg-bridal-tint text-bridal", bar: "bg-bridal", dot: "bg-bridal" },
-  product: { chip: "bg-piece-tint text-piece", bar: "bg-piece", dot: "bg-piece" },
-  contact: { chip: "bg-enquiry-tint text-enquiry", bar: "bg-enquiry", dot: "bg-enquiry" },
-  callback: { chip: "bg-callback-tint text-callback", bar: "bg-callback", dot: "bg-callback" },
-  settled: { chip: "bg-settled-tint text-settled", bar: "bg-settled", dot: "bg-settled" },
-  neutral: { chip: "bg-muted text-warmgrey", bar: "bg-warmgrey/40", dot: "bg-warmgrey" },
-};
+/**
+ * Four ways to wear one colour.
+ *
+ *   chip    the tinted pill, and the square an icon sits in
+ *   solid   the same colour filled, for an icon that has to be found first
+ *   bar     a plain block of it: the edge of a tile, a dot
+ *   wash    a pale sheet of it across a card, which is the tone the owner
+ *           asked for -- a back office of white rectangles says nothing
+ *           about what is on them until every label has been read
+ */
+const TONES: Record<Tone, { chip: string; solid: string; bar: string; dot: string; wash: string }> =
+  {
+    bridal: {
+      chip: "bg-bridal-tint text-bridal",
+      solid: "bg-bridal text-ivory",
+      bar: "bg-bridal",
+      dot: "bg-bridal",
+      wash: "from-bridal-tint",
+    },
+    product: {
+      chip: "bg-piece-tint text-piece",
+      solid: "bg-piece text-ivory",
+      bar: "bg-piece",
+      dot: "bg-piece",
+      wash: "from-piece-tint",
+    },
+    contact: {
+      chip: "bg-enquiry-tint text-enquiry",
+      solid: "bg-enquiry text-ivory",
+      bar: "bg-enquiry",
+      dot: "bg-enquiry",
+      wash: "from-enquiry-tint",
+    },
+    callback: {
+      chip: "bg-callback-tint text-callback",
+      solid: "bg-callback text-ivory",
+      bar: "bg-callback",
+      dot: "bg-callback",
+      wash: "from-callback-tint",
+    },
+    settled: {
+      chip: "bg-settled-tint text-settled",
+      solid: "bg-settled text-ivory",
+      bar: "bg-settled",
+      dot: "bg-settled",
+      wash: "from-settled-tint",
+    },
+    /* Sona and chandi, for the weights the shop is holding. Gold is the
+       brand's own; silver had no colour at all until this. */
+    gold: {
+      chip: "bg-gold/18 text-gold-deep",
+      solid: "bg-gold-deep text-ivory",
+      bar: "bg-gold",
+      dot: "bg-gold",
+      wash: "from-gold/15",
+    },
+    silver: {
+      chip: "bg-silver-tint text-silver",
+      solid: "bg-silver text-ivory",
+      bar: "bg-silver",
+      dot: "bg-silver",
+      wash: "from-silver-tint",
+    },
+    neutral: {
+      chip: "bg-muted text-warmgrey",
+      solid: "bg-warmgrey text-ivory",
+      bar: "bg-warmgrey/40",
+      dot: "bg-warmgrey",
+      wash: "from-champagne/40",
+    },
+  };
 
 const ENQUIRY_TONES: readonly string[] = ["bridal", "product", "contact", "callback"];
 
@@ -112,7 +176,19 @@ export function StatCard({
   valueClassName?: string | undefined;
 }) {
   return (
-    <div className="admin-tile p-5">
+    /*
+      The wash runs from the tone at the top left into nothing before the
+      middle of the card, so the figure itself is always on white and keeps
+      every bit of its contrast. The edge along the top is the same colour at
+      full strength -- that is the part that is read across a room.
+    */
+    <div
+      className={cn(
+        "admin-tile relative overflow-hidden bg-gradient-to-br to-55% p-5",
+        TONES[tone].wash,
+      )}
+    >
+      <span aria-hidden="true" className={cn("admin-tile-edge", TONES[tone].bar)} />
       {/*
         Label first, with the kind's colour beside it rather than painted in a
         bar across the top of the card.
@@ -127,8 +203,10 @@ export function StatCard({
         {Icon ? (
           <span
             className={cn(
-              "grid h-8 w-8 shrink-0 place-items-center rounded-[10px]",
-              TONES[tone].chip,
+              "grid h-8 w-8 shrink-0 place-items-center rounded-[10px] shadow-sm",
+              /* Filled rather than tinted: on a card that now carries a wash
+                 of the same colour, a tinted square disappears into it. */
+              TONES[tone].solid,
             )}
           >
             <Icon className="h-4 w-4" />
@@ -220,6 +298,13 @@ export function PageHeading({
         <h1 className="font-display text-[1.75rem] leading-tight font-light tracking-wide text-primary sm:text-3xl">
           {title}
         </h1>
+        {/* A short gold rule under the title, fading out: the house ornament
+            the storefront uses on its section headings, which the back office
+            had no version of. */}
+        <span
+          aria-hidden="true"
+          className="mt-2 block h-px w-24 bg-gradient-to-r from-gold to-transparent"
+        />
         {hint ? (
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-warmgrey">{hint}</p>
         ) : null}

@@ -28,6 +28,7 @@ import { FieldError } from "@/components/admin/ui";
 import { useAdminSession } from "@/hooks/use-admin-session";
 import { signIn, signOut } from "@/lib/admin";
 import { SITE } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -72,7 +73,7 @@ function AdminLayout() {
   if (status === "not-admin") return <NotAdminScreen email={email} error={error} />;
 
   return (
-    <div className="min-h-screen bg-ivory lg:flex">
+    <div className="admin-page min-h-screen lg:flex">
       <SideRail email={email} />
       <TopBar email={email} />
 
@@ -107,19 +108,30 @@ const NAV: ReadonlyArray<{
   to: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
+  /**
+   * The colour its icon takes in the rail while it is not the screen you are
+   * on. Eleven identical grey icons is a list you read; eleven coloured ones
+   * is a list you reach for, and after a week the position and the colour are
+   * doing the work rather than the word.
+   *
+   * They are the admin accents from styles.css, used for what they mean where
+   * there is a meaning -- the enquiry blue on Enquiries, bronze on the
+   * screens about pieces, gold on the two about the rate.
+   */
+  tint: string;
   exact?: boolean;
 }> = [
-  { to: "/admin", label: "Enquiries", icon: Inbox, exact: true },
-  { to: "/admin/orders", label: "Orders", icon: Package },
-  { to: "/admin/custom-orders", label: "Custom", icon: Sparkles },
-  { to: "/admin/appointments", label: "Visits", icon: CalendarCheck },
-  { to: "/admin/customers", label: "Customers", icon: Users },
-  { to: "/admin/products", label: "Products", icon: Gem },
-  { to: "/admin/reviews", label: "Reviews", icon: Star },
-  { to: "/admin/categories", label: "Categories", icon: FolderTree },
-  { to: "/admin/rates", label: "Gold rate", icon: Coins },
-  { to: "/admin/calculator", label: "Calculator", icon: Calculator },
-  { to: "/admin/reports", label: "Reports", icon: BarChart3 },
+  { to: "/admin", label: "Enquiries", icon: Inbox, tint: "text-enquiry", exact: true },
+  { to: "/admin/orders", label: "Orders", icon: Package, tint: "text-piece" },
+  { to: "/admin/custom-orders", label: "Custom", icon: Sparkles, tint: "text-bridal" },
+  { to: "/admin/appointments", label: "Visits", icon: CalendarCheck, tint: "text-callback" },
+  { to: "/admin/customers", label: "Customers", icon: Users, tint: "text-settled" },
+  { to: "/admin/products", label: "Products", icon: Gem, tint: "text-gold-deep" },
+  { to: "/admin/reviews", label: "Reviews", icon: Star, tint: "text-caution" },
+  { to: "/admin/categories", label: "Categories", icon: FolderTree, tint: "text-silver" },
+  { to: "/admin/rates", label: "Gold rate", icon: Coins, tint: "text-gold-deep" },
+  { to: "/admin/calculator", label: "Calculator", icon: Calculator, tint: "text-enquiry" },
+  { to: "/admin/reports", label: "Reports", icon: BarChart3, tint: "text-bridal" },
 ];
 
 /* ------------------------------------------------------------------ *
@@ -194,11 +206,13 @@ function RailLink({
   to,
   label,
   icon: Icon,
+  tint,
   exact,
 }: {
   to: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
+  tint: string;
   exact?: boolean | undefined;
 }) {
   return (
@@ -211,8 +225,15 @@ function RailLink({
           "bg-primary text-ivory hover:bg-primary hover:text-ivory shadow-[0_6px_16px_-10px_oklch(0.3_0.06_160/0.9)]",
       }}
     >
-      <Icon className="h-4 w-4 shrink-0" />
-      {label}
+      {/* Asked of the link itself rather than inherited: on the green pill the
+          label turns ivory, and an icon that kept its own colour there would
+          be the one unreadable thing in the rail. */}
+      {({ isActive }) => (
+        <>
+          <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-gold" : tint)} />
+          {label}
+        </>
+      )}
     </Link>
   );
 }
