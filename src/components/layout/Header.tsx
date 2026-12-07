@@ -142,8 +142,17 @@ function covers(item: NavItem, path: string): boolean {
  * site's usual lift, because it is cast onto a dark photograph rather than
  * onto paper, and a soft shadow over a dark image is invisible.
  */
+/*
+ * Both drop-downs are one piece of furniture: same radius, same hairline,
+ * same lift. Frosted rather than solid, so what is behind the panel is
+ * softened and still there -- the page does not vanish under a slab while
+ * you decide where you are going. `menu-pane` in styles.css carries the
+ * blur, and what the panel keeps of the page is 8% of it: enough to read as
+ * glass, nowhere near enough to compete with thirteen links of gold on
+ * ivory.
+ */
 const PANEL =
-  "rounded-[20px] border border-gold/20 bg-ivory shadow-[0_28px_60px_-18px_rgb(30_20_5/0.45),0_2px_8px_rgb(80_55_20/0.1)]";
+  "menu-pane rounded-[20px] shadow-[0_28px_60px_-18px_rgb(30_20_5/0.45),0_2px_8px_rgb(80_55_20/0.1)]";
 
 /* The bridge the pointer crosses from the pill to the panel. */
 const PANEL_WRAP =
