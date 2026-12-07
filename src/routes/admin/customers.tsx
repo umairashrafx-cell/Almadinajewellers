@@ -59,6 +59,7 @@ import {
   PIECE_CATEGORIES,
   PIN_LENGTH,
   directionOf,
+  formatLedgerGrams,
   formatLedgerPKR,
   formatTola,
   isMetalKind,
@@ -387,9 +388,18 @@ function CustomerPanel({
     onSuccess: onChanged,
   });
 
+  /* What the shop is holding for this customer, from the same view the row
+     above reads. The form needs it: a purchase is weighed against the sona
+     already jama, and the counter should not have to close the panel to see
+     how much that is. */
+  const held: ReadonlyArray<{ metal: Metal; grams: number }> = [
+    { metal: "gold", grams: Number(customer.gold_g) },
+    { metal: "silver", grams: Number(customer.silver_g) },
+  ];
+
   return (
     <div className="border-t border-gold/25 bg-gradient-to-b from-champagne/25 to-ivory/60 p-5">
-      <EntryForm customerId={customer.customer_id} onSaved={onChanged} />
+      <EntryForm customerId={customer.customer_id} held={held} onSaved={onChanged} />
 
       <h3 className="mt-8 mb-3 text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
         The book
@@ -564,7 +574,17 @@ const UNPRICED: Record<Exclude<Pricing, { ok: true }>["reason"], string> = {
   "kaat-too-high": "Kaat cannot be 96 rati (a whole tola) or more.",
 };
 
-function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () => void }) {
+function EntryForm({
+  customerId,
+  held,
+  onSaved,
+}: {
+  customerId: string;
+  /** Both metals, as the balances view has them: positive is the shop
+   *  holding the customer's, negative is the customer holding the shop's. */
+  held: ReadonlyArray<{ metal: Metal; grams: number }>;
+  onSaved: () => void;
+}) {
   const [kind, setKind] = useState<LedgerKind>("sale");
   /* What the person typed into Amount, or null while it is following the rate.
      Null is the point: a figure that follows the rate keeps following it as the
@@ -610,6 +630,14 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
   /* Which row a kept piece would file. From the same function that files it,
      so the tick's own label cannot promise one metal and save the other. */
   const keptKind = keptKindFor(purity === "" ? null : purity);
+
+  /* What the shop is already holding, and which of the two this entry is
+     about: a metal kind says so itself, and on a sale or a purchase the
+     purity does. Shown so a purchase can be weighed against what is already
+     jama rather than against memory. */
+  const holding = held.filter(({ metal, grams }) => metalStandingOf(grams, metal) !== "none");
+  const subject: Metal = which ?? (keptKind === "silver_in" ? "silver" : "gold");
+  const heldNow = held.find((m) => m.metal === subject)?.grams ?? 0;
 
   const number = (raw: string): number | null => (raw.trim() === "" ? null : Number(raw));
   const weightG = number(weight);
@@ -830,6 +858,32 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
           pricing ? "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" : "sm:grid-cols-3",
         )}
       >
+        {/* What is already in this customer's name, in both units, before a
+            gram of this entry is typed. Nothing at all when the shop holds
+            neither metal: a "0.000 g" against every cash customer is a figure
+            that teaches the eye to skip the line. */}
+        {holding.length > 0 ? (
+          <div className="col-span-full flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
+              Dukaan ke paas
+            </span>
+            {holding.map(({ metal, grams }) => (
+              <span
+                key={metal}
+                className={cn(
+                  "nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1",
+                  metal === "gold"
+                    ? "bg-gold/15 text-gold-deep ring-gold/30"
+                    : "bg-silver/15 text-silver ring-silver/30",
+                )}
+              >
+                {METAL_WORDS[metal].urdu} {formatLedgerGrams(grams)} · {formatTola(grams)}
+                {metalStandingOf(grams, metal) === "over" ? " zyada nikla" : null}
+              </span>
+            ))}
+          </div>
+        ) : null}
+
         <div>
           <Label htmlFor={`cat-${customerId}`}>
             Category {metal ? null : <span className="font-normal text-warmgrey">· optional</span>}
@@ -891,6 +945,17 @@ function EntryForm({ customerId, onSaved }: { customerId: string; onSaved: () =>
                 ? `A weight is needed for ${which === "silver" ? "chandi" : "sona"}.`
                 : "\u00a0"}
           </p>
+          {/* The whole of what is jama, in one tap: the piece going back over
+              the counter is the commonest thing this box is filled with. */}
+          {heldNow > 0 ? (
+            <button
+              type="button"
+              onClick={() => setWeight(String(heldNow))}
+              className="nums text-xs font-medium text-gold-deep underline underline-offset-2"
+            >
+              Jama {formatLedgerGrams(heldNow)}. Use it
+            </button>
+          ) : null}
         </div>
 
         {pricing ? (

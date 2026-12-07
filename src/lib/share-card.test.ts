@@ -34,29 +34,24 @@ const GOLD = entry({ kind: "gold_in", weight_g: 23.328, signed_weight_g: 23.328 
 const SILVER = entry({ kind: "silver_in", weight_g: 116.64, signed_silver_g: 116.64 });
 
 describe("statementCardHeight", () => {
-  it("grows by one row for each metal the shop is holding", () => {
-    const cash = statementCardHeight([SALE]);
-    const withGold = statementCardHeight([SALE, GOLD]);
-    const withBoth = statementCardHeight([SALE, GOLD, SILVER]);
-
-    /* Each metal costs one panel row plus the entry row it is itself, and the
-       two metals cost exactly twice what one does -- the bug this is here to
-       catch is a card that counts a single "metal" row for both. */
-    const metalRow = withGold - cash - (statementCardHeight([SALE, SALE]) - cash);
-    expect(metalRow).toBeGreaterThan(0);
-    expect(withBoth - withGold).toBe(metalRow + (statementCardHeight([SALE, SALE]) - cash));
+  it("keeps the panel one height, whether metal is held or not", () => {
+    /* The panel is the account screen's balance card: three equal parts,
+       rupees, sona and chandi, there whether or not there is any. So a book
+       with metal in it is taller than one without only by the entries that
+       put it there -- never by a row that appears under the balance. */
+    expect(statementCardHeight([SALE, GOLD])).toBe(statementCardHeight([SALE, SALE]));
+    expect(statementCardHeight([SALE, GOLD, SILVER])).toBe(statementCardHeight([SALE, SALE, SALE]));
   });
 
-  it("counts no metal row for a balance that has been taken back to nothing", () => {
+  it("measures a metal balance taken back to nothing like any other two entries", () => {
     const out = entry({ kind: "gold_out", weight_g: 23.328, signed_weight_g: -23.328 });
-    // 23.328 in and 23.328 out: the shop holds nothing, so no row for it.
-    const cleared = statementCardHeight([GOLD, out]);
-    const twoPlainEntries = statementCardHeight([SALE, SALE]);
-    expect(cleared).toBe(twoPlainEntries);
+    // 23.328 in and 23.328 out: the shop holds nothing, and the part saying so
+    // takes the room it always takes.
+    expect(statementCardHeight([GOLD, out])).toBe(statementCardHeight([SALE, SALE]));
   });
 
-  it("counts a row for silver even when there is no gold", () => {
-    expect(statementCardHeight([SILVER])).toBeGreaterThan(statementCardHeight([SALE]));
+  it("makes room for chandi on a book that has only ever seen rupees", () => {
+    expect(statementCardHeight([SILVER])).toBe(statementCardHeight([SALE]));
   });
 
   it("is shortest on an empty book and never zero", () => {
