@@ -1,12 +1,5 @@
 import { Gem, Heart, Home, Menu, PencilRuler } from "lucide-react";
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentType,
-  type SVGProps,
-} from "react";
+import { useEffect, useState, type ComponentType, type SVGProps } from "react";
 
 import { fetchRateSnapshot } from "@/lib/rates";
 import { cn } from "@/lib/utils";
@@ -18,6 +11,7 @@ import { ReviewPrompt } from "./components/ReviewPrompt";
 import { ShortcutHousekeeping } from "./components/ShortcutHousekeeping";
 import { SideDrawer } from "./components/SideDrawer";
 import { RATES_KEY, useCached } from "./lib/cache";
+import { useSlidingPill } from "./lib/sliding-pill";
 import { getSettings, startView } from "./lib/settings";
 import { viewFromHistory, type View } from "./lib/views";
 import { AccountScreen } from "./screens/AccountScreen";
@@ -282,63 +276,17 @@ export function App() {
   };
 
   /*
-   * Where the lozenge is, measured off the rail rather than worked out.
+   * Where the lozenge is, measured off the rail rather than worked out --
+   * see lib/sliding-pill.ts, which three other controls in the app share.
+   * Five equal cells makes the offset a fifth of the rail times the index,
+   * which is true and useless: in Urdu the row runs the other way.
    *
-   * Five equal cells makes the active tab's offset a fifth of the rail times
-   * its index, which is true and useless: in Urdu the row runs the other way,
-   * so the third tab is the third cell from the right and the arithmetic
-   * points at the wrong one. The rail is on the screen and knows where its
-   * own children are, so the position is read off it, and nothing here has to
-   * know which direction the language runs.
-   *
-   * Read in a layout effect, before the browser paints, which is what keeps
-   * the lozenge from being seen in the wrong place on the way to the right
-   * one. Read again when the tab changes, when the language turns the row
-   * around, and when the rail itself changes width -- a rotation, or the
-   * on-screen keyboard shrinking the viewport.
-   *
-   * Null on the screens that are not tabs. The calculator, the shop's address
+   * Nothing lit is a real answer here. The calculator, the shop's address
    * and the settings all come out of the drawer, and the bar is honest about
-   * that: no tab is lit, because none of the five is where you are standing.
+   * that: no tab carries the lozenge, because none of the five is where you
+   * are standing.
    */
-  const railRef = useRef<HTMLDivElement | null>(null);
-  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
-
-  useLayoutEffect(() => {
-    const rail = railRef.current;
-    if (!rail) return undefined;
-
-    const place = () => {
-      const cell = rail.querySelector<HTMLElement>('[data-here="true"]');
-      if (!cell) {
-        setPill(null);
-        return;
-      }
-
-      /*
-       * A plain difference, which it can be because the rail's lit edge is
-       * an outline rather than a border -- see `glass-rail`. A border would
-       * put the lozenge's own origin a pixel inside the box these two rects
-       * are measured from, and the lozenge a pixel off its icon.
-       */
-      const cellBox = cell.getBoundingClientRect();
-      const railBox = rail.getBoundingClientRect();
-      setPill({ x: cellBox.left - railBox.left, w: cellBox.width });
-    };
-
-    place();
-
-    /*
-     * The cells as well as the rail. The five are equal fractions of the rail,
-     * so in practice they change when it changes -- but "in practice" is the
-     * word doing the work there, and a cell that moves without the rail moving
-     * is a lozenge left behind under the wrong icon.
-     */
-    const watch = new ResizeObserver(place);
-    watch.observe(rail);
-    for (const cell of rail.querySelectorAll("button")) watch.observe(cell);
-    return () => watch.disconnect();
-  }, [view, t.lang]);
+  const { railRef, pillStyle } = useSlidingPill(`${view}:${t.lang}`);
 
   /*
    * One snapshot, three screens. The front door, the board and the calculator
@@ -537,11 +485,11 @@ export function App() {
             off: five cannot be made to travel, and the travel is what a thumb
             that has just hit Shop watches arrive where it was sent.
           */}
-          {pill && (
+          {pillStyle && (
             <span
               aria-hidden
               className="tab-pill pointer-events-none absolute top-1 bottom-1 left-0 rounded-full"
-              style={{ transform: `translateX(${pill.x}px)`, width: `${pill.w}px` }}
+              style={pillStyle}
             />
           )}
 

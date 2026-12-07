@@ -18,6 +18,7 @@ import { MarketsBoard } from "../components/MarketsBoard";
 import { TradingViewTickers } from "../components/TradingViewTickers";
 import { useKeepScreenOn } from "../lib/awake";
 import { MARKETS_KEY, useCached } from "../lib/cache";
+import { useSlidingPill } from "../lib/sliding-pill";
 import type { Cached } from "../lib/cache";
 import { getSettings, startBoard } from "../lib/settings";
 import { useSharedT } from "@/lib/strings/shared";
@@ -85,12 +86,25 @@ const BOARDS: ReadonlyArray<{ id: Board; label: AppKey; live?: boolean }> = [
 
 function Toggle({ board, onChange }: { board: Board; onChange: (next: Board) => void }) {
   const t = useT();
+  const { railRef, pillStyle } = useSlidingPill<HTMLDivElement>(`${board}:${t.lang}`);
+
   return (
     <div
+      ref={railRef}
       role="tablist"
       aria-label={t("rates.which")}
-      className="card-lift-sm grid grid-cols-2 gap-1 rounded-full border border-gold/20 bg-white p-1"
+      className="glass-seg relative grid grid-cols-2 gap-1 rounded-full p-1"
     >
+      {/* One lozenge that travels, rather than two backgrounds taking turns:
+          the board you asked for is the one it ends up under. */}
+      {pillStyle && (
+        <span
+          aria-hidden
+          className="seg-pill pointer-events-none absolute top-1 bottom-1 left-0 rounded-full"
+          style={pillStyle}
+        />
+      )}
+
       {BOARDS.map(({ id, label, live }) => (
         <button
           key={id}
@@ -100,15 +114,34 @@ function Toggle({ board, onChange }: { board: Board; onChange: (next: Board) => 
           aria-selected={board === id}
           aria-controls={`rates-panel-${id}`}
           onClick={() => onChange(id)}
+          /* What the rail measures the lozenge against. */
+          data-here={board === id}
           className={cn(
-            "tap flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase",
-            board === id ? "bg-primary text-ivory" : "text-warmgrey",
+            "tap relative z-10 flex items-center justify-center gap-1.5 rounded-full py-2.5",
+            "text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase transition-colors",
+            board === id ? "text-ivory" : "text-warmgrey",
           )}
         >
           {live ? (
+            /*
+             * Lighter once the lozenge is under it. The dot said "these
+             * figures are moving" in emerald on white, and emerald on the
+             * shop's green is a dot you have to look for -- which is the
+             * opposite of what a live dot is for.
+             */
             <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden>
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span
+                className={cn(
+                  "absolute inline-flex h-full w-full animate-ping rounded-full",
+                  board === id ? "bg-emerald-200/70" : "bg-emerald-500/60",
+                )}
+              />
+              <span
+                className={cn(
+                  "relative inline-flex h-1.5 w-1.5 rounded-full",
+                  board === id ? "bg-emerald-200" : "bg-emerald-500",
+                )}
+              />
             </span>
           ) : null}
           {t(label)}
