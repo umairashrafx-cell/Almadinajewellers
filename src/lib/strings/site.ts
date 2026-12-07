@@ -17,6 +17,7 @@ export const SITE_STRINGS = defineStrings({
 
   // Header
   "nav.collections": ["Collections", "کلیکشن"],
+  "nav.allCollections": ["All collections", "تمام کلیکشن"],
   "nav.bridal": ["Bridal", "برائیڈل"],
   "nav.newArrivals": ["New Arrivals", "نئے زیور"],
   "nav.goldRate": ["Gold Rate", "سونے کا ریٹ"],

@@ -129,6 +129,26 @@ function covers(item: NavItem, path: string): boolean {
   return own.some((to) => path === to || path.startsWith(`${to}/`));
 }
 
+/*
+ * The panel both drop-downs are drawn on.
+ *
+ * Ivory and not glass. Everything else in this header is translucent over the
+ * hero, which is right for a pill with two words in it and wrong for a block
+ * of twenty links: a photograph of a necklace showing through a list of
+ * collection names is the one place in this header where legibility has to
+ * win outright.
+ *
+ * The shadow is what separates it from the hero instead — deeper than the
+ * site's usual lift, because it is cast onto a dark photograph rather than
+ * onto paper, and a soft shadow over a dark image is invisible.
+ */
+const PANEL =
+  "rounded-[20px] border border-gold/20 bg-ivory shadow-[0_28px_60px_-18px_rgb(30_20_5/0.45),0_2px_8px_rgb(80_55_20/0.1)]";
+
+/* The bridge the pointer crosses from the pill to the panel. */
+const PANEL_WRAP =
+  "invisible absolute start-0 top-full z-10 pt-5 opacity-0 transition-[opacity,visibility] duration-300 group-focus-within/mega:visible group-focus-within/mega:opacity-100 group-hover/mega:visible group-hover/mega:opacity-100";
+
 const ICON_BUTTON =
   "relative grid h-11 w-11 place-items-center rounded-full transition-colors duration-[250ms] hover:text-gold-mid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid [&>svg]:transition-transform [&>svg]:duration-[250ms] hover:[&>svg]:scale-[1.08] motion-reduce:hover:[&>svg]:scale-100";
 
@@ -279,8 +299,8 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
               return (
                 <div key={item.label} className="group/mega relative">
                   {pill}
-                  <div className="invisible absolute start-0 top-full z-10 w-[300px] pt-5 opacity-0 transition-[opacity,visibility] duration-300 group-focus-within/mega:visible group-focus-within/mega:opacity-100 group-hover/mega:visible group-hover/mega:opacity-100">
-                    <div className="rounded-2xl border border-border bg-ivory p-3 shadow-[0_18px_40px_rgb(80_55_20/0.12)]">
+                  <div className={cn(PANEL_WRAP, "w-[300px]")}>
+                    <div className={cn(PANEL, "p-3")}>
                       <ul>
                         {children.map((child) => (
                           <li key={child.label}>
@@ -316,29 +336,58 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
                   pointer crosses it from the pill to the panel without the
                   menu closing underneath it.
                 */}
-                <div className="invisible absolute start-0 top-full z-10 w-[560px] pt-5 opacity-0 transition-[opacity,visibility] duration-300 group-focus-within/mega:visible group-focus-within/mega:opacity-100 group-hover/mega:visible group-hover/mega:opacity-100">
-                  <div className="rounded-2xl border border-border bg-ivory p-8 shadow-[0_18px_40px_rgb(80_55_20/0.12)]">
-                    <p className="font-nav text-[11px] font-medium uppercase tracking-[0.3em] text-gold-deep">
-                      {t("nav.collections")}
-                    </p>
-                    <div className="mt-5 grid grid-cols-2 gap-x-8 gap-y-4">
+                <div className={cn(PANEL_WRAP, "w-[660px]")}>
+                  <div className={cn(PANEL, "px-7 pt-6 pb-6")}>
+                    <div className="flex items-baseline justify-between gap-6 border-b border-gold/15 pb-4">
+                      <p className="font-nav text-[11px] font-medium tracking-[0.3em] text-gold-deep uppercase">
+                        {t("nav.collections")}
+                      </p>
+                      <Link
+                        to="/collections"
+                        className="font-nav text-[11px] font-medium tracking-[0.18em] text-warmgrey uppercase transition-colors hover:text-gold-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid"
+                      >
+                        {t("nav.allCollections")}
+                      </Link>
+                    </div>
+
+                    {/*
+                      Columns, not a two-up grid.
+
+                      A grid makes every row as tall as the tallest thing in
+                      it, and these groups are nothing like the same height:
+                      Necklace Set has five children and Bridal Sets has none,
+                      so Bridal Sets was reserving five lines of empty ivory
+                      beside it. Four of the seven groups have no children at
+                      all, which is how a menu of seventeen links came to be
+                      five hundred and sixty-eight pixels tall and mostly
+                      nothing.
+
+                      Columns have no rows, so nothing reserves anything: the
+                      groups pack down one column and on to the next, and the
+                      browser balances the three. `break-inside-avoid` is what
+                      keeps a group's children with their heading when it
+                      does. The order on screen stays the order the admin put
+                      the categories in — Bridal Sets is still the first thing
+                      read.
+                    */}
+                    <div className="mt-5 columns-3 gap-x-8 [&>*]:mb-7 [&>*]:break-inside-avoid">
                       {tree.map((c) => (
                         <div key={c.slug}>
                           <Link
                             to="/collections/$slug"
                             params={{ slug: c.slug }}
-                            className="font-display text-lg text-ink transition-colors hover:text-gold-deep"
+                            className="font-display text-[17px] text-ink transition-colors hover:text-gold-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid"
                           >
                             {categoryLabel(c.name, t.lang)}
                           </Link>
                           {c.children.length > 0 ? (
-                            <ul className="mt-1.5 space-y-1">
+                            <ul className="mt-2 space-y-1.5 border-s border-gold/20 ps-3">
                               {c.children.map((child) => (
                                 <li key={child.slug}>
                                   <Link
                                     to="/collections/$slug"
                                     params={{ slug: child.slug }}
-                                    className="text-sm text-warmgrey transition-colors hover:text-gold-deep"
+                                    className="text-[13.5px] text-warmgrey transition-colors hover:text-gold-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid"
                                   >
                                     {categoryLabel(child.name, t.lang)}
                                   </Link>
