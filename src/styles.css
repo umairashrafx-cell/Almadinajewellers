@@ -1200,17 +1200,27 @@ nav[aria-label="Breadcrumb"] a::after {
   }
 }
 
-/* The desktop rail: a near-white column against the ivory page, hairline on
+/*
+ * The desktop rail: a near-white column against the ivory page, hairline on
  * the inside edge rather than a border all the way round. The wash is the
- * brand green at two percent, which is not a colour anybody will name but is
+ * brand green at three percent, which is not a colour anybody will name but is
  * the difference between a column that sits on the page and one that was cut
- * out of it. */
+ * out of it.
+ *
+ * WRITTEN OUT RATHER THAN MIXED. `color-mix(in oklab, var(--primary) 3%,
+ * var(--card))` says it better, and the build compiles a fallback for browsers
+ * without color-mix by dropping the function and leaving its FIRST colour --
+ * which here is the brand green at full strength, so the rail faded to
+ * near-black at the bottom on anything older than Chrome 111. The same thing
+ * happens to admin-page below. oklch itself is from the same era, but the
+ * whole palette in :root is already written in it, so a browser without oklch
+ * has no colours at all on this site and the admin is the least of it.
+ *
+ * 3% of oklch(0.3 0.06 160) into white: L 0.03x0.3 + 0.97x1, C 0.03x0.06, and
+ * the hue of the only chromatic side.
+ */
 @utility admin-rail {
-  background: linear-gradient(
-    180deg,
-    var(--card) 0%,
-    color-mix(in oklab, var(--primary) 3%, var(--card)) 100%
-  );
+  background: linear-gradient(180deg, var(--card) 0%, oklch(0.979 0.0018 160) 100%);
   border-inline-end: 1px solid oklch(0.22 0.006 80 / 0.07);
 }
 
@@ -1225,17 +1235,13 @@ nav[aria-label="Breadcrumb"] a::after {
  */
 @utility admin-page {
   background-color: var(--ivory);
+  /* The gold and the green as they are in :root, carrying their own alpha,
+     for the reason admin-rail gives: mixed with `transparent` these compile a
+     fallback that is the colour at full strength, which is a gold blob and a
+     green one across the whole back office. */
   background-image:
-    radial-gradient(
-      68rem 38rem at 0% -8%,
-      color-mix(in oklab, var(--gold) 13%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      58rem 34rem at 100% 108%,
-      color-mix(in oklab, var(--primary) 9%, transparent),
-      transparent 62%
-    );
+    radial-gradient(68rem 38rem at 0% -8%, oklch(0.72 0.1 85 / 0.13), transparent 60%),
+    radial-gradient(58rem 34rem at 100% 108%, oklch(0.3 0.06 160 / 0.09), transparent 62%);
   background-attachment: fixed;
 }
 
