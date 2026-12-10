@@ -332,7 +332,7 @@ export const Select = ({ className, ...props }: ComponentProps<"select">) => (
   <select
     {...props}
     className={cn(
-      "h-11 w-full rounded-[10px] border border-input bg-card px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm",
+      "h-11 w-full rounded-field border border-input bg-card px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm",
       className,
     )}
   />

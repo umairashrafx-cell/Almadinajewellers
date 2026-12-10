@@ -25,14 +25,29 @@
 
   /*
    * The corner an action control takes: a button, or something shaped like
-   * one. Square here, like everything else on the site, and a separate token
-   * only so the app can disagree about it in one place instead of fifteen --
-   * see mobile/app/src/index.css. Written as a token rather than rounded-[2px]
-   * because an arbitrary value is compiled literally and no theme can reach
-   * it, which is how the app ended up with square buttons among its round
-   * ones.
+   * one.
+   *
+   * It was 2px for two years, square like the rest of the site, because
+   * wide-tracked capitals with sharp corners are what a jewellery house looks
+   * like and a rounded one reads like a piece of software. The owner asked for
+   * round everywhere on 10 December 2026, having already seen both side by
+   * side, so it is a pill now and the counter and the shopfront are finally
+   * the same shape.
+   *
+   * Written as a token rather than rounded-[2px] because an arbitrary value is
+   * compiled literally and no theme can reach it -- which is how the app ended
+   * up with square buttons among its round ones, and why this change is one
+   * line rather than fifteen.
    */
-  --radius-action: 2px;
+  --radius-action: 9999px;
+
+  /*
+   * The corner a field takes. Softer than a button but not a pill: a pill
+   * textarea is a shape nothing goes in. The admin picked 10px first and the
+   * website's forms now follow it, because a 2px box under a round button is
+   * the same mismatch one row down.
+   */
+  --radius-field: 10px;
 
   /* Brand palette */
   --color-background: var(--background);

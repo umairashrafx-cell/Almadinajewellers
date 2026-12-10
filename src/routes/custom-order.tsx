@@ -452,7 +452,7 @@ function CustomOrderForm() {
 }
 
 const fieldClass =
-  "w-full rounded-[2px] border border-gold/40 bg-ivory px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-gold";
+  "w-full rounded-field border border-gold/40 bg-ivory px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-gold";
 
 function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
