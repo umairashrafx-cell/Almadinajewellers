@@ -250,15 +250,81 @@ export function empireRule(event: Release) {
   return usd(event) ? (EMPIRE_RULES.find((r) => r.title.test(event.title.trim())) ?? null) : null;
 }
 
+/*
+ * ---------- The Fed's own decision ----------
+ *
+ * "Federal Funds Rate" is the one high-impact release on this calendar that no
+ * statistical agency publishes: it is a decision, not a measurement, and it
+ * arrived with a forecast, a previous reading and a dash where the figure
+ * should be. The Fed announces the new target range in prose at 2pm New York
+ * time; the figure itself lands in DFEDTARU, the upper bound of the target
+ * range, which the St. Louis Fed publishes as a keyless CSV the same way the
+ * Philadelphia Fed publishes its survey. The calendar quotes the upper bound
+ * too -- a previous of "4.00%" is a 3.75-4.00% range -- so the two agree
+ * without any conversion.
+ *
+ * The range takes effect the day AFTER the meeting ends, so the value on the
+ * decision's own date is still the old one. The figure read here is therefore
+ * the first the Fed publishes after the decision's date, which is also what
+ * makes a hold readable: when the Fed leaves rates alone the new day carries
+ * the same number, and that number is the actual.
+ */
+export const FED_TARGET_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFEDTARU";
+
+export const FED_RULES: ReadonlyArray<{ title: RegExp }> = [{ title: /^Federal Funds Rate$/i }];
+
+export function fedRule(event: Release) {
+  return usd(event) ? (FED_RULES.find((r) => r.title.test(event.title.trim())) ?? null) : null;
+}
+
+/**
+ * The St. Louis Fed's CSV as "2026-12-10" -> 4.25. Its first line names the
+ * series; a day the Fed has not published yet is written "." and is left out.
+ * Null if it is not the file they publish.
+ */
+export function parseFred(text: unknown): Map<string, number> | null {
+  if (typeof text !== "string") return null;
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2 || !/^observation_date,/i.test(lines[0])) return null;
+
+  const values = new Map<string, number>();
+  for (const line of lines.slice(1)) {
+    const [date, raw] = line.split(",");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) continue;
+    const value = Number(raw);
+    if (Number.isFinite(value) && raw?.trim() !== "") values.set(date, value);
+  }
+  return values.size > 0 ? values : null;
+}
+
+/**
+ * The target range's upper bound as the Fed first published it after this
+ * decision -- "4.25%". Null while the Fed has published nothing past the
+ * decision's own day, which is the whole of the afternoon it is announced.
+ */
+export function fedActual(event: Release, data: Map<string, number>): string | null {
+  if (!fedRule(event)) return null;
+  const decided = /^(\d{4}-\d{2}-\d{2})/.exec(event.at)?.[1];
+  if (!decided) return null;
+
+  let date: string | null = null;
+  for (const key of data.keys()) {
+    if (key > decided && (date === null || key < date)) date = key;
+  }
+  const value = date === null ? undefined : data.get(date);
+  return value === undefined ? null : `${value.toFixed(2)}%`;
+}
+
 /** Which agency publishes a release's actual, if any we read. */
 export function actualSource(
   event: Release,
-): "bls" | "census" | "bea" | "philly" | "empire" | null {
+): "bls" | "census" | "bea" | "philly" | "empire" | "fed" | null {
   if (blsRule(event)) return "bls";
   if (censusRule(event)) return "census";
   if (beaRule(event)) return "bea";
   if (phillyRule(event)) return "philly";
   if (empireRule(event)) return "empire";
+  if (fedRule(event)) return "fed";
   return null;
 }
 

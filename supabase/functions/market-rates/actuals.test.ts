@@ -12,10 +12,12 @@ import {
   censusActual,
   censusUrl,
   empireActual,
+  fedActual,
   parseBea,
   parseBls,
   parseCensus,
   parseEmpire,
+  parseFred,
   parsePhilly,
   phillyActual,
   pendingReleases,
@@ -415,5 +417,75 @@ describe("the Empire State index from the New York Fed", () => {
     expect(actualSource(empire("2026-11-16T08:30:00-05:00"))).toBe("empire");
     expect(actualSource(release("Philly Fed Manufacturing Index"))).toBe("philly");
     expect(actualSource(release("Richmond Manufacturing Index"))).toBeNull();
+  });
+});
+
+/*
+ * The St. Louis Fed's DFEDTARU as it stood on 11 December 2026: the upper
+ * bound of the target range, one row a day, the new range taking effect the
+ * day after the meeting ends.
+ */
+const FRED_CSV = [
+  "observation_date,DFEDTARU",
+  "2026-12-07,4.00",
+  "2026-12-08,4.00",
+  "2026-12-09,4.00",
+  "2026-12-10,4.25",
+].join("\n");
+
+const DECISION = {
+  title: "Federal Funds Rate",
+  currency: "USD",
+  at: "2026-12-09T14:00:00-05:00",
+};
+
+describe("the Fed's own decision", () => {
+  test("is a release we fill, which it was not before", () => {
+    expect(actualSource(DECISION)).toBe("fed");
+  });
+
+  test("is only the Fed's, and only in dollars", () => {
+    expect(actualSource({ ...DECISION, title: "Fed Chair Powell Speaks" })).toBe(null);
+    expect(actualSource({ ...DECISION, currency: "EUR" })).toBe(null);
+  });
+
+  test("reads the CSV the Fed publishes", () => {
+    const data = parseFred(FRED_CSV);
+    expect(data?.get("2026-12-10")).toBe(4.25);
+    expect(parseFred("<!doctype html>")).toBe(null);
+    expect(parseFred(null)).toBe(null);
+  });
+
+  test("leaves out a day the Fed has not published", () => {
+    const data = parseFred("observation_date,DFEDTARU\n2026-12-10,.");
+    expect(data).toBe(null);
+  });
+
+  /*
+   * The range takes effect the day after the meeting, so the figure is the
+   * first one published past the decision's own date -- not the 4.00 sitting
+   * on the date itself, which is the rate the decision replaced.
+   */
+  test("is the rate the decision set, not the one it replaced", () => {
+    expect(fedActual(DECISION, parseFred(FRED_CSV)!)).toBe("4.25%");
+  });
+
+  test("reads a hold as the same number again", () => {
+    const held = parseFred("observation_date,DFEDTARU\n2026-12-09,4.00\n2026-12-10,4.00")!;
+    expect(fedActual(DECISION, held)).toBe("4.00%");
+  });
+
+  /*
+   * The afternoon of the announcement: the Fed has said what it is doing but
+   * has published nothing past that day. A dash is right until it does.
+   */
+  test("shows nothing until the Fed has published the day after", () => {
+    const sameDay = parseFred("observation_date,DFEDTARU\n2026-12-08,4.00\n2026-12-09,4.00")!;
+    expect(fedActual(DECISION, sameDay)).toBe(null);
+  });
+
+  test("is still chased the day after, inside the look-back", () => {
+    const aDayLater = new Date("2026-12-10T20:00:00Z");
+    expect(pendingReleases([DECISION], {}, aDayLater)).toEqual([DECISION]);
   });
 });
