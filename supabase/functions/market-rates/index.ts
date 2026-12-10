@@ -35,6 +35,8 @@ import {
   actualSource,
   EMPIRE_STATE_CSV,
   empireActual,
+  FED_TARGET_CSV,
+  fedActual,
   beaActual,
   beaRule,
   beaUrl,
@@ -46,6 +48,7 @@ import {
   parseBls,
   parseCensus,
   parseEmpire,
+  parseFred,
   parsePhilly,
   pendingReleases,
   phillyActual,
@@ -1240,6 +1243,7 @@ async function readActuals(pending: CalendarEvent[], now: Date): Promise<Record<
   const bea = pending.filter((event) => actualSource(event) === "bea");
   const philly = pending.filter((event) => actualSource(event) === "philly");
   const empire = pending.filter((event) => actualSource(event) === "empire");
+  const fed = pending.filter((event) => actualSource(event) === "fed");
 
   // The two keyed agencies are skipped quietly when their key is not set.
   const censusKey = Deno.env.get("CENSUS_API_KEY");
@@ -1313,6 +1317,16 @@ async function readActuals(pending: CalendarEvent[], now: Date): Promise<Record<
         const data = parseEmpire(text);
         if (!data) throw new Error("the New York Fed did not answer with its CSV");
         for (const event of empire) record(event, empireActual(event, data));
+      }),
+    );
+  }
+
+  if (fed.length > 0) {
+    jobs.push(
+      getText(FED_TARGET_CSV).then((text) => {
+        const data = parseFred(text);
+        if (!data) throw new Error("the St. Louis Fed did not answer with its CSV");
+        for (const event of fed) record(event, fedActual(event, data));
       }),
     );
   }
