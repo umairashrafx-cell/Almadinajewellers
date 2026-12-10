@@ -79,7 +79,7 @@ function FaqPage() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search the questions — e.g. CNIC, delivery, 22K"
                 autoComplete="off"
-                className="h-12 w-full rounded-[2px] border border-gold/40 bg-card pl-11 pr-11 text-sm text-ink outline-none transition-colors placeholder:text-warmgrey/80 focus:border-gold [&::-webkit-search-cancel-button]:hidden"
+                className="h-12 w-full rounded-field border border-gold/40 bg-card pl-11 pr-11 text-sm text-ink outline-none transition-colors placeholder:text-warmgrey/80 focus:border-gold [&::-webkit-search-cancel-button]:hidden"
               />
               {query ? (
                 <button
@@ -107,7 +107,7 @@ function FaqPage() {
                     <li key={topic.id}>
                       <a
                         href={`#${topic.id}`}
-                        className="inline-flex min-h-10 items-center rounded-[2px] border border-gold/40 px-3.5 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:border-gold hover:bg-champagne/40"
+                        className="inline-flex min-h-11 items-center rounded-action border border-gold/40 px-4 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:border-gold hover:bg-champagne/40"
                       >
                         {topic.title}
                       </a>

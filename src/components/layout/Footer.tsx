@@ -317,7 +317,7 @@ export function Footer() {
               href={SITE.playStore}
               target="_blank"
               rel="noopener noreferrer"
-              className="hide-in-app group mt-6 inline-flex items-center gap-3 rounded-[2px] border border-gold/45 bg-gold/10 px-4 py-2.5 transition-colors hover:border-gold hover:bg-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+              className="hide-in-app group mt-6 inline-flex items-center gap-3 rounded-action border border-gold/45 bg-gold/10 px-4 py-2.5 transition-colors hover:border-gold hover:bg-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
               <GooglePlayIcon className="h-6 w-6 shrink-0 text-gold transition-colors group-hover:text-primary" />
               <span className="leading-tight">

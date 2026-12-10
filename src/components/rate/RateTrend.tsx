@@ -150,12 +150,12 @@ export function RateTrend({ initial }: { initial: ReadonlyArray<RatePoint> }) {
           ref={railRef}
           role="tablist"
           aria-label={t("ratePage.trendRange")}
-          className="rate-seg relative grid auto-cols-fr grid-flow-col gap-px rounded-[2px] p-px"
+          className="rate-seg relative grid auto-cols-fr grid-flow-col gap-px rounded-full p-px"
         >
           {pillStyle && (
             <span
               aria-hidden
-              className="rate-seg-pill pointer-events-none absolute top-px bottom-px left-0 rounded-[1px]"
+              className="rate-seg-pill pointer-events-none absolute top-px bottom-px left-0 rounded-full"
               style={pillStyle}
             />
           )}
@@ -169,7 +169,7 @@ export function RateTrend({ initial }: { initial: ReadonlyArray<RatePoint> }) {
               onClick={() => setAsked(choice)}
               data-here={window === choice}
               className={cn(
-                "relative z-10 rounded-[1px] px-3 py-2 text-xs font-semibold tracking-wide whitespace-nowrap transition-colors sm:px-4",
+                "relative z-10 rounded-full px-3 py-2 text-xs font-semibold tracking-wide whitespace-nowrap transition-colors sm:px-4",
                 window === choice ? "text-rate-ivory" : "text-rate-ink/70 hover:text-rate-emerald",
               )}
             >

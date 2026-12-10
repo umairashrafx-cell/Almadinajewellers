@@ -40,6 +40,7 @@ import { useWishlist } from "@/hooks/use-wishlist";
 import { useCart } from "@/hooks/use-cart";
 import { productShareMessage, shareOnWhatsApp } from "@/lib/share";
 import { renderProductCard } from "@/lib/share-card";
+import { ButtonIcon } from "@/components/ui/button";
 import { ShareCardButton } from "@/components/ui/ShareCardButton";
 import { BreadcrumbSchema } from "@/components/seo/BreadcrumbSchema";
 import { Reviews } from "@/components/product/Reviews";
@@ -691,9 +692,11 @@ function AddToOrder({ sku }: { sku: string }) {
     return (
       <Link
         to="/cart"
-        className="inline-flex items-center justify-center gap-2 rounded-[2px] border border-gold bg-champagne/40 px-7 py-3.5 text-[12px] font-semibold uppercase tracking-widest text-primary transition-colors hover:bg-champagne sm:flex-1"
+        className="inline-flex h-11 items-center justify-center gap-2.5 rounded-action border border-gold bg-champagne/40 px-7 text-[12px] font-semibold uppercase tracking-widest text-primary transition-colors hover:bg-champagne sm:flex-1"
       >
-        <Check className="h-4 w-4" strokeWidth={2} />
+        <ButtonIcon tone="onGold">
+          <Check strokeWidth={2} />
+        </ButtonIcon>
         {t("order.in")}
       </Link>
     );
@@ -701,7 +704,9 @@ function AddToOrder({ sku }: { sku: string }) {
 
   return (
     <ActionButton onClick={() => add(sku)} className="sm:flex-1">
-      <ShoppingBag className="h-4 w-4" strokeWidth={1.6} />
+      <ButtonIcon tone="onGold">
+        <ShoppingBag strokeWidth={1.6} />
+      </ButtonIcon>
       {t("order.add")}
     </ActionButton>
   );

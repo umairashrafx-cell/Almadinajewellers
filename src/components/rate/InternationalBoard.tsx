@@ -200,14 +200,14 @@ function UnitToggle({
         ) : null}
       </span>
 
-      <span ref={railRef} className="rate-seg relative grid grid-cols-2 gap-px rounded-[2px] p-px">
+      <span ref={railRef} className="rate-seg relative grid grid-cols-2 gap-px rounded-full p-px">
         {/* One lozenge that travels, rather than two backgrounds taking
             turns. Absent until the browser has measured the track, which is
             why the server sends this control without it. */}
         {pillStyle && (
           <span
             aria-hidden
-            className="rate-seg-pill pointer-events-none absolute top-px bottom-px left-0 rounded-[1px]"
+            className="rate-seg-pill pointer-events-none absolute top-px bottom-px left-0 rounded-full"
             style={pillStyle}
           />
         )}
@@ -226,7 +226,7 @@ function UnitToggle({
             /* What the track measures the lozenge against. */
             data-here={unit === choice.id}
             className={cn(
-              "relative z-10 rounded-[1px] px-4 py-2 text-xs font-semibold tracking-wide transition-colors",
+              "relative z-10 rounded-full px-4 py-2 text-xs font-semibold tracking-wide transition-colors",
               unit === choice.id ? "text-rate-ivory" : "text-rate-ink/70 hover:text-rate-emerald",
             )}
           >
