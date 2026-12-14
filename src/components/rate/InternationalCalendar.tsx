@@ -1,4 +1,6 @@
-import { CalendarClock, TrendingDown, TrendingUp } from "lucide-react";
+import { useId, useState } from "react";
+
+import { CalendarCheck, CalendarClock, ChevronDown, TrendingDown, TrendingUp } from "lucide-react";
 
 import { InfoNote } from "@/components/ui/InfoNote";
 
@@ -44,7 +46,22 @@ export function InternationalCalendar({ calendar }: { calendar: MarketCalendar |
   if (!week) return null;
 
   const next = now ? nextRelease(week, now) : null;
+
+  /*
+   * Today comes out of the week and is set on its own above the rest.
+   *
+   * The whole week used to be one grid of six equal columns, so the day the
+   * reader is actually standing in was a column like any other -- and on a day
+   * with nothing scheduled, the first thing on the page was a grey dashed box
+   * saying so. The shop asked for today first, for the empty day to look like
+   * good news rather than a gap, and for the other days to fold away.
+   *
+   * Matched on the label rather than taken as the first of `coming`, because
+   * a feed that does not reach today has no today in it at all.
+   */
   const days = [...week.earlier, ...week.coming];
+  const today = days.find((day) => day.label === "Today") ?? null;
+  const rest = days.filter((day) => day !== today);
 
   return (
     <div className="mt-16">
@@ -69,11 +86,11 @@ export function InternationalCalendar({ calendar }: { calendar: MarketCalendar |
 
       {next ? <NextUp event={next} now={now} /> : null}
 
-      <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-        {days.map((day) => (
-          <Day key={day.day} day={day} now={now} nextKey={next ? keyOf(next) : null} />
-        ))}
-      </div>
+      {today ? <Today day={today} now={now} nextKey={next ? keyOf(next) : null} /> : null}
+
+      {rest.length > 0 ? (
+        <TheRest days={rest} now={now} nextKey={next ? keyOf(next) : null} />
+      ) : null}
 
       <InfoNote size="md" className="mt-8" label="How to read these">
         From the metals calendar at metalsmine.com. Once a release is out and its actual figure is
@@ -90,6 +107,118 @@ export function InternationalCalendar({ calendar }: { calendar: MarketCalendar |
         a dovish or a hawkish tone would look like, and you take the tone from what was actually
         said.
       </InfoNote>
+    </div>
+  );
+}
+
+/**
+ * Today, set across the page rather than in a column.
+ *
+ * Two or three releases on one day is the usual most, so they sit side by side
+ * at the width the section already has instead of stacking in a third of it.
+ */
+function Today({
+  day,
+  now,
+  nextKey,
+}: {
+  day: CalendarDay;
+  now: Date | null;
+  nextKey: string | null;
+}) {
+  if (day.events.length === 0) return <NothingToday />;
+
+  return (
+    <section className="mt-8">
+      <h4 className="text-[11px] font-semibold tracking-[0.18em] text-rate-gold-deep uppercase">
+        {day.label} &middot; {dayName(day.day)}
+      </h4>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+        {day.events.map((event) => (
+          <Release key={keyOf(event)} event={event} now={now} isNext={keyOf(event) === nextKey} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * A quiet day, said as the good news it is.
+ *
+ * "No gold-moving US releases" in a grey dashed box read as something missing
+ * from the page. Nothing scheduled is the calm day a jeweller wants: the rate
+ * is unlikely to be thrown around by Washington before closing. So it is a
+ * card in the section's own colours -- a green wash for all clear, warming
+ * into gold -- rather than an empty slot.
+ */
+function NothingToday() {
+  return (
+    <section className="mt-8 flex items-center gap-4 rounded-xl border border-success/25 bg-gradient-to-br from-success/12 via-rate-ivory to-rate-gold/18 px-5 py-5 sm:gap-5 sm:px-6">
+      <span
+        className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-success/15 text-success ring-1 ring-success/25 sm:h-14 sm:w-14"
+        aria-hidden
+      >
+        <CalendarCheck className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={1.6} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold tracking-[0.2em] text-success uppercase">Today</p>
+        <p className="mt-1 font-display text-lg leading-tight font-light tracking-wide text-rate-emerald sm:text-xl">
+          No important releases today
+        </p>
+        <p className="mt-1.5 text-sm leading-relaxed text-warmgrey">
+          Nothing on the US calendar is due to move the dollar price of gold.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The rest of the week, folded away.
+ *
+ * Open on a click rather than always drawn, because six days of cards pushed
+ * everything under the calendar off the screen. The label counts what is
+ * inside, so folding it away never hides how much there is.
+ */
+function TheRest({
+  days,
+  now,
+  nextKey,
+}: {
+  days: CalendarDay[];
+  now: Date | null;
+  nextKey: string | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const releases = days.reduce((count, day) => count + day.events.length, 0);
+
+  return (
+    <div className="mt-8">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((shown) => !shown)}
+        className="inline-flex h-11 items-center gap-2 rounded-full border border-rate-gold/45 bg-rate-ivory px-5 text-xs font-semibold tracking-[0.14em] text-rate-gold-deep uppercase transition-colors hover:border-rate-gold hover:bg-rate-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rate-gold"
+      >
+        The rest of the week
+        <span className="nums font-bold text-rate-emerald">
+          {releases === 1 ? "1 release" : `${releases} releases`}
+        </span>
+        <ChevronDown
+          className={cn("h-4 w-4 transition-transform", open && "rotate-180")}
+          aria-hidden
+        />
+      </button>
+
+      {open ? (
+        <div id={id} className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {days.map((day) => (
+            <Day key={day.day} day={day} now={now} nextKey={nextKey} />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
