@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-import { Bitcoin, ChevronDown, DollarSign, Droplet, TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronDown, TrendingDown, TrendingUp } from "lucide-react";
 
-import { MetalIcon } from "@/components/rate/MetalIcon";
+import { MarketIcon, MetalIcon } from "@/components/rate/MetalIcon";
 import { InfoNote } from "@/components/ui/InfoNote";
 
 import { ltr, useLang } from "@/lib/i18n";
@@ -381,11 +381,9 @@ function Row({
  *
  * The metals take the shop's own artwork — the gold piece and the silver bar
  * the board above already uses — so gold here is recognisably the same gold.
- * The three that are not metals get a line drawing in the text gold.
+ * The other three have artwork of their own now, drawn at the same size.
  */
 function Medallion({ rowKey }: { rowKey: BoardRowKey }) {
-  const drawn = "h-6 w-6 text-rate-gold-deep sm:h-7 sm:w-7";
-
   return (
     <span
       className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-rate-gold/60 bg-gradient-to-br from-white to-rate-ivory shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_1px_3px_rgb(22_61_52/0.10)] sm:h-14 sm:w-14"
@@ -397,9 +395,7 @@ function Medallion({ rowKey }: { rowKey: BoardRowKey }) {
       {rowKey === "silver" ? (
         <MetalIcon karat="999" className="h-8 w-8 object-contain sm:h-9 sm:w-9" />
       ) : null}
-      {rowKey === "dollarIndex" ? <DollarSign className={drawn} strokeWidth={1.6} /> : null}
-      {rowKey === "bitcoin" ? <Bitcoin className={drawn} strokeWidth={1.6} /> : null}
-      {rowKey === "crude" ? <Droplet className={drawn} strokeWidth={1.6} /> : null}
+      <MarketIcon row={rowKey} className="h-7 w-7 object-contain sm:h-9 sm:w-9" />
     </span>
   );
 }
