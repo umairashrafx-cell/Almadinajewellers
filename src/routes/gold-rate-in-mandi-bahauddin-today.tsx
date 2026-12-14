@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
@@ -37,6 +39,8 @@ import { renderRateCard } from "@/lib/share-card";
 import { ShareCardButton } from "@/components/ui/ShareCardButton";
 import { CopyTextButton } from "@/components/ui/CopyTextButton";
 import { RomanUrduAnswers } from "@/components/page/RomanUrduAnswers";
+import { useSlidingPill } from "@/lib/sliding-pill";
+import { cn } from "@/lib/utils";
 import { RateAlerts } from "@/components/app/RateAlerts";
 import { RATE_ANSWERS } from "@/lib/roman-urdu";
 import { useT } from "@/lib/strings/site";
@@ -102,6 +106,67 @@ export const Route = createFileRoute("/gold-rate-in-mandi-bahauddin-today")({
   errorComponent: RateError,
 });
 
+type RateView = "local" | "international";
+
+/**
+ * Which half of the page you are looking at.
+ *
+ * The page had grown to two pages' worth of reading stacked in one column:
+ * the counter's own board, the calculator and the ten-day history, and then
+ * the world markets, the week's releases and the Fed. A customer asking what
+ * a tola costs today scrolled past none of it; anybody after the context
+ * scrolled past all of it. The shop asked for a switch, so the two halves
+ * take turns.
+ *
+ * The lozenge is the one the markets board and the rate chart further down
+ * already use, so the page has one idea of what a choice looks like.
+ */
+function RateViewSwitch({ view, onChange }: { view: RateView; onChange: (to: RateView) => void }) {
+  const t = useT();
+  const { railRef, pillStyle } = useSlidingPill<HTMLDivElement>(`${view}:${t.lang}`);
+
+  const choices: ReadonlyArray<{ id: RateView; label: string }> = [
+    { id: "local", label: t("ratePage.viewLocal") },
+    { id: "international", label: t("ratePage.viewIntl") },
+  ];
+
+  return (
+    <div className="mx-auto flex max-w-7xl justify-center px-4 pt-10 sm:px-6 lg:px-8">
+      <div
+        ref={railRef}
+        role="group"
+        aria-label={t("ratePage.viewSwitch")}
+        className="rate-seg relative grid grid-cols-2 gap-px rounded-full p-px"
+      >
+        {pillStyle && (
+          <span
+            aria-hidden
+            className="rate-seg-pill pointer-events-none absolute top-px bottom-px left-0 rounded-full"
+            style={pillStyle}
+          />
+        )}
+
+        {choices.map((choice) => (
+          <button
+            key={choice.id}
+            type="button"
+            aria-pressed={view === choice.id}
+            onClick={() => onChange(choice.id)}
+            /* What the track measures the lozenge against. */
+            data-here={view === choice.id}
+            className={cn(
+              "relative z-10 min-w-[7.5rem] cursor-pointer rounded-full px-6 py-2.5 text-sm font-semibold tracking-wide transition-colors",
+              view === choice.id ? "text-rate-ivory" : "text-rate-ink/70 hover:text-rate-emerald",
+            )}
+          >
+            {choice.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function GoldRatePage() {
   const { snapshot, history, series, markets } = Route.useLoaderData();
   const gold = goldOnly(snapshot);
@@ -109,6 +174,18 @@ function GoldRatePage() {
   // One message behind Copy and WhatsApp, so the two can never differ.
   const t = useT();
   const rateText = rateShareMessage(snapshot, t.lang);
+
+  const [view, setView] = useState<RateView>("local");
+
+  /*
+   * The counter's own rate is what the page is for, so it opens on it -- but
+   * #international-rates was already an anchor on this page before the switch
+   * existed, and a link to it that landed on a hidden section would be a link
+   * that quietly stopped working.
+   */
+  useEffect(() => {
+    if (window.location.hash === "#international-rates") setView("international");
+  }, []);
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -153,9 +230,22 @@ function GoldRatePage() {
           </div>
         </section>
 
-        {/* Rate table */}
-        <section className="section-y mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          {/*
+        <RateViewSwitch view={view} onChange={setView} />
+
+        {/*
+          Both halves are rendered whichever is showing, and the one you are
+          not on is hidden with the attribute rather than left out.
+          `open ? ... : null` would take it out of the page's HTML, and this
+          page is server-rendered precisely so a crawler reads all of it --
+          the ten-day history and the week's releases included. The plain
+          wrappers are what make `hidden` work: a `section-y` child sets no
+          display, but a grid or flex class on the wrapper itself would beat
+          the attribute.
+        */}
+        <div hidden={view !== "local"}>
+          {/* Rate table */}
+          <section className="section-y mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+            {/*
             The board itself, not a table of it.
 
             Introduced in full, wordmark and creed included, at the shop's
@@ -163,70 +253,76 @@ function GoldRatePage() {
             board reads as a complete object — the same one that goes out on
             WhatsApp — rather than as a fragment of the page around it.
           */}
-          <Reveal>
-            <GoldRateBoard snapshot={snapshot} />
-          </Reveal>
+            <Reveal>
+              <GoldRateBoard snapshot={snapshot} />
+            </Reveal>
 
-          <Reveal delay={80}>
-            <p className="mt-8 max-w-2xl text-xs leading-relaxed text-warmgrey">
-              {t("ratePage.tolaNote", { grams: TOLA_IN_GRAMS })}
-            </p>
-            {/*
+            <Reveal delay={80}>
+              <p className="mt-8 max-w-2xl text-xs leading-relaxed text-warmgrey">
+                {t("ratePage.tolaNote", { grams: TOLA_IN_GRAMS })}
+              </p>
+              {/*
               Four actions: the row wraps rather than squeezing each label onto
               two lines.
             */}
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:[&>*]:whitespace-nowrap">
-              {/* Share first: this is the page the shop forwards every morning. */}
-              <ActionLink
-                href={shareOnWhatsApp(rateText)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ButtonIcon tone="onGold">
-                  <WhatsAppIcon className="h-4 w-4" />
-                </ButtonIcon>
-                {t("ratePage.share")}
-              </ActionLink>
-              <CopyTextButton text={rateText} label={t("ratePage.copy")} />
-              {/*
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:[&>*]:whitespace-nowrap">
+                {/* Share first: this is the page the shop forwards every morning. */}
+                <ActionLink
+                  href={shareOnWhatsApp(rateText)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ButtonIcon tone="onGold">
+                    <WhatsAppIcon className="h-4 w-4" />
+                  </ButtonIcon>
+                  {t("ratePage.share")}
+                </ActionLink>
+                <CopyTextButton text={rateText} label={t("ratePage.copy")} />
+                {/*
                 The same board as a picture, for a status or a broadcast list
                 where nobody reads a table.
               */}
-              {/*
+                {/*
                 The caption is the address and nothing else. Every figure is
                 already in the picture, and a message that repeats them arrives
                 as a wall of text under an image that had already said it.
               */}
-              <ShareCardButton
-                render={() => renderRateCard(snapshot)}
-                title={t("ratePage.cardTitle")}
-                text={`${SITE.origin}/gold-rate-in-mandi-bahauddin-today`}
-                filename={`al-madina-gold-rate-${snapshot.date}.jpg`}
-              />
-              <ActionLink
-                variant="outline"
-                href={whatsappLink(t("home.confirmWaMsg"))}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("home.confirmWa")}
-              </ActionLink>
-            </div>
+                <ShareCardButton
+                  render={() => renderRateCard(snapshot)}
+                  title={t("ratePage.cardTitle")}
+                  text={`${SITE.origin}/gold-rate-in-mandi-bahauddin-today`}
+                  filename={`al-madina-gold-rate-${snapshot.date}.jpg`}
+                />
+                <ActionLink
+                  variant="outline"
+                  href={whatsappLink(t("home.confirmWaMsg"))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("home.confirmWa")}
+                </ActionLink>
+              </div>
 
-            {/* In the app only: an offer to send tomorrow's rate. */}
-            <RateAlerts />
-          </Reveal>
-        </section>
+              {/* In the app only: an offer to send tomorrow's rate. */}
+              <RateAlerts />
+            </Reveal>
+          </section>
 
-        <Calculator snapshot={snapshot} />
+          <Calculator snapshot={snapshot} />
+          <RateHistory initial={history} series={series} />
+        </div>
+
         {/*
           The world markets board, the week's releases and the Fed — the app's
-          International tab, on the page. Last on purpose: everything above it
-          is this counter's own rate and the tools a customer came for, and
-          this is the context behind it.
+          International tab, on the page. It used to sit last, under everything
+          the counter sells against, as the context behind it; now it is the
+          other half of the switch, which is the same idea with the scrolling
+          taken out.
         */}
-        <RateHistory initial={history} series={series} />
-        <InternationalRates initial={markets} />
+        <div hidden={view !== "international"}>
+          <InternationalRates initial={markets} />
+        </div>
+
         <RomanUrduAnswers answers={RATE_ANSWERS} />
       </main>
 

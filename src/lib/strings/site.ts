@@ -263,6 +263,9 @@ export const SITE_STRINGS = defineStrings({
     "یہ آج کے اندازاً ریٹ پر صرف سونے کی قیمت ہے۔ تیار زیور پر ورکشاپ کی بنوائی اور نگینوں کی قیمت الگ ہوتی ہے۔ کسی خاص زیور کی ٹھیک قیمت کے لیے ڈیزائن واٹس ایپ پر بھیجیں۔",
   ],
   "ratePage.history": ["History", "پچھلے ریٹ"],
+  "ratePage.viewSwitch": ["Which rates", "کون سے ریٹ"],
+  "ratePage.viewLocal": ["Local", "مقامی"],
+  "ratePage.viewIntl": ["International", "بین الاقوامی"],
   // The chart of the shop's own 22K rate, and the figures under it.
   "ratePage.trendEyebrow": ["{karat} today, per tola", "آج {karat} فی تولہ"],
   "ratePage.perTola": ["per tola", "فی تولہ"],
