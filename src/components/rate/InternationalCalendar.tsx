@@ -212,13 +212,27 @@ function TheRest({
         />
       </button>
 
-      {open ? (
-        <div id={id} className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      {/*
+       * Drawn whether or not it is open, and hidden with the attribute rather
+       * than left out of the render.
+       *
+       * "When is the next US jobs report" is a question people put into a
+       * search engine, and this section answering it in Pakistan time is the
+       * reason it is server-rendered at all. Folding the week away with
+       * `open ? ... : null` took six days of releases out of the HTML
+       * altogether -- the fold was meant to save the reader scrolling, not to
+       * take the answers off the page.
+       *
+       * The plain wrapper is what makes `hidden` work: the grid below it sets
+       * display, and a display class beats the attribute.
+       */}
+      <div id={id} hidden={!open}>
+        <div className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {days.map((day) => (
             <Day key={day.day} day={day} now={now} nextKey={nextKey} />
           ))}
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }
