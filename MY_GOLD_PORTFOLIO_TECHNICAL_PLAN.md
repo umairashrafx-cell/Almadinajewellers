@@ -1032,6 +1032,6 @@ Stated so the owner is not surprised by an absence:
   they are a layout exercise later, not a second implementation.
 - **No change to `customer_transactions`, its policies, `gold_rates`, or its
   trigger.** The only touch on the rate side is a purity→rate helper that carries
-  the `derived` flag, and the 20K inconsistency in audit §3.5(a) — which should
-  be fixed in its own small PR, before this feature, so that it is reviewable on
-  its own.
+  the `derived` flag. The 20K read in audit §3.5(a) went out as its own PR,
+  ahead of this feature and reviewable on its own; the 22K question in §3.5(a′)
+  is the owner's and is not this feature's to settle.

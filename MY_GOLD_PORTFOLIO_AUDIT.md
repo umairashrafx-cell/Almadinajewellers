@@ -342,6 +342,28 @@ customer more than the shop's own 22K implies."_ Checked against the board of
 customer holding five tola of 22K that is a Rs 27,000 difference in "current
 market value", in the direction that flatters the portfolio.
 
+**But the ladder is a button, not a law, and that matters more than the 1.46%.**
+`deriveFrom24k` is something the shop may press; most mornings it types the rows
+instead. Counted across the 102 days that carry all four gold rows:
+
+| row | days equal to `round100(pathor × k/24)` |
+| --- | --------------------------------------- |
+| 22K | **24 of 102** (the `× 11/12` form)      |
+| 20K | **16 of 102**                           |
+
+Most of the misses are Rs 100–300 — hand-typing, and nothing to correct. The
+exception is September 2026, where the 20K row sat about **Rs 5,500 a tola** off
+the pathor rule because it was being worked from the piece rate instead
+(`24K × 0.35/24 × 20/24 ≈ 5,470`, which is the cluster exactly).
+
+Two consequences for this feature, and they pull in the same direction:
+**a published row is always read, never re-derived** — it is what the shop stood
+behind that morning, and no formula reproduces it reliably. And **where the
+portfolio must derive (21K, 18K, any hallmark), pathor is the right basis but
+the result is an estimate in the strong sense** — not "the shop's figure to the
+hundred", but "what the shop's own rule would give, if it had used the rule".
+§3.5(b) is about labelling that honestly.
+
 The fix is not arithmetic, it is a decision: **the portfolio must value a holding
 at the rate the shop itself would quote for that purity**, which is
 `sellingRateFor()` — already written, already tested, and already used by the
@@ -351,15 +373,38 @@ tola, which is 4.316 tola of pure gold"), not as a valuation step.
 
 ### 3.5 Three live problems in the rate code the portfolio would inherit
 
-**(a) The published 20K row is never read by `sellingRateFor`.**
-`published()` in `src/lib/entry-pricing.ts` tests membership of `RATE_BOARD`, and
-20K is deliberately not on the board. So `sellingRateFor(snapshot, "20K")`
-_derives_ 20K from Pathor — `round100(399000 × 20/24)` = **332,500** — while the
-sell pages read the published row directly via `rateFor(snapshot, BUY_KARAT)` =
-**332,600**. A Rs 100/tola disagreement between two code paths, today, in
-production. It is harmless where it sits (nothing currently asks
-`sellingRateFor` for 20K) but a portfolio that offered 20K as a purity would walk
-straight into it.
+**(a) The published 20K row was never read.** Both `sellingRateFor` and
+`buyingRateFor` decided "is this purity published?" by testing membership of
+`RATE_BOARD`, and 20K is deliberately kept off that board — so both _derived_ it
+from Pathor. On 15 December that is `round100(399000 × 20/24)` = **332,500**
+against the published **332,600**; through September it was about **Rs 5,500**
+out, per §3.4.
+
+That was not harmless. `BuyingRateCard` headlines the published row as "The 20K
+rate · paid for jewellery", the sell page's FAQ promises "the calculator on this
+page does the same arithmetic", and the calculator beneath it calls
+`buyingRateFor` over `SELL_PURITIES`, which includes 20K. A seller who picked
+20K was quoted a figure that disagreed with the card directly above it.
+
+**Fixed in its own PR, separately from this feature** — `buyingRateFor` now
+reads the published `BUY_KARAT` row. `sellingRateFor` deliberately still
+derives, because there is no published 20K _selling_ rate and handing it that
+row would quote a buyer the price the shop pays rather than the price it
+charges. The portfolio values holdings through the selling side, so it inherits
+the derivation and must label 20K as an estimate like any other unpublished
+purity — which is the reason §3.2 says 20K should not be offered as a holding
+purity at all.
+
+**(a′) A larger question the fix did not touch, because it is the owner's.** On
+the sell side `buyingRateFor(snapshot, "22K")` returns the **published 22K board
+rate** (365,800 on 15 December) to somebody _selling_ 22K jewellery, while the
+card above says the shop pays 332,600 — about **10% apart**. Either the FAQ is
+right and a 22K seller is paid the 20K rate, in which case the calculator
+over-promises; or 22K is the metal value and the haircut is the **kaat**, applied
+at the counter by `buyingLine` in `src/lib/counter-calc.ts` and covered by the
+page's "other deductions may affect the final valuation". Both readings are
+defensible. It does not affect the portfolio — which values at the selling side —
+but it is the biggest rate discrepancy found while writing this audit.
 
 **(b) There is no estimate flag on the rate a screen shows.** The mechanism
 exists — `boardRateFor()` in `src/lib/entry-pricing.ts` returns
@@ -675,7 +720,7 @@ adjusted to what is already present.
 - `mobile/app/src/components/SideDrawer.tsx` — one drawer row
 - `mobile/app/src/lib/strings.ts` — English and Urdu for every new string
 - `src/lib/rates.ts` or `src/lib/entry-pricing.ts` — a purity→rate helper that
-  carries `derived`, and the 20K inconsistency in §3.5(a)
+  carries `derived`. (The 20K read in §3.5(a) is already done, in its own PR.)
 - `src/routes/admin/customers.tsx` — the aggregate tile
 
 **New, database:**
