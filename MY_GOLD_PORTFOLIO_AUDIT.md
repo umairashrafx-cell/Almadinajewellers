@@ -395,16 +395,33 @@ the derivation and must label 20K as an estimate like any other unpublished
 purity — which is the reason §3.2 says 20K should not be offered as a holding
 purity at all.
 
-**(a′) A larger question the fix did not touch, because it is the owner's.** On
-the sell side `buyingRateFor(snapshot, "22K")` returns the **published 22K board
-rate** (365,800 on 15 December) to somebody _selling_ 22K jewellery, while the
-card above says the shop pays 332,600 — about **10% apart**. Either the FAQ is
-right and a 22K seller is paid the 20K rate, in which case the calculator
-over-promises; or 22K is the metal value and the haircut is the **kaat**, applied
-at the counter by `buyingLine` in `src/lib/counter-calc.ts` and covered by the
-page's "other deductions may affect the final valuation". Both readings are
-defensible. It does not affect the portfolio — which values at the selling side —
-but it is the biggest rate discrepancy found while writing this audit.
+**(a′) The 22K question, asked and answered: it is the kaat, and the code is
+right.** On the sell side `buyingRateFor(snapshot, "22K")` returns the
+**published 22K board rate** (365,800 on 15 December) to somebody _selling_ 22K
+jewellery, while the card above says the shop pays 332,600 — about **10%
+apart**. Two readings were defensible from the code: either a 22K seller is paid
+the 20K rate and the calculator over-promises, or 22K is the **metal value** and
+the haircut is the **kaat**, taken at the counter by `buyingLine` in
+`src/lib/counter-calc.ts`.
+
+**The owner settled it on 17 December: the kaat.** The calculator quotes the
+metal value of the piece at its own purity, and what the shop actually pays is
+that figure less the kaat in rati per tola, which is argued at the counter and
+cannot be published as a rate. So nothing changes in `buyingRateFor`, and
+`SELL_PURITIES` means the purity the piece tests at, not a rate to look up.
+
+**One loose end this leaves, and it is copy, not arithmetic.** The sell page's
+FAQ says: _"Jewellery sold as 22K is bought at the 20K rate … The calculator on
+this page does the same arithmetic as an estimate."_ Under the kaat reading the
+first half is true as an outcome and the second half is not: a customer who
+picks 22K sees 365,800 a tola, roughly 10% above the 332,600 the sentence has
+just led them to expect, with the difference arriving as a deduction at the
+counter. The page's own caveat — _"other deductions may affect the final
+valuation"_ — covers it, loosely. Worth a sentence of rewording one day; **not
+changed here**, because it is customer-facing copy on the shop's main
+acquisition page and an SEO landing page, and that is the owner's to word.
+
+None of this reaches the portfolio, which values on the selling side.
 
 **(b) There is no estimate flag on the rate a screen shows.** The mechanism
 exists — `boardRateFor()` in `src/lib/entry-pricing.ts` returns

@@ -1033,5 +1033,6 @@ Stated so the owner is not surprised by an absence:
 - **No change to `customer_transactions`, its policies, `gold_rates`, or its
   trigger.** The only touch on the rate side is a purity→rate helper that carries
   the `derived` flag. The 20K read in audit §3.5(a) went out as its own PR,
-  ahead of this feature and reviewable on its own; the 22K question in §3.5(a′)
-  is the owner's and is not this feature's to settle.
+  ahead of this feature and reviewable on its own. The 22K question in §3.5(a′)
+  the owner has since settled — it is the kaat, so `buyingRateFor` stays as it
+  is — and it never reached this feature, which values on the selling side.
