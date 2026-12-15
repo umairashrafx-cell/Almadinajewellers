@@ -410,18 +410,23 @@ that figure less the kaat in rati per tola, which is argued at the counter and
 cannot be published as a rate. So nothing changes in `buyingRateFor`, and
 `SELL_PURITIES` means the purity the piece tests at, not a rate to look up.
 
-**One loose end this leaves, and it is copy, not arithmetic.** The sell page's
-FAQ says: _"Jewellery sold as 22K is bought at the 20K rate … The calculator on
-this page does the same arithmetic as an estimate."_ Under the kaat reading the
-first half is true as an outcome and the second half is not: a customer who
-picks 22K sees 365,800 a tola, roughly 10% above the 332,600 the sentence has
-just led them to expect, with the difference arriving as a deduction at the
-counter. The page's own caveat — _"other deductions may affect the final
-valuation"_ — covers it, loosely. Worth a sentence of rewording one day; **not
-changed here**, because it is customer-facing copy on the shop's main
-acquisition page and an SEO landing page, and that is the owner's to word.
+**The one thing the answer left behind is copy, not arithmetic — and it was put
+to the owner too, who chose to leave it.** The sell page's FAQ says:
+_"Jewellery sold as 22K is bought at the 20K rate … The calculator on this page
+does the same arithmetic as an estimate."_ Under the kaat reading the first half
+is true as an outcome and the second half is not: a customer who picks 22K sees
+365,800 a tola, roughly 10% above the 332,600 that sentence has just led them to
+expect, with the difference arriving as a deduction at the counter. The page's
+own caveat — _"other deductions may affect the final valuation"_ — covers it,
+loosely.
 
-None of this reaches the portfolio, which values on the selling side.
+**Both of these are settled, not pending. Do not reopen either.** The 22K rate
+is the kaat and `buyingRateFor` is correct as written; the FAQ's wording stands
+as it is. A future reader who finds `buyingRateFor("22K")` sitting 10% above the
+"we buy at 20K" card beside it is looking at the shop's actual practice, not at
+a bug — which is the trap this section exists to spring shut.
+
+None of it reaches the portfolio, which values on the selling side.
 
 **(b) There is no estimate flag on the rate a screen shows.** The mechanism
 exists — `boardRateFor()` in `src/lib/entry-pricing.ts` returns
