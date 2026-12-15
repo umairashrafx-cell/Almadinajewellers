@@ -37,6 +37,18 @@ const BOARD: RateSnapshot = {
     { karat: "24K", perTola: 409500, perGram: 35109 },
     { karat: "23.65K", perTola: 403500, perGram: 34594 },
     { karat: "22K", perTola: 370000, perGram: 31722 },
+    /*
+     * The buying row, which every real snapshot carries and this fixture used
+     * not to. Its absence is why nothing caught buyingRateFor re-deriving it.
+     *
+     * 341,300 is what the piece rate gives (409,500 x 20/24), and it is
+     * deliberately NOT what pathor gives (403,500 x 20/24 = 336,300), because
+     * that five-thousand-rupee spread is the real one: the shop typed the
+     * buying row off the piece rate for most of September 2026. A fixture
+     * where the two derivations agreed would pass whether or not this function
+     * reads the published figure.
+     */
+    { karat: "20K", perTola: 341300, perGram: 29261 },
     { karat: "999", perTola: 5400, perGram: 463 },
   ],
 };
@@ -145,6 +157,46 @@ describe("quoting a purity", () => {
     // 22K is a price the shop set. It is never re-derived.
     expect(sellingRateFor(BOARD, "22K")?.perTola).toBe(370000);
     expect(buyingRateFor(BOARD, "22K")?.perTola).toBe(370000);
+  });
+
+  test("pays the published buying rate, not one worked out from pathor", () => {
+    /*
+     * BUY_KARAT is published every morning and only kept off the board, so on
+     * the buying side it is a figure the shop set rather than one to derive.
+     * BuyingRateCard headlines this exact number above the calculator that
+     * calls this function, and the sell page's FAQ promises the two agree.
+     *
+     * 336,300 is what pathor would have given. If this ever comes back as
+     * that, the calculator is quoting a seller a figure that disagrees with
+     * the card directly above it.
+     */
+    expect(buyingRateFor(BOARD, "20K")?.perTola).toBe(341300);
+    expect(buyingRateFor(BOARD, "20K")?.perTola).not.toBe(336300);
+    expect(buyingRateFor(BOARD, "20K")?.perGram).toBe(row("20K").perGram);
+  });
+
+  test("still works 20K out from pathor on the selling side", () => {
+    /*
+     * The other half of the decision above, and the more important half.
+     *
+     * There is no published 20K SELLING rate — the published row is what the
+     * shop PAYS. Handing it to a buyer would quote them the price the shop
+     * buys at instead of the price it sells at, which is a far worse error
+     * than the hundreds this pair of tests is about. So the selling side goes
+     * on deriving, and the two functions disagree about 20K on purpose.
+     */
+    expect(sellingRateFor(BOARD, "20K")?.perTola).toBe(336300);
+    expect(sellingRateFor(BOARD, "20K")?.perTola).not.toBe(buyingRateFor(BOARD, "20K")?.perTola);
+  });
+
+  test("falls back to deriving a buying rate the shop has not published", () => {
+    // A snapshot from before the buying row existed, or a day it was missed.
+    // Better a labelled estimate than nothing on the one page a seller reads.
+    const withoutBuyRow: RateSnapshot = {
+      ...BOARD,
+      rates: BOARD.rates.filter((r) => r.karat !== "20K"),
+    };
+    expect(buyingRateFor(withoutBuyRow, "20K")?.perTola).toBe(336300);
   });
 
   test("works an unpublished purity from pathor", () => {
