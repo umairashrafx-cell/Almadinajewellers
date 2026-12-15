@@ -516,8 +516,6 @@ export const SITE_STRINGS = defineStrings({
     "We weigh every piece in front of you before it is billed.",
     "بل سے پہلے ہر زیور آپ کے سامنے تولا جاتا ہے۔",
   ],
-  "order.in": ["In your order — review", "آپ کے آرڈر میں — دیکھیں"],
-  "order.add": ["Add to order", "آرڈر میں شامل کریں"],
   "details.description": ["Description", "تفصیل"],
   "details.care": ["Care instructions", "دیکھ بھال"],
   "details.cert": ["Certification & hallmarking", "تصدیق اور ہال مارک"],

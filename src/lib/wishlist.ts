@@ -18,6 +18,9 @@
  * place both halves can see, and inside the app it is the source of truth:
  * each half writes both, and believes Preferences on load.
  *
+ * The lookup itself lives in lib/app-storage.ts, because the cart needs the
+ * same one.
+ *
  * It has to be the source of truth rather than one of two lists merged
  * together. A union of the two would make removal impossible — a piece taken
  * off the list on the website would still be in the other half's localStorage
@@ -26,6 +29,8 @@
  * are never live at once: they are separate page loads, so only one of them
  * ever holds state, and it read Preferences when it started.
  */
+import { preferences } from "./app-storage";
+
 const KEY = "amj:wishlist";
 
 export type Wishlist = {
@@ -89,55 +94,6 @@ function writeLocal(skus: string[]) {
   } catch {
     // Nothing to do; the in-memory list still works for this session.
   }
-}
-
-/**
- * Preferences, but only inside the app, and only looked up once.
- *
- * Both imports are dynamic so a browser never pays for a plugin it has no use
- * for. null covers every way of not having one — a browser, or an import that
- * failed — because they come to the same thing here: localStorage is all there
- * is, which is what this hook did before Preferences entered the picture.
- */
-async function resolvePreferences() {
-  try {
-    const { Capacitor } = await import("@capacitor/core");
-    if (!Capacitor.isNativePlatform()) return null;
-
-    const { Preferences } = await import("@capacitor/preferences");
-
-    /*
-     * Wrapped, and that wrapper is the whole point.
-     *
-     * Capacitor's plugin objects are Proxies that turn any property read into
-     * a call to a native method of that name. Returning one straight out of an
-     * async function hands it to the promise machinery, which asks every
-     * resolved value whether it is a thenable — and that read of `.then` became
-     * a native call, so Android answered
-     *
-     *     "Preferences.then()" is not implemented on android
-     *
-     * and this lookup rejected. Both callers catch and carry on with
-     * localStorage, so nothing broke loudly: the app simply stopped writing the
-     * one store both halves can see, and the wishlist went back to being
-     * per-origin without a word. It passed every test and every browser check,
-     * because a browser returns null above before it ever touches the proxy,
-     * and only showed up in logcat on a device.
-     *
-     * A plain object is not thenable, so the plugin travels inside one.
-     */
-    return { plugin: Preferences };
-  } catch {
-    return null;
-  }
-}
-
-let resolving: ReturnType<typeof resolvePreferences> | undefined;
-
-/** The one lookup, shared by the hydrate and by every write after it. */
-function preferences() {
-  resolving ??= resolvePreferences();
-  return resolving;
 }
 
 function same(a: string[], b: string[]) {

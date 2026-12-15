@@ -201,6 +201,10 @@ export const SHARED = defineStrings({
     "صرف سونے کی قیمت، دکان پر تصدیق ہوگی۔",
   ],
   "calc.share.text": ["{shop} · gold value estimate", "{shop} · سونے کی قیمت کا اندازہ"],
+
+  // The order, on the website's product page and on the app's piece sheet
+  "order.add": ["Add to order", "آرڈر میں شامل کریں"],
+  "order.in": ["In your order — review", "آپ کے آرڈر میں — دیکھیں"],
 });
 
 export const useSharedT = makeUseT(SHARED);

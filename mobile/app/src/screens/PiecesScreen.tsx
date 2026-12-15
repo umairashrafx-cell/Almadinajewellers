@@ -1,8 +1,9 @@
-import { ChevronDown, Heart, Search, Share2, X } from "lucide-react";
+import { Check, ChevronDown, Heart, Search, Share2, ShoppingBag, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import type { Product } from "@/data/products";
+import { useCart } from "@/hooks/use-cart";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { fetchAllProducts, fetchProductDescription, searchProducts } from "@/lib/catalogue";
 import { shareOnWhatsApp } from "@/lib/share";
@@ -18,6 +19,7 @@ import { shareText } from "../lib/share";
 import { openShop } from "../lib/shop";
 import { formatWeightGrams, formatWeightTola } from "../lib/weight";
 import { categoryLabel } from "@/lib/strings/page-copy";
+import { useSharedT } from "@/lib/strings/shared";
 
 import { useT } from "../lib/strings";
 
@@ -448,9 +450,13 @@ function Detail({
         {/*
           WhatsApp leads now. It is what the screen is for — every price on it
           is "ask the shop", and the mockup puts the green button first for the
-          same reason. The shop link follows in gold, and sharing is quiet,
-          because a customer who wants to send a piece to somebody will look
-          for it and a customer who does not should not be asked.
+          same reason. Adding to the order follows in gold, because it is the
+          one thing here that commits to anything. The website link went from
+          gold to quiet when the order button arrived: two golds in a stack of
+          four is two invitations competing, and of the two this is the one
+          that only moves somebody sideways. Sharing is quiet for the reason
+          it always was -- a customer who wants to send a piece to somebody
+          will look for it, and one who does not should not be asked.
         */}
         <div className="mt-6 grid gap-3">
           {/*
@@ -463,7 +469,9 @@ function Detail({
             {t("pieces.ask")}
           </AppLink>
 
-          <AppButton variant="gold" onClick={() => onShop(`/products/${piece.slug}`)}>
+          <Order piece={piece} onShop={onShop} />
+
+          <AppButton variant="quiet" onClick={() => onShop(`/products/${piece.slug}`)}>
             {t("pieces.inShop")}
           </AppButton>
 
@@ -474,6 +482,43 @@ function Detail({
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Add this piece to the order, or say it is already in one.
+ *
+ * The same two states as the website's product page, in the same words, and
+ * it is the same cart underneath: lib/cart.ts keeps it in Capacitor
+ * Preferences inside the app, so a piece added here is in the cart the
+ * website's page shows. That matters more than it looks -- the website's
+ * /cart is the only page in the app that can finish an order, and without
+ * the shared store this button would fill a cart nobody could ever reach.
+ *
+ * Nothing at all for a piece that has sold. The catalogue hands the app sold
+ * pieces so they can still be looked at; ordering one is a promise the shop
+ * cannot keep.
+ */
+function Order({ piece, onShop }: { piece: Product; onShop: (path: string) => void }) {
+  const { add, has } = useCart();
+  const s = useSharedT();
+
+  if (piece.soldAt) return null;
+
+  if (has(piece.sku)) {
+    return (
+      <AppButton variant="gold" onClick={() => onShop("/cart")}>
+        <Check className="h-4 w-4" strokeWidth={2} aria-hidden />
+        {s("order.in")}
+      </AppButton>
+    );
+  }
+
+  return (
+    <AppButton variant="gold" onClick={() => add(piece.sku)}>
+      <ShoppingBag className="h-4 w-4" strokeWidth={1.6} aria-hidden />
+      {s("order.add")}
+    </AppButton>
   );
 }
 
@@ -492,9 +537,7 @@ function Detail({
  */
 function Description({ slug }: { slug: string }) {
   const [open, setOpen] = useState(false);
-  const kept = useCached<string>(`${DESCRIPTION_KEY}:${slug}`, () =>
-    fetchProductDescription(slug),
-  );
+  const kept = useCached<string>(`${DESCRIPTION_KEY}:${slug}`, () => fetchProductDescription(slug));
   const id = useId();
   const t = useT();
 
@@ -518,8 +561,17 @@ function Description({ slug }: { slug: string }) {
       </button>
 
       {open ? (
+        /*
+          dir="auto", because the shop writes these in English and the screen
+          may be in Urdu. Left to the screen's direction, an English paragraph
+          is laid out right to left: every sentence ends with its full stop at
+          the wrong end. With it, the text takes the direction of its own
+          first letter, so English reads as English and an Urdu description
+          would read as Urdu.
+        */
         <p
           id={id}
+          dir="auto"
           className="border-t border-gold/15 px-4 py-3.5 text-sm leading-relaxed whitespace-pre-wrap text-ink"
         >
           {body}
