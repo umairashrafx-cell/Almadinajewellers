@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-import { Bitcoin, ChevronDown, DollarSign, Droplet, TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronDown, TrendingDown, TrendingUp } from "lucide-react";
 
-import { MetalIcon } from "@/components/rate/MetalIcon";
+import { MarketIcon, MetalIcon } from "@/components/rate/MetalIcon";
 
 import { ltr, useLang } from "@/lib/i18n";
 import { useSlidingPill } from "@/lib/sliding-pill";
@@ -406,23 +406,25 @@ function Row({
 /**
  * The coin each instrument sits on, as each of the shop's own rates does.
  *
- * The metals take the shop's own artwork -- the gold piece and the silver
- * bar the Local tab already uses -- so gold here is recognisably the same
- * gold. The three that are not metals get a line drawing in the text gold.
+ * Every row takes the shop's own artwork now, the same files the website's
+ * board uses: the gold piece and the silver bar from the Local tab, and the
+ * note, the coin and the barrel the owner sent for the three that are not
+ * metals. Those three were line drawings in the text gold until now -- and
+ * one of them was a droplet standing for crude oil, which reads as water.
+ * The website replaced them; the app had been left behind, so the same row
+ * wore two different marks depending on which half of the app you were in.
  */
 function Medallion({ rowKey }: { rowKey: keyof Board }) {
-  const drawn = "h-5 w-5 text-rate-gold-deep";
+  const art = "h-7 w-7 object-contain";
 
   return (
     <span
       className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-rate-gold/60 bg-gradient-to-br from-white to-rate-ivory shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_1px_3px_rgb(22_61_52/0.10)]"
       aria-hidden
     >
-      {rowKey === "gold" ? <MetalIcon karat="24K" className="h-7 w-7 object-contain" /> : null}
-      {rowKey === "silver" ? <MetalIcon karat="999" className="h-7 w-7 object-contain" /> : null}
-      {rowKey === "dollarIndex" ? <DollarSign className={drawn} strokeWidth={1.8} /> : null}
-      {rowKey === "bitcoin" ? <Bitcoin className={drawn} strokeWidth={1.8} /> : null}
-      {rowKey === "crude" ? <Droplet className={drawn} strokeWidth={1.8} /> : null}
+      {rowKey === "gold" ? <MetalIcon karat="24K" className={art} /> : null}
+      {rowKey === "silver" ? <MetalIcon karat="999" className={art} /> : null}
+      <MarketIcon row={rowKey} className={art} />
     </span>
   );
 }
