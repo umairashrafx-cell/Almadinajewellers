@@ -25,11 +25,16 @@ function shorten(text: string): { quote: string; cut: boolean } {
  * stars or more, each linked to the piece it is about. With none approved yet,
  * the section is not shown at all rather than filled with something invented.
  */
-export function Testimonials() {
+export function Testimonials({ initial }: { initial?: FeaturedReview[] | undefined }) {
   const { data: reviews } = useQuery({
     queryKey: ["reviews", "featured"],
     queryFn: () => fetchFeaturedReviews(3),
     staleTime: 10 * 60 * 1000,
+    // From the homepage loader, so the quotes are in the document the server
+    // sends. Without it this section rendered null on the server and only
+    // appeared once the browser had run the query — which meant the only
+    // words on the site a customer wrote were invisible to a crawler.
+    initialData: initial,
   });
 
   const t = useT();

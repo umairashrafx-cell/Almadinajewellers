@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { fetchCategories, fetchHomeRails } from "@/lib/catalogue";
 import { fetchRateSnapshot } from "@/lib/rates";
+import { fetchFeaturedReviews } from "@/lib/reviews";
 import { SITE } from "@/lib/site";
 
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
@@ -24,25 +25,30 @@ const description =
 
 export const Route = createFileRoute("/")({
   /*
-   * The categories, the two rails and today's rate.
+   * The categories, the two rails, today's rate and the customer quotes.
    *
    * The front door was assembling itself in the browser: the tiles stood on a
    * bundled fallback list, both rails were skeletons, and the rate band showed
    * placeholders. What the server sent had no link to a single piece on it, so
    * the homepage pointed a crawler at nothing it sells.
    *
+   * The reviews were the last section still assembling itself in the browser,
+   * and the costliest one to leave there: they are the only words on the site
+   * a customer wrote, and a crawler was served a page with none of them.
+   *
    * Each falls back rather than failing. This page has a hero, a story and a
-   * newsletter that owe nothing to any of these three, and it should still be
+   * newsletter that owe nothing to any of these four, and it should still be
    * a page when the database is having a moment — the sections that come up
    * empty already know how to stand down.
    */
   loader: async () => {
-    const [categories, rails, rates] = await Promise.all([
+    const [categories, rails, rates, reviews] = await Promise.all([
       fetchCategories().catch(() => undefined),
       fetchHomeRails().catch(() => undefined),
       fetchRateSnapshot().catch(() => undefined),
+      fetchFeaturedReviews(3).catch(() => undefined),
     ]);
-    return { categories, rails, rates };
+    return { categories, rails, rates, reviews };
   },
   head: () => ({
     meta: [
@@ -60,7 +66,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { categories, rails, rates } = Route.useLoaderData();
+  const { categories, rails, rates, reviews } = Route.useLoaderData();
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -74,7 +80,7 @@ function Home() {
         <StorySplit />
         <EverydayGold initial={rails} />
         <GoldRateStrip initial={rates} />
-        <Testimonials />
+        <Testimonials initial={reviews} />
         <NewsletterCta />
       </main>
       <Footer />
