@@ -77,7 +77,15 @@ function ReviewQuote({ review, delay }: { review: FeaturedReview; delay: number 
 
   return (
     <Reveal delay={delay} as="article" className="text-center">
-      <p className="flex justify-center gap-1" aria-label={t("home.rated", { n: review.rating })}>
+      {/*
+        The rating is spelled out in a span of its own rather than in an
+        aria-label on this paragraph. A <p> maps to the `paragraph` role, and
+        ARIA forbids naming that role — so a screen reader is free to drop the
+        label and announce nothing at all where the stars are. sr-only takes
+        the span out of flow, leaving the row of stars exactly as it was.
+      */}
+      <p className="flex justify-center gap-1">
+        <span className="sr-only">{t("home.rated", { n: review.rating })}</span>
         {Array.from({ length: 5 }).map((_, i) => (
           <Star
             key={i}
