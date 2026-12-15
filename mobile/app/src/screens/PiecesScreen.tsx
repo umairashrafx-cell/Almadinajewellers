@@ -1,10 +1,11 @@
-import { Heart, Search, Share2, X } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Heart, Search, Share2, ShoppingBag, X } from "lucide-react";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import type { Product } from "@/data/products";
+import { useCart } from "@/hooks/use-cart";
 import { useWishlist } from "@/hooks/use-wishlist";
-import { fetchAllProducts, searchProducts } from "@/lib/catalogue";
+import { fetchAllProducts, fetchProductDescription, searchProducts } from "@/lib/catalogue";
 import { shareOnWhatsApp } from "@/lib/share";
 import { formatPKR, productEnquiryLink, productUrl } from "@/lib/site";
 import { useSlidingPill } from "@/lib/sliding-pill";
@@ -13,11 +14,12 @@ import { cn } from "@/lib/utils";
 import { AppButton, AppLink } from "../components/AppButton";
 import { Kept } from "../components/Kept";
 import { Approx } from "../components/Money";
-import { PIECES_KEY, useCached } from "../lib/cache";
+import { DESCRIPTION_KEY, PIECES_KEY, useCached } from "../lib/cache";
 import { shareText } from "../lib/share";
 import { openShop } from "../lib/shop";
 import { formatWeightGrams, formatWeightTola } from "../lib/weight";
 import { categoryLabel } from "@/lib/strings/page-copy";
+import { useSharedT } from "@/lib/strings/shared";
 
 import { useT } from "../lib/strings";
 
@@ -441,14 +443,20 @@ function Detail({
           {piece.stones ? <Row label={t("pieces.stones")} value={piece.stones} /> : null}
         </dl>
 
+        <Description slug={piece.slug} />
+
         <p className="mt-5 text-xs leading-relaxed text-warmgrey">{t("pieces.priceNote")}</p>
 
         {/*
           WhatsApp leads now. It is what the screen is for — every price on it
           is "ask the shop", and the mockup puts the green button first for the
-          same reason. The shop link follows in gold, and sharing is quiet,
-          because a customer who wants to send a piece to somebody will look
-          for it and a customer who does not should not be asked.
+          same reason. Adding to the order follows in gold, because it is the
+          one thing here that commits to anything. The website link went from
+          gold to quiet when the order button arrived: two golds in a stack of
+          four is two invitations competing, and of the two this is the one
+          that only moves somebody sideways. Sharing is quiet for the reason
+          it always was -- a customer who wants to send a piece to somebody
+          will look for it, and one who does not should not be asked.
         */}
         <div className="mt-6 grid gap-3">
           {/*
@@ -461,7 +469,9 @@ function Detail({
             {t("pieces.ask")}
           </AppLink>
 
-          <AppButton variant="gold" onClick={() => onShop(`/products/${piece.slug}`)}>
+          <Order piece={piece} onShop={onShop} />
+
+          <AppButton variant="quiet" onClick={() => onShop(`/products/${piece.slug}`)}>
             {t("pieces.inShop")}
           </AppButton>
 
@@ -471,6 +481,102 @@ function Detail({
           </AppButton>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Add this piece to the order, or say it is already in one.
+ *
+ * The same two states as the website's product page, in the same words, and
+ * it is the same cart underneath: lib/cart.ts keeps it in Capacitor
+ * Preferences inside the app, so a piece added here is in the cart the
+ * website's page shows. That matters more than it looks -- the website's
+ * /cart is the only page in the app that can finish an order, and without
+ * the shared store this button would fill a cart nobody could ever reach.
+ *
+ * Nothing at all for a piece that has sold. The catalogue hands the app sold
+ * pieces so they can still be looked at; ordering one is a promise the shop
+ * cannot keep.
+ */
+function Order({ piece, onShop }: { piece: Product; onShop: (path: string) => void }) {
+  const { add, has } = useCart();
+  const s = useSharedT();
+
+  if (piece.soldAt) return null;
+
+  if (has(piece.sku)) {
+    return (
+      <AppButton variant="gold" onClick={() => onShop("/cart")}>
+        <Check className="h-4 w-4" strokeWidth={2} aria-hidden />
+        {s("order.in")}
+      </AppButton>
+    );
+  }
+
+  return (
+    <AppButton variant="gold" onClick={() => add(piece.sku)}>
+      <ShoppingBag className="h-4 w-4" strokeWidth={1.6} aria-hidden />
+      {s("order.add")}
+    </AppButton>
+  );
+}
+
+/**
+ * What the shop has written about this piece, folded away.
+ *
+ * Shut by default, and that is the point: the figures are what this screen is
+ * for, and a paragraph above them pushes the price off a small phone. A
+ * customer who wants the prose asks for it.
+ *
+ * Fetched on its own rather than carried in with the catalogue, and kept on
+ * the phone under the piece's slug -- lib/cache.ts says why. Nothing is drawn
+ * at all until there is something to read, so a piece with no description
+ * does not get a row that opens onto nothing, and neither does a phone with
+ * no signal that has never opened this piece before.
+ */
+function Description({ slug }: { slug: string }) {
+  const [open, setOpen] = useState(false);
+  const kept = useCached<string>(`${DESCRIPTION_KEY}:${slug}`, () => fetchProductDescription(slug));
+  const id = useId();
+  const t = useT();
+
+  const body = kept.data?.trim();
+  if (!body) return null;
+
+  return (
+    <div className="card-lift-sm mt-4 overflow-hidden rounded-xl border border-gold/15 bg-white">
+      <button
+        type="button"
+        onClick={() => setOpen((shown) => !shown)}
+        aria-expanded={open}
+        aria-controls={id}
+        className="tap-flat flex w-full items-center justify-between gap-2 px-4 py-3.5 text-start text-sm font-semibold text-primary"
+      >
+        {t("pieces.description")}
+        <ChevronDown
+          className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")}
+          aria-hidden
+        />
+      </button>
+
+      {open ? (
+        /*
+          dir="auto", because the shop writes these in English and the screen
+          may be in Urdu. Left to the screen's direction, an English paragraph
+          is laid out right to left: every sentence ends with its full stop at
+          the wrong end. With it, the text takes the direction of its own
+          first letter, so English reads as English and an Urdu description
+          would read as Urdu.
+        */
+        <p
+          id={id}
+          dir="auto"
+          className="border-t border-gold/15 px-4 py-3.5 text-sm leading-relaxed whitespace-pre-wrap text-ink"
+        >
+          {body}
+        </p>
+      ) : null}
     </div>
   );
 }

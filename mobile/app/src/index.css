@@ -444,8 +444,24 @@ body,
  * been unmounted by the time React paints — animating out would mean keeping
  * both screens alive, which is a router's problem and not worth buying one.
  */
+/*
+ * backwards, not both, and the difference is not cosmetic.
+ *
+ * `both` leaves the animation filling forwards after it ends, and an element
+ * whose transform is set by a filling animation is a containing block for
+ * every `position: fixed` descendant -- even at `transform: none`, which is
+ * what this animation ends on. The piece sheet in PiecesScreen is
+ * `fixed inset-0`, so instead of the viewport it sized itself to this
+ * element: on the shop screen that is the whole grid, and the sheet became
+ * six thousand pixels of empty ivory under its own content.
+ *
+ * The final frame is identical to the element's own style, so dropping
+ * forwards changes nothing anybody can see. `backwards` keeps the part that
+ * matters -- the `from` state applied before the first frame, so a screen
+ * does not flash at full opacity and then fade in.
+ */
 @utility screen-in {
-  animation: screen-in 190ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: screen-in 190ms cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
 }
 
 @keyframes screen-in {

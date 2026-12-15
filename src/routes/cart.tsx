@@ -49,7 +49,7 @@ export const Route = createFileRoute("/cart")({
 });
 
 function CartPage() {
-  const { lines, setQuantity, remove, clear, keepOnly } = useCart();
+  const { lines, ready, setQuantity, remove, clear, keepOnly } = useCart();
   const [placed, setPlaced] = useState<{
     order: PlacedOrder;
     lines: OrderLine[];
@@ -93,11 +93,17 @@ function CartPage() {
    * Once the catalogue has answered, forget anything it does not sell any more.
    * Without this the header badge keeps counting a withdrawn piece that the
    * cart itself no longer lists.
+   *
+   * Not before the cart is `ready`. Inside the app the list is this origin's
+   * guess until Preferences answers, and pruning a guess would write the
+   * pruned version to the store both halves read — see lib/cart.ts. The query
+   * above is keyed on the cart's SKUs, so a cart that changes when Preferences
+   * lands brings `products` round again and this runs then.
    */
   useEffect(() => {
-    if (!products) return;
+    if (!products || !ready) return;
     keepOnly(products.map((p) => p.sku));
-  }, [products, keepOnly]);
+  }, [products, ready, keepOnly]);
 
   const total = orderTotal(orderLines);
   const count = orderLines.reduce((n, l) => n + l.quantity, 0);

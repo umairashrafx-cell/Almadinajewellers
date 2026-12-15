@@ -691,6 +691,28 @@ function mapDetail(
 }
 
 /**
+ * The shop's own words about one piece, and nothing else.
+ *
+ * The app's piece sheet wants the description and has no use for the rest of
+ * a ProductDetail -- the category, the siblings and the price breakdown are a
+ * page's worth of work for a panel that is shut until somebody opens it. The
+ * list query cannot carry it either: description is not in BASE_COLUMNS, and
+ * putting it there would make every grid on the website heavier.
+ *
+ * An empty string for a piece with nothing written about it, so the caller
+ * has one thing to test rather than two. withSold, because the sheet opens on
+ * a sold piece as readily as on any other.
+ */
+export async function fetchProductDescription(slug: string): Promise<string> {
+  const { data, error } = await productsTable("description", { withSold: true })
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return ((data as { description?: string | null } | null)?.description ?? "").trim();
+}
+
+/**
  * One product plus its category name and four siblings for "You may also like".
  * The category and related queries need the product's category_slug, so this is
  * two waves rather than one.

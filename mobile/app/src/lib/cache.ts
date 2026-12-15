@@ -21,6 +21,16 @@ export const PIECES_KEY = "amj:cache:pieces";
 export const MARKETS_KEY = "amj:cache:markets";
 /** The shop's collections, so the custom-order form can name them offline. */
 export const CATEGORIES_KEY = "amj:cache:categories";
+/**
+ * One piece's description, under its own slug.
+ *
+ * Per piece rather than one list, because the catalogue query does not carry
+ * descriptions -- thirty-six of them would make every grid on the website
+ * heavier for the sake of a panel in the app that is shut until it is asked
+ * for. The sheet fetches the one it needs and keeps it, so a piece opened
+ * once reads the same with no signal.
+ */
+export const DESCRIPTION_KEY = "amj:cache:description";
 
 /**
  * The saved pieces — and inside the app, the list itself rather than a copy of

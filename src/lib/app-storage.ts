@@ -1,0 +1,62 @@
+/**
+ * The one store both halves of the Android app can see.
+ *
+ * The app is two origins in one WebView — the bundled screens on
+ * https://localhost and the website on www.almadinajeweller.com — and two
+ * origins cannot read each other's localStorage. Capacitor Preferences
+ * belongs to the app rather than to an origin, so anything that has to agree
+ * across that line is kept here as well: the wishlist, and the cart.
+ *
+ * This file is only the lookup. Each store decides for itself what to write
+ * and which copy wins; lib/wishlist.ts carries that reasoning in full and
+ * lib/cart.ts follows it.
+ */
+
+/**
+ * Preferences, but only inside the app, and only looked up once.
+ *
+ * Both imports are dynamic so a browser never pays for a plugin it has no use
+ * for. null covers every way of not having one — a browser, or an import that
+ * failed — because they come to the same thing to a caller: localStorage is
+ * all there is.
+ */
+async function resolvePreferences() {
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    if (!Capacitor.isNativePlatform()) return null;
+
+    const { Preferences } = await import("@capacitor/preferences");
+
+    /*
+     * Wrapped, and that wrapper is the whole point.
+     *
+     * Capacitor's plugin objects are Proxies that turn any property read into
+     * a call to a native method of that name. Returning one straight out of an
+     * async function hands it to the promise machinery, which asks every
+     * resolved value whether it is a thenable — and that read of `.then` became
+     * a native call, so Android answered
+     *
+     *     "Preferences.then()" is not implemented on android
+     *
+     * and this lookup rejected. Every caller catches and carries on with
+     * localStorage, so nothing broke loudly: the app simply stopped writing the
+     * one store both halves can see, and the wishlist went back to being
+     * per-origin without a word. It passed every test and every browser check,
+     * because a browser returns null above before it ever touches the proxy,
+     * and only showed up in logcat on a device.
+     *
+     * A plain object is not thenable, so the plugin travels inside one.
+     */
+    return { plugin: Preferences };
+  } catch {
+    return null;
+  }
+}
+
+let resolving: ReturnType<typeof resolvePreferences> | undefined;
+
+/** The one lookup, shared by every store and by every write after the first. */
+export function preferences() {
+  resolving ??= resolvePreferences();
+  return resolving;
+}
