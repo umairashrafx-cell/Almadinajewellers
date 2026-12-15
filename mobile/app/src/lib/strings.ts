@@ -166,7 +166,10 @@ export const APP = defineStrings({
     "قیمت روز کے ریٹ کے ساتھ چلتی ہے۔ واٹس ایپ پر پوچھیں، دکان قیمت، بنوائی اور جو تصویر میں نظر نہ آئے سب بتا دے گی۔",
   ],
   "pieces.ask": ["Ask about this piece", "اس زیور کے بارے میں پوچھیں"],
-  "pieces.inShop": ["See it in the shop", "ویب سائٹ پر دیکھیں"],
+  // "the shop" read as the shop in Sarafa Market, which is not where this
+  // button goes. The Urdu has said "on the website" all along.
+  "pieces.inShop": ["See it on the website", "ویب سائٹ پر دیکھیں"],
+  "pieces.description": ["Description", "تفصیل"],
   "pieces.share": ["Share", "بھیجیں"],
   "pieces.photo": ["Photograph {n} of {total}", "تصویر {n} از {total}"],
   "pieces.noMatchIn": [

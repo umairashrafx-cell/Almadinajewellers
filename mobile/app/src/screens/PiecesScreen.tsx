@@ -1,10 +1,10 @@
-import { Heart, Search, Share2, X } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, Heart, Search, Share2, X } from "lucide-react";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import type { Product } from "@/data/products";
 import { useWishlist } from "@/hooks/use-wishlist";
-import { fetchAllProducts, searchProducts } from "@/lib/catalogue";
+import { fetchAllProducts, fetchProductDescription, searchProducts } from "@/lib/catalogue";
 import { shareOnWhatsApp } from "@/lib/share";
 import { formatPKR, productEnquiryLink, productUrl } from "@/lib/site";
 import { useSlidingPill } from "@/lib/sliding-pill";
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { AppButton, AppLink } from "../components/AppButton";
 import { Kept } from "../components/Kept";
 import { Approx } from "../components/Money";
-import { PIECES_KEY, useCached } from "../lib/cache";
+import { DESCRIPTION_KEY, PIECES_KEY, useCached } from "../lib/cache";
 import { shareText } from "../lib/share";
 import { openShop } from "../lib/shop";
 import { formatWeightGrams, formatWeightTola } from "../lib/weight";
@@ -441,6 +441,8 @@ function Detail({
           {piece.stones ? <Row label={t("pieces.stones")} value={piece.stones} /> : null}
         </dl>
 
+        <Description slug={piece.slug} />
+
         <p className="mt-5 text-xs leading-relaxed text-warmgrey">{t("pieces.priceNote")}</p>
 
         {/*
@@ -471,6 +473,58 @@ function Detail({
           </AppButton>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * What the shop has written about this piece, folded away.
+ *
+ * Shut by default, and that is the point: the figures are what this screen is
+ * for, and a paragraph above them pushes the price off a small phone. A
+ * customer who wants the prose asks for it.
+ *
+ * Fetched on its own rather than carried in with the catalogue, and kept on
+ * the phone under the piece's slug -- lib/cache.ts says why. Nothing is drawn
+ * at all until there is something to read, so a piece with no description
+ * does not get a row that opens onto nothing, and neither does a phone with
+ * no signal that has never opened this piece before.
+ */
+function Description({ slug }: { slug: string }) {
+  const [open, setOpen] = useState(false);
+  const kept = useCached<string>(`${DESCRIPTION_KEY}:${slug}`, () =>
+    fetchProductDescription(slug),
+  );
+  const id = useId();
+  const t = useT();
+
+  const body = kept.data?.trim();
+  if (!body) return null;
+
+  return (
+    <div className="card-lift-sm mt-4 overflow-hidden rounded-xl border border-gold/15 bg-white">
+      <button
+        type="button"
+        onClick={() => setOpen((shown) => !shown)}
+        aria-expanded={open}
+        aria-controls={id}
+        className="tap-flat flex w-full items-center justify-between gap-2 px-4 py-3.5 text-start text-sm font-semibold text-primary"
+      >
+        {t("pieces.description")}
+        <ChevronDown
+          className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")}
+          aria-hidden
+        />
+      </button>
+
+      {open ? (
+        <p
+          id={id}
+          className="border-t border-gold/15 px-4 py-3.5 text-sm leading-relaxed whitespace-pre-wrap text-ink"
+        >
+          {body}
+        </p>
+      ) : null}
     </div>
   );
 }
