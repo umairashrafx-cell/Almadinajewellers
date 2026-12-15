@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
 import { DailyAyat } from "../components/DailyAyat";
+import { Quotes } from "../components/Quotes";
 import { Approx } from "../components/Money";
 import { PIECES_KEY, useCached, type Cached } from "../lib/cache";
 import { categoryLabel } from "@/lib/strings/page-copy";
@@ -41,11 +42,12 @@ import { useT } from "../lib/strings";
  * src/components/home/TrustStrip.tsx, which the Shop button opens in the same
  * WebView. Ask the shop before putting them back here.
  *
- * Nothing here fetches anything of its own. The rate snapshot is the shell's,
- * shared with the board and the calculator so the three can never disagree,
- * and the collections are read off the catalogue the Shop tab has already kept
- * on the phone. Opening the app in a basement therefore paints a complete home
- * screen out of what the phone remembers.
+ * The rate snapshot is the shell's, shared with the board and the calculator
+ * so the three can never disagree, and the collections are read off the
+ * catalogue the Shop tab has already kept on the phone. The customer quotes
+ * are the one thing this screen fetches for itself, and they are kept on the
+ * phone the same way. Opening the app in a basement therefore paints a
+ * complete home screen out of what the phone remembers.
  *
  * Every figure and every photograph on it comes from the shop's own data. The
  * one thing written by hand is the headline — and the ayat, which was not
@@ -67,6 +69,7 @@ export function HomeScreen({ rates, showRates, showPieces, showCollection }: Pro
       <DailyAyat />
       <TodaysRate rates={rates} onOpen={showRates} />
       <Collections pieces={pieces} onOpen={showCollection} onAll={showPieces} />
+      <Quotes />
       <Hero onExplore={showPieces} />
     </div>
   );

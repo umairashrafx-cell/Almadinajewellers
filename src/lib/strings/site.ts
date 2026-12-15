@@ -191,11 +191,7 @@ export const SITE_STRINGS = defineStrings({
     "Assalam-o-Alaikum, please confirm today's gold rate.",
     "السلام علیکم، آج کے سونے کے ریٹ کی تصدیق کر دیں۔",
   ],
-  "home.inTheirWords": ["In Their Words", "گاہکوں کی زبانی"],
-  "home.rated": ["Rated {n} out of 5", "5 میں سے {n}"],
-  "home.verified": [" · Verified purchase", " · تصدیق شدہ خریداری"],
   "home.readFull": ["Read the full review on ", "پورا تبصرہ پڑھیں: "],
-  "home.on": ["On ", "زیور: "],
   "home.newsTitle": ["New arrivals, first", "نئے زیور، سب سے پہلے"],
   "home.newsLead": [
     "One quiet email a month. New sets, gold rate notes, nothing else.",

@@ -47,7 +47,7 @@ export function Testimonials({ initial }: { initial?: FeaturedReview[] | undefin
           id="testimonials-heading"
           className="text-center font-sans text-[11px] font-normal uppercase tracking-[0.3em] text-primary/80"
         >
-          {t("home.inTheirWords")}
+          {t("review.inTheirWords")}
         </h2>
         {/*
           The ornament, as under every other section heading. On champagne it
@@ -90,7 +90,7 @@ function ReviewQuote({ review, delay }: { review: FeaturedReview; delay: number 
         the span out of flow, leaving the row of stars exactly as it was.
       */}
       <p className="flex justify-center gap-1">
-        <span className="sr-only">{t("home.rated", { n: review.rating })}</span>
+        <span className="sr-only">{t("review.rated", { n: review.rating })}</span>
         {Array.from({ length: 5 }).map((_, i) => (
           <Star
             key={i}
@@ -110,7 +110,7 @@ function ReviewQuote({ review, delay }: { review: FeaturedReview; delay: number 
       <p className="mt-4 text-[11px] uppercase tracking-[0.25em] text-primary/80">
         {review.name}
         {review.city ? ` · ${review.city}` : ""}
-        {review.verified_purchase ? t("home.verified") : ""}
+        {review.verified_purchase ? t("review.verified") : ""}
       </p>
       {review.product ? (
         <Link
@@ -126,7 +126,7 @@ function ReviewQuote({ review, delay }: { review: FeaturedReview; delay: number 
           */
           className="tap-44 mt-2 inline-block text-xs text-primary/80 underline-offset-4 transition-colors hover:text-primary hover:underline"
         >
-          {cut ? t("home.readFull") : t("home.on")}
+          {cut ? t("home.readFull") : t("review.on")}
           {review.product.name}
         </Link>
       ) : null}

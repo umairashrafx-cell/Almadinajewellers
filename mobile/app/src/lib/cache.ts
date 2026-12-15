@@ -21,6 +21,8 @@ export const PIECES_KEY = "amj:cache:pieces";
 export const MARKETS_KEY = "amj:cache:markets";
 /** The shop's collections, so the custom-order form can name them offline. */
 export const CATEGORIES_KEY = "amj:cache:categories";
+/** The customer quotes on the home screen, so they survive a dead signal. */
+export const QUOTES_KEY = "amj:cache:quotes";
 
 /**
  * The saved pieces — and inside the app, the list itself rather than a copy of
