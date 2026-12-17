@@ -37,9 +37,15 @@ type Variant = "primary" | "gold" | "quiet";
 const base =
   "tap-flat inline-flex w-full items-center justify-center gap-2.5 rounded-full px-6 py-3.5 text-sm font-semibold tracking-wide focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-55";
 
+/*
+ * The two filled faces are gradients since the colour theme: the green run out
+ * to emerald and teal, and a brighter gold with a band of light passing over
+ * it now and then (btn-gem, btn-gold and shine in index.css). A gradient hides
+ * a change of background colour, so the press is a change of brightness.
+ */
 const variants: Record<Variant, string> = {
-  primary: "card-lift-sm bg-primary text-ivory hover:bg-primary-deep active:bg-primary-deep",
-  gold: "card-lift-sm bg-gold text-primary hover:bg-gold-light active:bg-gold-light",
+  primary: "btn-gem relative overflow-hidden bg-primary text-ivory active:brightness-110",
+  gold: "btn-gold shine relative overflow-hidden bg-gold text-primary active:brightness-105",
   quiet:
     "border border-gold/30 bg-white text-ink hover:border-gold/60 hover:bg-champagne/30 active:border-gold/60 active:bg-champagne/40",
 };

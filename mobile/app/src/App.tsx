@@ -76,6 +76,26 @@ function drawerFromHistory(state: unknown): boolean {
   return Boolean((state as { drawer?: unknown } | null | undefined)?.drawer);
 }
 
+/**
+ * Which way a move between screens went, for the screen's arrival.
+ *
+ * Only a move from one tab in the bar to another has a side: the new screen
+ * comes in from the side its tab is on. A screen out of the drawer, or back
+ * to one, has none, and rises into place instead (see screen-in in index.css).
+ * Held with the view rather than worked out from it afterwards, because the
+ * animation is keyed on the element and a direction that changed on a later
+ * render would start it again.
+ */
+type Screen = { view: View; dir: "next" | "back" | null };
+
+function arrive(from: Screen, next: View): Screen {
+  if (from.view === next) return from;
+  const was = TABS.findIndex((tab) => tab.id === from.view);
+  const now = TABS.findIndex((tab) => tab.id === next);
+  if (was < 0 || now < 0) return { view: next, dir: null };
+  return { view: next, dir: now > was ? "next" : "back" };
+}
+
 export function App() {
   const t = useT();
 
@@ -98,9 +118,12 @@ export function App() {
    * held, so going back to the launch entry after changing it lands on the new
    * choice — and back from there still closes the app, as it always has.
    */
-  const [view, setView] = useState<View>(() =>
-    viewFromHistory(window.history.state, startView(getSettings().start)),
-  );
+  const [screen, setScreen] = useState<Screen>(() => ({
+    view: viewFromHistory(window.history.state, startView(getSettings().start)),
+    dir: null,
+  }));
+  const view = screen.view;
+  const setView = (next: View) => setScreen((from) => arrive(from, next));
 
   /*
    * The drawer is a history entry rather than a piece of state, so Android's
@@ -123,7 +146,8 @@ export function App() {
 
   useEffect(() => {
     const onPop = (event: PopStateEvent) => {
-      setView(viewFromHistory(event.state, startView(getSettings().start)));
+      const next = viewFromHistory(event.state, startView(getSettings().start));
+      setScreen((from) => arrive(from, next));
       setDrawer(drawerFromHistory(event.state));
     };
     window.addEventListener("popstate", onPop);
@@ -296,7 +320,7 @@ export function App() {
   const rates = useCached(RATES_KEY, fetchRateSnapshot);
 
   return (
-    <div className="flex min-h-screen flex-col bg-ivory">
+    <div className="app-canvas flex min-h-screen flex-col">
       {/*
         Nothing on screen: the token housekeeping rate alerts need on launch,
         and somewhere for a tapped notification to land. It belongs in the
@@ -335,13 +359,17 @@ export function App() {
         top. The one control in the corner has to be where a thumb last saw it.
 
         Sticky rather than fixed, so it still occupies its own height and
-        nothing has to be padded to clear it; `chrome-top` is what says the
-        page is passing underneath rather than stopping at a line.
+        nothing has to be padded to clear it.
+
+        In the shop's green since the colour theme, which is the status bar's
+        own colour carried down into the app: the green runs out to teal, the
+        gem aurora drifts behind the name, and a seam of the four gems flows
+        along its foot. `app-header` and `aurora` in index.css.
       */}
       <header
         className={cn(
-          "sticky top-0 z-30 flex items-center gap-3 px-4 py-3",
-          "chrome-top border-b border-gold/20 bg-ivory",
+          "sticky top-0 z-30 flex items-center gap-3 overflow-hidden px-4 py-3",
+          "aurora app-header",
         )}
       >
         {/*
@@ -361,7 +389,7 @@ export function App() {
              * sits in the corner a thumb reaches across the screen for.
              */
             "tap -ms-1.5 inline-grid h-11 w-11 shrink-0 place-items-center rounded-full",
-            "text-primary active:bg-champagne/50",
+            "text-ivory active:bg-white/15",
           )}
         >
           <Menu className="h-5 w-5" aria-hidden />
@@ -373,9 +401,9 @@ export function App() {
           line at 375px it would take two thirds of the header; the stacked
           lockup says the whole name in the width of half of it.
         */}
-        <p className="font-display text-primary uppercase">
+        <p className="font-display text-ivory uppercase">
           <span className="block text-lg leading-none tracking-[0.2em]">{t("brand.top")}</span>
-          <span className="mt-1 block text-[9px] leading-none tracking-[0.42em] text-gold-deep">
+          <span className="mt-1 block text-[9px] leading-none tracking-[0.42em] text-gold-light">
             {t("brand.bottom")}
           </span>
         </p>
@@ -396,9 +424,10 @@ export function App() {
           animation would play once, on launch, and never afterwards.
 
           The screens themselves know nothing about this. See `screen-in` in
-          index.css for what it does and why it is six pixels.
+          index.css for what it does; data-dir is the side a tab's screen
+          comes in from, and the screen's own blocks then rise in turn.
         */}
-        <main key={view} className="screen-in flex-1">
+        <main key={view} data-dir={screen.dir ?? undefined} className="screen-in flex-1">
           {view === "home" && (
             <HomeScreen
               rates={rates}
@@ -485,7 +514,15 @@ export function App() {
         look at, not the thing to hit.
       */}
       <nav aria-label={t("shell.sections")} className="sticky bottom-0 z-30 px-3 pt-1.5 pb-2.5">
-        <div ref={railRef} className="glass-rail relative grid grid-cols-5 rounded-full p-1">
+        {/*
+          data-tab says which gem the lozenge wears: each of the five has its
+          own, and the colour travels with it (index.css, "The bar's five gems").
+        */}
+        <div
+          ref={railRef}
+          data-tab={view}
+          className="glass-rail relative grid grid-cols-5 rounded-full p-1"
+        >
           {/*
             One element, moved, rather than five backgrounds switched on and
             off: five cannot be made to travel, and the travel is what a thumb
@@ -509,11 +546,13 @@ export function App() {
                 onClick={() => onTab(id)}
                 /* What the rail measures the lozenge against. */
                 data-here={here}
+                /* And which gem this tab's icon is tinted with. */
+                data-tab={id}
                 aria-current={here ? "page" : undefined}
                 className={cn(
                   "tap relative z-10 flex flex-col items-center gap-1 px-1 py-1.5",
                   "text-[10px] leading-none font-semibold tracking-widest uppercase",
-                  here ? "text-gold-deep" : "text-warmgrey",
+                  here ? "tab-here" : "text-warmgrey",
                 )}
               >
                 {/* The Saved heart fills while you are looking at what it holds,

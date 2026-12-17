@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
 import { Kept } from "../components/Kept";
+import { RollingFigure } from "../components/RollingFigure";
 import type { Cached } from "../lib/cache";
 import { useT } from "../lib/strings";
 
@@ -486,7 +487,7 @@ function Headline({
       : null;
 
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rate-emerald via-rate-forest to-primary-deep p-5 text-rate-ivory shadow-[0_14px_30px_-18px_oklch(0.16_0.035_160/0.7)] rtl:bg-gradient-to-bl">
+    <section className="aurora relative overflow-hidden rounded-3xl bg-gradient-to-br from-rate-emerald via-rate-forest to-primary-deep p-5 text-rate-ivory shadow-[0_14px_30px_-18px_oklch(0.16_0.035_160/0.7)] rtl:bg-gradient-to-bl">
       <div
         className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-light to-transparent"
         aria-hidden="true"
@@ -507,7 +508,7 @@ function Headline({
           {summary.marketValuePkr === null ? (
             "—"
           ) : (
-            <span dir="ltr">{formatLedgerPKR(summary.marketValuePkr)}</span>
+            <RollingFigure text={formatLedgerPKR(summary.marketValuePkr)} />
           )}
         </p>
 

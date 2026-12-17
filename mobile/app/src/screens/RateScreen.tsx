@@ -259,8 +259,8 @@ function International() {
  * opposite — it is on its way, and it is a board — and it holds the layout
  * still, so nothing jumps when the figures land.
  *
- * `animate-pulse` only; Tailwind's own reduced-motion handling covers anyone
- * who has asked for less, and there is nothing moving here but opacity.
+ * A band of light passing over the shape (`shimmer` in index.css), which
+ * stands still for anyone who has asked their phone for less motion.
  */
 function Waiting() {
   const t = useT();
@@ -268,7 +268,7 @@ function Waiting() {
     <div className="px-4 pt-6 pb-10" aria-busy="true" aria-live="polite">
       <p className="sr-only">{t("rates.reading")}</p>
 
-      <div className="animate-pulse">
+      <div className="shimmer">
         <div className="rounded-xl border border-rate-gold/40 bg-rate-emerald/90 px-5 py-6">
           <div className="mx-auto h-7 w-48 rounded bg-rate-ivory/25" />
           <div className="mx-auto mt-3 h-3 w-32 rounded bg-rate-ivory/20" />
