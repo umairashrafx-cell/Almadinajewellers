@@ -31,3 +31,13 @@ verify_jwt = false
 # URL can put a free API's rate limit at risk.
 [functions.market-rates]
 verify_jwt = false
+
+# Opening a My Gold Portfolio account. Called by somebody who is signing up and
+# so has no session, which means no JWT to verify.
+#
+# It is not left open: before it creates anything it asks the database's
+# portfolio_signup_gate(), which limits attempts per address and accounts per
+# hour, and it refuses when that cannot be asked. The address of the account
+# is built inside the function and never taken from the request.
+[functions.portfolio-signup]
+verify_jwt = false
