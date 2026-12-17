@@ -1,22 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * Signing up for a portfolio, against an Auth client that answers the way the
- * real one does.
+ * Signing up for a portfolio, against a client that answers the way the real
+ * one does.
  *
- * The two things worth pinning here are both about addresses and silence: that
- * a self-made account can never land in the ledger's own address space, and
- * that a sign-up which did not actually sign anybody in is reported as a
- * failure rather than waved through. The second one is not hypothetical -- it
- * is what Auth returns when a project asks for email confirmation, and these
- * addresses have no mailbox to confirm from.
+ * The two things worth pinning are both about where an account comes from:
+ * that a self-made account can never land in the ledger's own address space,
+ * and that it is opened by the sign-up function and never by Auth's public
+ * sign-up -- which is switched off on the project, because with it on, anybody
+ * calling Auth directly chooses their own address.
  */
 const auth = vi.hoisted(() => ({
   signUp: vi.fn(),
   signInWithPassword: vi.fn(),
 }));
 
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth } }));
+const functions = vi.hoisted(() => ({ invoke: vi.fn() }));
+
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth, functions } }));
 
 import { customerEmail, SignInError } from "./customers";
 import {
@@ -26,18 +27,22 @@ import {
   signUpPortfolio,
 } from "./portfolio-account";
 
-/** What Auth sends back when it really did open an account. */
-const SIGNED_IN = {
-  data: {
-    user: { id: "11111111-1111-4111-8111-111111111111", identities: [{ id: "x" }] },
-    session: { access_token: "jwt" },
-  },
-  error: null,
-};
+/** What supabase-js gives back when the function answers with a non-2xx code. */
+function refused(code: string) {
+  return {
+    data: null,
+    error: Object.assign(new Error("Edge Function returned a non-2xx status code"), {
+      context: new Response(JSON.stringify({ code }), { status: 409 }),
+    }),
+  };
+}
+
+const CREATED = { data: { code: "created" }, error: null };
 
 beforeEach(() => {
   auth.signUp.mockReset();
   auth.signInWithPassword.mockReset();
+  functions.invoke.mockReset();
 });
 
 describe("the address space", () => {
@@ -53,71 +58,79 @@ describe("the address space", () => {
 });
 
 describe("signUpPortfolio", () => {
-  it("normalises the number the same way the ledger does", async () => {
-    auth.signUp.mockResolvedValue(SIGNED_IN);
+  it("asks the function, with the number normalised the way the ledger does it", async () => {
+    functions.invoke.mockResolvedValue(CREATED);
+    auth.signInWithPassword.mockResolvedValue({ error: null });
 
     await signUpPortfolio("0321 7759959", "482913");
 
-    expect(auth.signUp).toHaveBeenCalledWith({
+    expect(functions.invoke).toHaveBeenCalledWith("portfolio-signup", {
+      body: { phone: "923217759959", pin: "482913" },
+    });
+  });
+
+  it("never uses Auth's public sign-up", async () => {
+    functions.invoke.mockResolvedValue(CREATED);
+    auth.signInWithPassword.mockResolvedValue({ error: null });
+
+    await signUpPortfolio("03217759959", "482913");
+
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it("signs in to the portfolio address afterwards, with the PIN just chosen", async () => {
+    functions.invoke.mockResolvedValue(CREATED);
+    auth.signInWithPassword.mockResolvedValue({ error: null });
+
+    await expect(signUpPortfolio("03217759959", "482913")).resolves.toBeUndefined();
+
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
       email: `923217759959@${PORTFOLIO_EMAIL_DOMAIN}`,
       password: "482913",
     });
   });
 
-  it("refuses a number Auth would only reject, without spending a call on it", async () => {
+  it("refuses a number the function would only reject, without spending a call", async () => {
     await expect(signUpPortfolio("hello", "482913")).rejects.toBeInstanceOf(SignInError);
-    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(functions.invoke).not.toHaveBeenCalled();
   });
 
-  it("refuses a PIN that is not six digits, without spending a call on it", async () => {
+  it("refuses a PIN that is not six digits, without spending a call", async () => {
     await expect(signUpPortfolio("03217759959", "4829")).rejects.toBeInstanceOf(SignInError);
-    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(functions.invoke).not.toHaveBeenCalled();
   });
 
-  it("says the number is taken when Auth says so outright", async () => {
-    auth.signUp.mockResolvedValue({
-      data: { user: null, session: null },
-      error: { message: "User already registered" },
-    });
+  it("says the number is taken, and does not try to sign in", async () => {
+    functions.invoke.mockResolvedValue(refused("exists"));
 
     await expect(signUpPortfolio("03217759959", "482913")).rejects.toThrow(/pehle se hai/);
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
-  /*
-   * Auth hides an existing account behind a user with no identities when the
-   * project is configured to be discreet about it. Read as a success, that
-   * answer signs nobody in and loses whatever the person types next.
-   */
-  it("says the number is taken when Auth is being discreet about it", async () => {
-    auth.signUp.mockResolvedValue({
-      data: { user: { id: "someone", identities: [] }, session: null },
-      error: null,
-    });
-
-    await expect(signUpPortfolio("03217759959", "482913")).rejects.toThrow(/pehle se hai/);
-  });
-
-  it("calls a sign-up that did not sign anybody in a failure", async () => {
-    auth.signUp.mockResolvedValue({
-      data: { user: { id: "new", identities: [{ id: "x" }] }, session: null },
-      error: null,
-    });
-
-    await expect(signUpPortfolio("03217759959", "482913")).rejects.toThrow(/sign-in nahi hua/);
-  });
-
-  it("passes the shop's own words on when Auth is rate limiting", async () => {
-    auth.signUp.mockResolvedValue({
-      data: { user: null, session: null },
-      error: { message: "For security purposes, you can only request this after 54 seconds." },
-    });
-
+  it("says to wait when this address has asked too often", async () => {
+    functions.invoke.mockResolvedValue(refused("throttled"));
     await expect(signUpPortfolio("03217759959", "482913")).rejects.toThrow(/koshishein/);
   });
 
-  it("resolves when there is a session to show for it", async () => {
-    auth.signUp.mockResolvedValue(SIGNED_IN);
-    await expect(signUpPortfolio("03217759959", "482913")).resolves.toBeUndefined();
+  it("says to wait when the hour's ceiling is reached", async () => {
+    functions.invoke.mockResolvedValue(refused("busy"));
+    await expect(signUpPortfolio("03217759959", "482913")).rejects.toThrow(/bohat log/);
+  });
+
+  it("gives the plain failure when nothing readable came back", async () => {
+    functions.invoke.mockResolvedValue({ data: null, error: new Error("Failed to fetch") });
+    await expect(signUpPortfolio("03217759959", "482913")).rejects.toThrow(/nahi ban saka/);
+  });
+
+  /*
+   * The account exists by then. "Try again" would be answered with "this
+   * number is taken", which is true and no help: the way on is to sign in.
+   */
+  it("sends them to sign in when the account was made but the sign-in failed", async () => {
+    functions.invoke.mockResolvedValue(CREATED);
+    auth.signInWithPassword.mockResolvedValue({ error: { message: "Network error" } });
+
+    await expect(signUpPortfolio("03217759959", "482913")).rejects.toThrow(/sign in karein/);
   });
 });
 
