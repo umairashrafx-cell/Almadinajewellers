@@ -764,6 +764,39 @@ export const APP = defineStrings({
   "pfc.latest": ["The latest {n} changes.", "آخری {n} تبدیلیاں۔"],
   "pfc.with": ["With", "کس کے ساتھ"],
 
+  // The analytics screen: the value chart and the trading totals.
+  "pf.analytics": ["Analytics", "تجزیہ"],
+  "pfa.value": ["Value", "مالیت"],
+  "pfa.cost": ["Cost", "لاگت"],
+  "pfa.gap": ["Difference", "فرق"],
+  "pfa.window": ["Period", "مدت"],
+  "pfa.days": ["{n} days", "{n} دن"],
+  "pfa.all": ["All", "سب"],
+  "pfa.lakh": ["lakh", "لاکھ"],
+  "pfa.crore": ["cr", "کروڑ"],
+  "pfa.chartAlt": [
+    "Value and cost of your gold, {from} to {to}",
+    "آپ کے سونے کی مالیت اور لاگت، {from} سے {to} تک",
+  ],
+  "pfa.since": ["Board record from {date}", "بورڈ کا ریکارڈ {date} سے"],
+  "pfa.estimated": ["≈ Some days are estimates.", "≈ کچھ دن اندازہ ہیں۔"],
+  "pfa.missing": [
+    "Days with no rate for {list} are left out.",
+    "{list} کے ریٹ کے بغیر دن شامل نہیں۔",
+  ],
+  "pfa.thin": ["The chart starts on the second board day.", "چارٹ دوسرے بورڈ والے دن سے بنے گا۔"],
+  "pfa.none": [
+    "No board day since your first entry yet.",
+    "پہلے اندراج کے بعد ابھی کوئی بورڈ نہیں آیا۔",
+  ],
+  "pfa.now": ["Now", "اب"],
+  "pfa.trading": ["Bought and sold", "خرید و فروخت"],
+  "pfa.charges": ["Making and other charges", "بنوائی اور دیگر اخراجات"],
+  "pfa.held": ["Held", "موجود"],
+  "pfa.avgRate": ["Average rate paid", "اوسط ادا شدہ ریٹ"],
+  "pfa.boardRate": ["Today’s board", "آج کا بورڈ"],
+  "pfa.perTola": ["{amount} / tola", "{amount} فی تولہ"],
+
   // The add-purchase / record-sale form.
   "pfe.back": ["Back", "واپس"],
   "pfe.titlePurchase": ["Add purchase", "خریداری درج کریں"],

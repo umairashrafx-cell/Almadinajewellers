@@ -115,6 +115,15 @@ describe("valuing a holding", () => {
     expect(summary.holdings.find((h) => h.purity === "22K")?.estimated).toBe(false);
   });
 
+  it("calls 20K an estimate even on a day the 20K buying row is published", () => {
+    const summary = summarise([entry({ purity: "20K", karat: 20 })], BOARD);
+
+    // BOARD carries a 20K row, but that is what the shop pays. The selling
+    // rate a 20K holding is valued at is still worked out from pathor.
+    expect(summary.estimated).toEqual(["20K"]);
+    expect(summary.holdings[0]?.rate?.perTola).toBe(340400);
+  });
+
   it("refuses to publish a total that is missing a holding", () => {
     const summary = summarise([entry(), entry({ purity: "18K", karat: 18 })], THIN_BOARD);
 

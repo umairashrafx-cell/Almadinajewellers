@@ -1,4 +1,4 @@
-import { ChevronRight, ListOrdered, LogOut, Minus, Plus, RefreshCcw, Trash2 } from "lucide-react";
+import { ChartLine, ListOrdered, LogOut, Minus, Plus, RefreshCcw, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { useCustomerSession } from "@/hooks/use-customer-session";
@@ -48,6 +48,9 @@ const PortfolioEntryDetail = lazy(() =>
 const PortfolioChangesScreen = lazy(() =>
   import("./PortfolioBookScreen").then((m) => ({ default: m.PortfolioChangesScreen })),
 );
+const PortfolioAnalyticsScreen = lazy(() =>
+  import("./PortfolioAnalyticsScreen").then((m) => ({ default: m.PortfolioAnalyticsScreen })),
+);
 
 /**
  * My Gold Portfolio: what somebody holds, what it cost, and what it is worth at
@@ -56,8 +59,9 @@ const PortfolioChangesScreen = lazy(() =>
  * The dashboard, the door into it, the two actions that add to it -- a
  * purchase, and a sale of gold already held (PortfolioEntryScreen) -- the
  * whole book with each entry's correction and removal, and the changes made
- * to it (PortfolioBookScreen), and the way out of it: deleting the account,
- * which Google Play requires of any app that lets people make one.
+ * to it (PortfolioBookScreen), its value over time (PortfolioAnalyticsScreen),
+ * and the way out of it: deleting the account, which Google Play requires of
+ * any app that lets people make one.
  *
  * Every figure comes from src/lib/portfolio.ts and nothing here does
  * arithmetic of its own. The rules that file keeps are kept here by showing
@@ -267,7 +271,8 @@ type Sheet =
   | { to: "book" }
   | { to: "entry"; id: string }
   | { to: "edit"; id: string }
-  | { to: "changes" };
+  | { to: "changes" }
+  | { to: "analytics" };
 
 /** How deep the history entry landed on is, as the dashboard numbered it. */
 function depthOf(state: unknown): number {
@@ -433,6 +438,8 @@ function Dashboard({
           onBack={() => back()}
         />
       );
+    } else if (top.to === "analytics") {
+      screen = <PortfolioAnalyticsScreen entries={entries} board={board} onBack={() => back()} />;
     } else {
       screen = <PortfolioChangesScreen onBack={() => back()} />;
     }
@@ -518,6 +525,7 @@ function Dashboard({
             board={board}
             onOpen={(id) => open({ to: "entry", id })}
             onAll={() => open({ to: "book" })}
+            onAnalytics={() => open({ to: "analytics" })}
           />
           <DeleteAccount
             hasLedger={hasLedger}
@@ -537,11 +545,13 @@ function Book({
   board,
   onOpen,
   onAll,
+  onAnalytics,
 }: {
   entries: PortfolioEntry[];
   board: RateSnapshot | undefined;
   onOpen: (id: string) => void;
   onAll: () => void;
+  onAnalytics: () => void;
 }) {
   const t = useT();
 
@@ -669,11 +679,16 @@ function Book({
         ))}
       </ul>
 
-      <AppButton variant="quiet" className="mt-3" onClick={onAll}>
-        <ListOrdered className="h-4 w-4" aria-hidden="true" />
-        {t("pf.allEntries")}
-        <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-      </AppButton>
+      <div className="mt-3 flex gap-2">
+        <AppButton variant="quiet" className="flex-1" onClick={onAll}>
+          <ListOrdered className="h-4 w-4" aria-hidden="true" />
+          {t("pf.allEntries")}
+        </AppButton>
+        <AppButton variant="quiet" className="flex-1" onClick={onAnalytics}>
+          <ChartLine className="h-4 w-4" aria-hidden="true" />
+          {t("pf.analytics")}
+        </AppButton>
+      </div>
     </>
   );
 }

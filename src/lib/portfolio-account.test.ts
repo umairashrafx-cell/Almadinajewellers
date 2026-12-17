@@ -27,10 +27,16 @@ const rpc = vi.hoisted(() => vi.fn());
 const db = vi.hoisted(() => {
   const answers = new Map<string, unknown>();
   const calls: Array<{ table: string; method: string; args: unknown[] }> = [];
+  /* An answer that is a function is asked afresh for each query, so a test
+   * can hand back one page after another. */
+  const answer = (table: string) => {
+    const set = answers.get(table);
+    return typeof set === "function" ? (set as () => unknown)() : set;
+  };
 
   const from = (table: string) => {
     const builder: Record<string, (...args: unknown[]) => unknown> = {};
-    for (const method of ["select", "eq", "order", "update", "delete", "limit"]) {
+    for (const method of ["select", "eq", "order", "update", "delete", "limit", "in", "range"]) {
       builder[method] = (...args: unknown[]) => {
         calls.push({ table, method, args });
         return builder;
@@ -39,14 +45,14 @@ const db = vi.hoisted(() => {
     /* A query awaited without a closing call -- update().eq().select(), or
      * delete().eq() -- answers the same way the closing calls do. */
     builder["then"] = (resolve: unknown, reject: unknown) =>
-      Promise.resolve(answers.get(table)).then(
+      Promise.resolve(answer(table)).then(
         resolve as (value: unknown) => unknown,
         reject as (reason: unknown) => unknown,
       );
     for (const method of ["maybeSingle", "returns", "insert"]) {
       builder[method] = (...args: unknown[]) => {
         calls.push({ table, method, args });
-        return Promise.resolve(answers.get(table));
+        return Promise.resolve(answer(table));
       };
     }
     return builder;
@@ -62,8 +68,10 @@ vi.mock("@/integrations/supabase/client", () => ({
 import { customerEmail, SignInError } from "./customers";
 import {
   addPortfolioEntry,
+  BOARD_PAGE,
   deletePortfolioAccount,
   deletePortfolioEntry,
+  fetchBoardHistory,
   fetchMyPortfolio,
   fetchMyPortfolioAudit,
   PORTFOLIO_EMAIL_DOMAIN,
@@ -459,5 +467,46 @@ describe("fetchMyPortfolioAudit", () => {
   it("says the shop could not be reached rather than showing an empty trail", async () => {
     db.answers.set("gold_portfolio_audit", { data: null, error: { message: "down" } });
     await expect(fetchMyPortfolioAudit()).rejects.toThrow(/nahi pohanch sake/);
+  });
+});
+
+describe("fetchBoardHistory", () => {
+  beforeEach(() => {
+    db.calls.length = 0;
+    db.answers.clear();
+  });
+
+  const row = (n: number) => ({
+    rate_date: `2026-${String(8 + Math.floor(n / 90)).padStart(2, "0")}-${String((n % 28) + 1).padStart(2, "0")}`,
+    karat: ["24K", "23.65K", "22K"][n % 3]!,
+    rate_per_gram_pkr: 30000,
+    rate_per_tola_pkr: 350000,
+  });
+
+  it("reads the board's own gold rows, a page at a time, until a short page", async () => {
+    const pages = [
+      Array.from({ length: BOARD_PAGE }, (_, i) => row(i)),
+      Array.from({ length: 5 }, (_, i) => row(i)),
+    ];
+    db.answers.set("gold_rates", () => ({ data: pages.shift() ?? [], error: null }));
+
+    const days = await fetchBoardHistory();
+
+    const ranges = db.calls.filter((c) => c.method === "range").map((c) => c.args);
+    expect(ranges).toEqual([
+      [0, BOARD_PAGE - 1],
+      [BOARD_PAGE, 2 * BOARD_PAGE - 1],
+    ]);
+    expect(db.calls.find((c) => c.method === "in")?.args).toEqual([
+      "karat",
+      ["24K", "23.65K", "22K"],
+    ]);
+    expect(days.length).toBeGreaterThan(0);
+    expect(days.map((d) => d.date)).toEqual([...days.map((d) => d.date)].sort());
+  });
+
+  it("says the shop could not be reached when the read fails", async () => {
+    db.answers.set("gold_rates", { data: null, error: { message: "fetch failed" } });
+    await expect(fetchBoardHistory()).rejects.toThrow(/Internet/);
   });
 });
