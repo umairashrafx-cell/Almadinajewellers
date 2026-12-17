@@ -9,8 +9,8 @@
  * WHY A FUNCTION AND NOT supabase.auth.signUp(). Public sign-up lets the caller
  * choose the address. Then nothing but the app's own code keeps a self-made
  * account out of the ledger's space, <number>@customers.<the shop's domain>,
- * and a person who can call Auth directly is not using the app's code. The
- * project's public sign-up is to be switched off for that reason, and this is
+ * and a person who can call Auth directly is not using the app's code. So this
+ * design REQUIRES the project's public sign-up to be off, and this function is
  * what replaces it: here the address is built from a domain fixed in rules.ts,
  * the request cannot name one, and the one key that can create any account at
  * all never leaves the server. It also means no confirmation mail is attempted

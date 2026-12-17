@@ -28,7 +28,7 @@ import { isValidPin, normaliseCustomerPhone, PIN_LENGTH, SignInError } from "./c
  * The domain below is only this file's choice. With Auth's public sign-up
  * open, anybody calling Auth directly chooses their own address, the ledger's
  * included, and nothing in this file is in the way. So the project's public
- * sign-up is switched off, and the account is made by a function that builds
+ * sign-up must be off, and the account is made by a function that builds
  * the address itself and limits how often it will (supabase/functions/
  * portfolio-signup). That also confirms the account as it is made: Auth would
  * otherwise mail a confirmation link to a domain with no mailbox.

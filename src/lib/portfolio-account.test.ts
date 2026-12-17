@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * The two things worth pinning are both about where an account comes from:
  * that a self-made account can never land in the ledger's own address space,
  * and that it is opened by the sign-up function and never by Auth's public
- * sign-up -- which is switched off on the project, because with it on, anybody
+ * sign-up -- which the project must keep off, because with it on, anybody
  * calling Auth directly chooses their own address.
  */
 const auth = vi.hoisted(() => ({
