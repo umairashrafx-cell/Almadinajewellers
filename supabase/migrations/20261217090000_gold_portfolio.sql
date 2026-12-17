@@ -729,6 +729,15 @@ GRANT EXECUTE ON FUNCTION public.portfolio_usage_summary() TO authenticated, ser
 -- cannot read, correct or help with an individual portfolio, and
 -- portfolio_usage_summary() above is the whole of what an administrator can
 -- learn. Privacy, or support. It cannot be both.
+--
+-- AND THE LIMIT OF THAT CLAIM, so nobody reads more into these policies than
+-- they do. They keep staff out of the panel and out of the API. They do not
+-- keep out whoever can reset a sign-in's PIN: a password reset through Auth
+-- makes that account enterable, and then everything below says yes, because
+-- the person asking IS the account. That is equally true of the ledger and is
+-- not a hole these policies could close -- it is what holding the keys to an
+-- auth project means. The honest statement is that the shop cannot read a
+-- portfolio in the ordinary course of its work, not that it could never.
 
 ALTER TABLE public.gold_portfolios ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gold_portfolio_transactions ENABLE ROW LEVEL SECURITY;
