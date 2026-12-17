@@ -33,8 +33,9 @@ audit has been brought in line with it.
    `customers` (#268). Anybody without a ledger account signs up in an address
    space of their own, which can never collide with the addresses the shop
    creates at the counter (#269). The warning above held: a sign-up brought an
-   abuse question of its own, and it was answered by keeping that address
-   space separate. Both costs of that choice are written up in §2.3.
+   abuse question of its own. It was answered by keeping that address space
+   separate, and by having the server open those accounts, with a limit on how
+   fast (#269). Both costs of that choice are written up in §2.3.
 
 2. **Which rate decides what a holding is worth?**
    The shop publishes three gold rates it sells at (24K, 23.65K Pathor, 22K) and
@@ -191,7 +192,8 @@ Read `src/lib/customers.ts` before designing anything that signs anybody in.
   (Deno, service-role, gated on `is_admin()` through the caller's own token) has
   three actions: `create`, `set-pin`, `delete`. There is no self-registration
   anywhere in this codebase. (That was true when this audit was written. #269
-  adds one for the portfolio only, in its own address space; see §2.3.)
+  adds one for the portfolio only: the `portfolio-signup` Edge Function, which
+  opens accounts in their own address space behind a rate gate; see §2.3.)
 - The customer can change their own PIN (`changePin` → `auth.updateUser`).
 - Every sign-in failure says the same thing, on purpose, so the form cannot be
   used to ask whether a given person banks here.
@@ -236,7 +238,10 @@ only for the people the shop has written down. So:
   the address the real owner is given at the counter later. The shop's account
   creation would then fail for a customer standing in front of it, or, if it
   were ever changed to reuse an existing sign-in, it would hand the stranger
-  somebody else's debt.
+  somebody else's debt. **The server opens these accounts**, through the
+  `portfolio-signup` Edge Function, and not Auth's public sign-up. Public
+  sign-up lets the caller choose the address, the ledger's included, so this
+  design needs it off.
 
 That choice has two costs, and both were accepted:
 
@@ -795,6 +800,8 @@ authoritative version: where this sketch differs from it, follow the migration.
   `sellingRateFor`, with the derived flag carried through. (Folded in: #268.)
 - `src/lib/portfolio-account.ts` and its test — the sign-up and sign-in for a
   person without a ledger account, in its own address space (#269).
+- `supabase/functions/portfolio-signup/` — the Edge Function that opens those
+  accounts, with its rules and their tests (#269).
 
 **New, app side (screens only):**
 
@@ -815,9 +822,10 @@ authoritative version: where this sketch differs from it, follow the migration.
 
 **New, database:**
 
-- one migration under `supabase/migrations/`, written but **not applied** —
-  `db push` and `apply_migration` are refused in this project, so the owner
-  applies it, and the rollout order matters because Vercel deploys `master`
+- two migrations under `supabase/migrations/`. The portfolio tables (#268)
+  were **applied to the live database on 17 December**, at the owner's
+  go-ahead. The sign-up gate, `portfolio_signup_gate()` (#269), is not applied
+  yet. The rollout order still matters, because Vercel deploys `master`
   immediately (see `docs/migration-rollout-checklist.md`).
 
 **Not touched:** the Android package ID, the signing config, the Play listing,
@@ -889,11 +897,13 @@ approved.
 **Stage 0 — decisions.** The four questions in §0. Nothing is built first.
 _Done: answered 17 December._
 
-**Stage 1 — the migration, written and reviewed, not applied.** Tables,
+**Stage 1 — the migration.** Tables,
 constraints, generated columns, RLS, the guard trigger, the audit trigger, the
 aggregate function. Reviewed against the two-account RLS test plan in the
 technical plan. The owner applies it, following
-`docs/migration-rollout-checklist.md`. _Written in #268; not applied yet._
+`docs/migration-rollout-checklist.md`. _Written in #268. Applied to the live
+database on 17 December and checked there with a two-user test, which was
+rolled back afterwards._
 
 **Stage 2 — `src/lib/portfolio.ts` and its tests, with no UI at all.**
 Conversions both ways, purity-adjusted valuation, acquisition cost,
@@ -906,7 +916,10 @@ exists. _Done in #268, 17 tests._
 the 24K rate with its timestamp, the chart from `src/lib/rate-trend.ts`. No
 writes. Verifiable against test rows filed by hand. **This stage also needs the
 sign-up screen**, because a person without a ledger account cannot reach the
-dashboard any other way. Its library is #269.
+dashboard any other way. Its library, and the Edge Function that opens the
+account, are in #269. Before that screen reaches Play, the app also needs a way
+to delete the account it lets people make. Play requires one, in the app and as
+a web link.
 
 **Stage 4 — add purchase and record sale.** The forms and the two-tap race test.
 The refusal to sell more than the customer holds already exists, as a trigger in

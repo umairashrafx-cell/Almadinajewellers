@@ -6,8 +6,8 @@ it. Where the two disagree, the audit is the one that was checked against real
 rows.
 
 Stages 1 and 2 have since been built: the migration and the arithmetic are in
-#268, and the sign-up library is in #269. The migration has **not** been applied
-yet. The SQL below is the specification that was reviewed. **Where it differs
+#268, and the sign-up is in #269: a library, plus the Edge Function that opens the
+account. The migration was **applied to the live database on 17 December**. The SQL below is the specification that was reviewed. **Where it differs
 from the migration, follow the migration** — the next section lists every
 difference.
 
@@ -42,7 +42,10 @@ and the sections below have been updated to match.
   `<number>@portfolio.<the shop's domain>` and can never land on the ledger's
   `<number>@customers.…`. Audit §2.3 explains why, and records the two costs
   that were accepted: numbers are not verified, and one person can end up with
-  two accounts. §8's "No self-registration" no longer holds.
+  two accounts. §8's "No self-registration" no longer holds. The account is
+  opened by the `portfolio-signup` Edge Function, behind
+  `portfolio_signup_gate()`, and never by Auth's public sign-up, which would let
+  the caller choose any address.
 - **The oversell check is a trigger, not `portfolio_record_sale`.** It runs
   `AFTER INSERT OR UPDATE OR DELETE` on the transactions table, locks the parent
   portfolio row, and refuses with `portfolio.oversell:<purity>:<grams>`. It
