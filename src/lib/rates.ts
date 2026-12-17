@@ -376,19 +376,27 @@ function normaliseGoldPurity(purity: string): { karat: string; value: number } |
 /**
  * The rate for gold of a given purity, valued at its actual purity.
  *
- * The board's own rows — 24K piece and 22K jewellery — are returned as
- * published. Everything else, the 20K buying row included, is the **pathor**
- * rate in proportion to its gold content, rounded to the nearest hundred per
- * tola.
+ * Every rate the shop publishes is returned as published: the board's own rows
+ * — 24K piece, 23.65K pathor, 22K jewellery — and BUY_KARAT, the 20K buying
+ * row, which is published with them and only kept off the board. Those are
+ * prices the shop set, and none of them is re-derived.
  *
- * Pathor rather than the piece rate because that is the basis the shop's own
- * jewellery price is built on: 23.65 x 22/24 lands on the published 22K to the
- * hundred. The published 20K row is derived the same way in the admin, so this
- * agrees with it; deriving here rather than reading it keeps one rule for every
- * purity, and keeps this calculator and the rate page's quoting the same figure
- * for the same purity. A hallmark the preset buttons do not list, 19.5K say,
- * is priced by that same rule; a label that is not a gold purity at all, like
+ * Everything else — 21K, 18K, and any hallmark a customer brings in — is the
+ * **pathor** rate in proportion to its gold content, rounded to the nearest
+ * hundred per tola. Pathor rather than the piece rate because that is the
+ * basis the shop's own jewellery price is built on: pathor x 11/12 lands on
+ * the published 22K. A hallmark the preset buttons do not list, 19.5K say, is
+ * priced by that same rule; a label that is not a gold purity at all, like
  * silver's 999 or a 25K that cannot exist, is refused rather than priced.
+ *
+ * This used to derive 20K as well, on the stated grounds that "the published
+ * 20K row is derived the same way in the admin, so this agrees with it". The
+ * admin's derive button does do that — but it is a button, not the rule, and
+ * the published history says the shop mostly types these rows by hand: across
+ * 102 published days the 20K row matches that derivation on 16 of them, and in
+ * September 2026 it sat about Rs 5,500 a tola away, having been worked from
+ * the piece rate instead. A published figure is not a formula's output; it is
+ * what the shop stood behind that morning.
  *
  * Nothing is returned for the fallback snapshot. Its figures exist so a rate
  * band never renders empty; an estimate built on them would quote a customer
@@ -403,7 +411,33 @@ export function buyingRateFor(
   const selected = normaliseGoldPurity(purity);
   if (!selected) return undefined;
 
-  if (RATE_BOARD.some((row) => row.karat === selected.karat)) {
+  /*
+   * The board's rows, and the buying row with them.
+   *
+   * BUY_KARAT is published every morning alongside the board — it is simply
+   * kept off it, because a buying rate shown among four selling rates reads as
+   * a fifth thing on offer. It is still a figure the shop set, and on THIS
+   * side of the counter it is the figure: `BuyingRateCard` headlines it as
+   * "The 20K rate · paid for jewellery", and the sell page's own FAQ promises
+   * that "the calculator on this page does the same arithmetic".
+   *
+   * It was not in this test, so asking this function for 20K re-derived it
+   * from pathor and disagreed with the headline above the calculator. Today
+   * that is Rs 100 a tola; across the published history it reaches Rs 5,700,
+   * because the shop types these rows by hand and in September was deriving
+   * the buying row from the piece rate rather than from pathor. Either way the
+   * published figure is the one the shop stands behind, and a quote that
+   * differs from the card beside it is a quote the customer has already caught.
+   *
+   * Deliberately only here. `sellingRateFor` must go on deriving 20K: there is
+   * no published 20K SELLING rate, and handing it this row would quote a buyer
+   * the price the shop pays rather than the price it charges — which is a far
+   * worse error than the hundred rupees this fixes.
+   */
+  const onBoard =
+    selected.karat === BUY_KARAT || RATE_BOARD.some((row) => row.karat === selected.karat);
+
+  if (onBoard) {
     const published = rateFor(snapshot, selected.karat);
     if (published) return { ...published, karat: selected.karat };
   }
