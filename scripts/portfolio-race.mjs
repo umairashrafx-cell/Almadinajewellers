@@ -29,6 +29,14 @@
  * app's sign-in derives them from a number and PIN. The database address and
  * public key come from .env, as the app's do. RACE_RUNS changes the count.
  * Exits non-zero on the first round that breaks a rule.
+ *
+ * PACED, because of the site's own throttle (public.check_request): one
+ * address may make 200 writes in ten minutes, and a round makes about eight.
+ * Run straight through, the test is stopped by the throttle at round 25 or
+ * so -- sooner if the address wrote anything else lately -- which looks like
+ * a failure and is the throttle working. So it runs RACE_BATCH rounds
+ * (default 15, ~120 writes, leaving room for anybody else on the same
+ * connection) and then waits out the window before the next batch.
  */
 import { createClient } from "@supabase/supabase-js";
 
@@ -38,8 +46,20 @@ const email = process.env.RACE_EMAIL;
 const password = process.env.RACE_PASSWORD;
 const runs = Number(process.env.RACE_RUNS ?? 50);
 const deleteAccount = process.argv.includes("--delete-account");
+const batch = Number(process.env.RACE_BATCH ?? 15);
+/** The throttle's window is ten minutes; a little over, to be clear of it. */
+const PAUSE_MS = 11 * 60_000;
 
-if (!url || !key || !email || !password || !Number.isInteger(runs) || runs < 1) {
+if (
+  !url ||
+  !key ||
+  !email ||
+  !password ||
+  !Number.isInteger(runs) ||
+  runs < 1 ||
+  !Number.isInteger(batch) ||
+  batch < 1
+) {
   console.error("Usage: RACE_EMAIL=... RACE_PASSWORD=... bun scripts/portfolio-race.mjs");
   console.error("(the database address and key are read from .env)");
   process.exit(2);
@@ -125,6 +145,10 @@ if (ensureError || typeof portfolioId !== "string") {
 }
 
 for (let round = 1; round <= runs; round++) {
+  if (round > 1 && (round - 1) % batch === 0) {
+    console.log(`${round - 1}/${runs} rounds held; waiting out the throttle's window`);
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+  }
   await reset(a, portfolioId);
   const tens = await race(a, b, portfolioId, "sale", 10);
   check(round, "10 g + 10 g sales", tens === 1, `${tens} saved, expected 1`);
