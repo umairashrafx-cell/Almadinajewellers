@@ -388,7 +388,7 @@ function Dashboard({
               refresh={rates.refresh}
             />
           </div>
-          <div className="mt-5 flex gap-2">
+          <div className="my-5 flex gap-2">
             <AppButton className="flex-1" onClick={() => openEntry("purchase")}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t("pf.addPurchase")}
