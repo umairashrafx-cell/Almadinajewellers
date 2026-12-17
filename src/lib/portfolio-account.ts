@@ -10,8 +10,10 @@ import {
   SignInError,
 } from "./customers";
 import type { PortfolioEntry } from "./portfolio";
+import { type BoardRow, boardDays, SERIES_KARATS } from "./portfolio-analytics";
 import type { AuditRow } from "./portfolio-book";
 import type { NewEntry } from "./portfolio-entry";
+import type { RateSnapshot } from "./rates";
 
 /** The portfolio tables are newer than the generated types, as the ledger's were. */
 const untyped = supabase as unknown as SupabaseClient;
@@ -376,6 +378,40 @@ export async function fetchMyPortfolioAudit(): Promise<AuditRow[]> {
 
   if (error) throw new Error(UNREACHABLE);
   return data ?? [];
+}
+
+/** PostgREST hands back at most this many rows a request: a year of three
+ *  purities is just over it. */
+export const BOARD_PAGE = 1000;
+
+/**
+ * Every published day of the board's own gold rows, oldest first, for the
+ * value chart (./portfolio-analytics).
+ *
+ * gold_rates is public, so this needs no session. It is read a page at a time
+ * until a short page says there is no more: asked for in one request, the
+ * history would quietly stop at a thousand rows a year from now.
+ */
+export async function fetchBoardHistory(): Promise<RateSnapshot[]> {
+  const rows: BoardRow[] = [];
+
+  for (let from = 0; ; from += BOARD_PAGE) {
+    const { data, error } = await untyped
+      .from("gold_rates")
+      .select("rate_date, karat, rate_per_gram_pkr, rate_per_tola_pkr")
+      .in("karat", [...SERIES_KARATS])
+      .order("rate_date", { ascending: true })
+      .order("karat", { ascending: true })
+      .range(from, from + BOARD_PAGE - 1)
+      .returns<BoardRow[]>();
+
+    if (error) throw new Error(UNREACHABLE);
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < BOARD_PAGE) break;
+  }
+
+  return boardDays(rows);
 }
 
 export type DeletedScope = "account" | "portfolio";

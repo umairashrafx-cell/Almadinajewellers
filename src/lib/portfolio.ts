@@ -32,7 +32,13 @@
  */
 
 import { toMilligrams, toPaisa } from "./customers";
-import { type MetalRate, type RateSnapshot, rateFor, sellingRateFor, TOLA_IN_GRAMS } from "./rates";
+import {
+  boardSells,
+  type MetalRate,
+  type RateSnapshot,
+  sellingRateFor,
+  TOLA_IN_GRAMS,
+} from "./rates";
 
 /** Gold acquired, or gold disposed of. The schema allows no third direction. */
 export type PortfolioKind = "purchase" | "sale";
@@ -296,10 +302,11 @@ export function holdings(entries: readonly PortfolioEntry[]): PortfolioHolding[]
 /**
  * Price one holding at today's board.
  *
- * `estimated` is settled here rather than in rates.ts: a published row exists
- * for this purity, or sellingRateFor worked it out from pathor. That is the
- * estimate flag audit 3.5(b) found missing, answered inside this feature
- * without changing a function the whole site already depends on.
+ * `estimated` is whether sellingRateFor worked the rate out from pathor rather
+ * than reading the board's own selling row -- the estimate flag audit 3.5(b)
+ * found missing. It asks boardSells and not "is there a row for this purity":
+ * 20K has a row every day, but it is the shop's buying rate, and a 20K holding
+ * is still valued at a selling rate worked out from pathor.
  */
 export function valueHolding(
   holding: PortfolioHolding,
@@ -325,7 +332,7 @@ export function valueHolding(
   return {
     ...holding,
     rate,
-    estimated: !rateFor(snapshot, holding.purity),
+    estimated: !boardSells(holding.purity),
     marketValuePkr,
     unrealisedPkr,
     returnPct: holding.costBasisPkr > 0 ? (unrealisedPkr / holding.costBasisPkr) * 100 : null,

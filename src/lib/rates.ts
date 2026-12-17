@@ -479,7 +479,7 @@ export function sellingRateFor(
   const selected = normaliseGoldPurity(purity);
   if (!selected) return undefined;
 
-  if (RATE_BOARD.some((row) => row.karat === selected.karat)) {
+  if (boardSells(purity)) {
     return rateFor(snapshot, selected.karat);
   }
 
@@ -489,6 +489,20 @@ export function sellingRateFor(
 
   const perTola = roundRateToHundred((base.perTola * selected.value) / 24);
   return { karat: selected.karat, perTola, perGram: perGramFromTola(perTola) };
+}
+
+/**
+ * Whether the board sells this purity at a rate of its own, which
+ * sellingRateFor then returns as published, or whether it is worked out from
+ * pathor -- an estimate, however exact the arithmetic.
+ *
+ * Asked about the purity and not about the snapshot: 20K has a published row
+ * every day, but that row is what the shop pays (BUY_KARAT), so a published
+ * 20K figure does not make a 20K selling rate anything but derived.
+ */
+export function boardSells(purity: string): boolean {
+  const selected = normaliseGoldPurity(purity);
+  return Boolean(selected && RATE_BOARD.some((row) => row.karat === selected.karat));
 }
 
 /**

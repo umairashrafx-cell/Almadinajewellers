@@ -22,6 +22,11 @@ export const MARKETS_KEY = "amj:cache:markets";
 /** The shop's collections, so the custom-order form can name them offline. */
 export const CATEGORIES_KEY = "amj:cache:categories";
 /**
+ * Every published day of the board, for the portfolio's value chart. Public
+ * figures, nothing of anybody's own: kept so the chart opens with no signal.
+ */
+export const BOARD_HISTORY_KEY = "amj:cache:board-history";
+/**
  * One piece's description, under its own slug.
  *
  * Per piece rather than one list, because the catalogue query does not carry

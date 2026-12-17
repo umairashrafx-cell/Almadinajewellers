@@ -153,7 +153,7 @@ export type TrendGeometry = {
  * labelled 394,837 and 397,112, which is a chart that has measured itself
  * rather than the rate.
  */
-function niceStep(span: number, target = 4): number {
+export function niceStep(span: number, target = 4): number {
   if (!(span > 0)) return 1;
   const raw = span / target;
   const magnitude = 10 ** Math.floor(Math.log10(raw));
