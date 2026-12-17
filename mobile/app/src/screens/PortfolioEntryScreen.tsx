@@ -2,37 +2,31 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { DateInput, type DateInputProps } from "@astryxdesign/core/DateInput";
 import { FormLayout } from "@astryxdesign/core/FormLayout";
-import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
-import { InternationalizationProvider } from "@astryxdesign/core/i18n";
-import { Icon } from "@astryxdesign/core/Icon";
-import { IconButton } from "@astryxdesign/core/IconButton";
 import { NumberInput } from "@astryxdesign/core/NumberInput";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Text } from "@astryxdesign/core/Text";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { Theme } from "@astryxdesign/core/theme";
 import { VStack } from "@astryxdesign/core/VStack";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useMemo, useState } from "react";
-
-import "../astryx.css";
 
 import { formatLedgerPKR } from "@/lib/customers";
 import { pktDay } from "@/lib/pkt";
 import type { PortfolioEntry, PortfolioKind } from "@/lib/portfolio";
-import { addPortfolioEntry } from "@/lib/portfolio-account";
+import { addPortfolioEntry, updatePortfolioEntry } from "@/lib/portfolio-account";
 import {
   boardRate,
   EARLIEST_DAY,
   ENTRY_PURITIES,
+  formFromEntry,
   fromGrams,
   goldValue,
   heldByPurity,
   MAX_NOTES,
   readEntry,
+  shortfallAfter,
   toRatePerTola,
   type EntryProblem,
   type WeightUnit,
@@ -40,18 +34,16 @@ import {
 import { TOLA_IN_GRAMS, type RateSnapshot } from "@/lib/rates";
 import { ledgerProblem } from "@/lib/strings/ledger";
 
-import { almadinaTheme } from "../lib/astryx-theme";
-import { ASTRYX_URDU } from "../lib/astryx-urdu";
+import { AstryxFrame, given, ScreenHeader } from "../components/AstryxFrame";
 import { useT } from "../lib/strings";
 
 /**
- * Add a purchase, or record a sale: one form, two modes.
+ * Add a purchase, or record a sale: one form, two modes -- and the same form
+ * again, filled in, to correct one already saved.
  *
- * Built from Astryx components in Astryx's own theme (lib/astryx-theme.ts),
- * which points every colour back at the app's tokens, so it reads as the
- * app's screen while the controls -- the date picker, the number boxes, the
- * unit switches -- are Astryx's. The Theme is mounted here and nowhere else:
- * it lives exactly as long as the form is open.
+ * Built from Astryx components inside AstryxFrame, so it reads as the app's
+ * screen while the controls -- the date picker, the number boxes, the unit
+ * switches -- are Astryx's.
  *
  * What it promises, from the plan (section 7.2):
  *   - the board's rate fills the rate box and is labelled as the board's; a
@@ -61,17 +53,17 @@ import { useT } from "../lib/strings";
  *   - a sale offers only what is held, says how much, and stops at it
  *   - nothing is lost if the save fails: the form keeps every box, says it was
  *     not saved, and queues nothing (section 6.4)
+ *
+ * Correcting an entry (`editing`) opens with its own figures, in grams and
+ * per tola as the row keeps them, and saves over it. A sale being corrected
+ * can take back the gold it took; a purchase cannot be cut below what has
+ * since been sold out of it. The database checks both again, and its audit
+ * trigger keeps the entry as it was.
  */
-export function PortfolioEntryScreen({
-  kind,
-  entries,
-  portfolioId,
-  preferredUnit,
-  board,
-  onBack,
-  onSaved,
-}: {
+export function PortfolioEntryScreen(props: {
   kind: PortfolioKind;
+  /** The entry being corrected, or undefined for a new one. */
+  editing?: PortfolioEntry | undefined;
   entries: readonly PortfolioEntry[];
   portfolioId: string | null;
   preferredUnit: WeightUnit;
@@ -79,32 +71,16 @@ export function PortfolioEntryScreen({
   onBack: () => void;
   onSaved: (kind: PortfolioKind) => void;
 }) {
-  const t = useT();
-  const ur = t.lang === "ur";
-
   return (
-    <InternationalizationProvider
-      locale={ur ? "ur-PK" : "en-PK"}
-      dir={ur ? "rtl" : "ltr"}
-      overrides={{ "ur-PK": ASTRYX_URDU }}
-    >
-      <Theme theme={almadinaTheme}>
-        <EntryForm
-          kind={kind}
-          entries={entries}
-          portfolioId={portfolioId}
-          preferredUnit={preferredUnit}
-          board={board}
-          onBack={onBack}
-          onSaved={onSaved}
-        />
-      </Theme>
-    </InternationalizationProvider>
+    <AstryxFrame>
+      <EntryForm {...props} />
+    </AstryxFrame>
   );
 }
 
 function EntryForm({
   kind,
+  editing,
   entries,
   portfolioId,
   preferredUnit,
@@ -116,32 +92,36 @@ function EntryForm({
   const sale = kind === "sale";
 
   /*
-   * The entry's id, made once, when the form opens.
+   * The entry's id, made once, when the form opens -- or the saved entry's
+   * own, when it is being corrected.
    *
-   * Every attempt to save this form sends the same id, so a second tap, or a
-   * retry after an answer that never arrived, cannot file the entry twice:
-   * the database refuses the duplicate and addPortfolioEntry takes that as
-   * saved.
+   * Every attempt to save a new entry sends the same id, so a second tap, or
+   * a retry after an answer that never arrived, cannot file it twice: the
+   * database refuses the duplicate and addPortfolioEntry takes that as saved.
    */
-  const [id] = useState(newId);
+  const [id] = useState(() => editing?.id ?? newId());
+  const [start] = useState(() => (editing ? formFromEntry(editing) : null));
 
-  const held = useMemo(() => heldByPurity(entries), [entries]);
+  /* A sale being corrected gets back, while it is open, the gold it took. */
+  const held = useMemo(() => heldByPurity(entries, editing?.id), [entries, editing?.id]);
   /* A sale offers what is held, the largest holding first and chosen. */
   const purities = sale
     ? [...held.entries()].sort((a, b) => b[1] - a[1]).map(([purity]) => purity)
     : [...ENTRY_PURITIES];
 
-  const [date, setDate] = useState(() => pktDay(new Date()));
-  const [weight, setWeight] = useState<number | null>(null);
-  const [weightUnit, setWeightUnit] = useState<WeightUnit>(preferredUnit);
-  const [purity, setPurity] = useState(() => (sale ? (purities[0] ?? "") : "22K"));
-  const [typedRate, setTypedRate] = useState<number | null>(null);
-  const [rateUnit, setRateUnit] = useState<WeightUnit>("tola");
-  const [amountPaid, setAmountPaid] = useState<number | null>(null);
-  const [making, setMaking] = useState<number | null>(null);
-  const [other, setOther] = useState<number | null>(null);
-  const [counterparty, setCounterparty] = useState("");
-  const [notes, setNotes] = useState("");
+  const [date, setDate] = useState(() => start?.date ?? pktDay(new Date()));
+  const [weight, setWeight] = useState<number | null>(start?.weight ?? null);
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>(start?.weightUnit ?? preferredUnit);
+  const [purity, setPurity] = useState(() => start?.purity ?? (sale ? (purities[0] ?? "") : "22K"));
+  /* A saved entry's rate is the customer's, typed; the board's is offered
+   * beside it, as on a new one. */
+  const [typedRate, setTypedRate] = useState<number | null>(start?.rate ?? null);
+  const [rateUnit, setRateUnit] = useState<WeightUnit>(start?.rateUnit ?? "tola");
+  const [amountPaid, setAmountPaid] = useState<number | null>(start?.amountPaid ?? null);
+  const [making, setMaking] = useState<number | null>(start?.making ?? null);
+  const [other, setOther] = useState<number | null>(start?.other ?? null);
+  const [counterparty, setCounterparty] = useState(start?.counterparty ?? "");
+  const [notes, setNotes] = useState(start?.notes ?? "");
 
   const [attempted, setAttempted] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -189,8 +169,16 @@ function EntryForm({
     setFailure(null);
     if (!read.ok) return;
 
+    /* A purchase cut below what was later sold out of it: said here, in the
+     * screen's words, rather than after a round trip. */
+    if (editing && shortfallAfter(entries, id, read.entry)) {
+      setFailure(t("pfd.soldFromIt"));
+      return;
+    }
+
     try {
-      await addPortfolioEntry(id, read.entry, portfolioId);
+      if (editing) await updatePortfolioEntry(id, read.entry);
+      else await addPortfolioEntry(id, read.entry, portfolioId);
       onSaved(kind);
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
@@ -198,10 +186,14 @@ function EntryForm({
     }
   };
 
+  const title = editing
+    ? t(sale ? "pfe.titleEditSale" : "pfe.titleEditPurchase")
+    : t(sale ? "pfe.titleSale" : "pfe.titlePurchase");
+
   if (sale && purities.length === 0) {
     return (
       <VStack gap={6}>
-        <Header title={t("pfe.titleSale")} onBack={onBack} />
+        <ScreenHeader title={title} onBack={onBack} />
         <Text type="body" color="secondary">
           {t("pfe.noHoldings")}
         </Text>
@@ -211,7 +203,7 @@ function EntryForm({
 
   return (
     <VStack gap={6}>
-      <Header title={t(sale ? "pfe.titleSale" : "pfe.titlePurchase")} onBack={onBack} />
+      <ScreenHeader title={title} onBack={onBack} />
 
       <FormLayout>
         <DateInput
@@ -372,7 +364,7 @@ function EntryForm({
       {failure ? <Banner status="error" title={failure} /> : null}
 
       <Button
-        label={t(sale ? "pfe.saveSale" : "pfe.savePurchase")}
+        label={t(editing ? "pfe.saveChanges" : sale ? "pfe.saveSale" : "pfe.savePurchase")}
         variant="primary"
         size="lg"
         width="100%"
@@ -385,34 +377,6 @@ function EntryForm({
 /** A Gregorian day as DateInput types it. Only days the form made itself, or
  *  the picker handed back, are ever cast to it. */
 type Day = NonNullable<DateInputProps["value"]>;
-
-/**
- * An optional prop, given only when there is a value for it. The project
- * builds with exactOptionalPropertyTypes, where `prop={undefined}` is not the
- * same as leaving the prop out, and Astryx's props are typed as the latter.
- */
-function given<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
-  return value === undefined ? {} : ({ [key]: value } as { [P in K]?: V });
-}
-
-/** The screen's title, with the way back before it. Android's back button
- *  does the same thing, through the history entry the dashboard pushed. */
-function Header({ title, onBack }: { title: string; onBack: () => void }) {
-  const t = useT();
-  return (
-    <HStack gap={2} vAlign="center">
-      <IconButton
-        label={t("pfe.back")}
-        icon={<Icon icon={t.lang === "ur" ? ArrowRight : ArrowLeft} />}
-        variant="ghost"
-        onClick={onBack}
-      />
-      <Heading level={1} weight="normal">
-        {title}
-      </Heading>
-    </HStack>
-  );
-}
 
 /** "Gold at this rate: Rs. 3,58,500 · Difference + Rs. 500", or nothing until
  *  there is a weight and a rate to work it from. */

@@ -10,6 +10,7 @@ import {
   SignInError,
 } from "./customers";
 import type { PortfolioEntry } from "./portfolio";
+import type { AuditRow } from "./portfolio-book";
 import type { NewEntry } from "./portfolio-entry";
 
 /** The portfolio tables are newer than the generated types, as the ledger's were. */
@@ -248,6 +249,11 @@ export async function fetchMyPortfolio(): Promise<MyPortfolio | null> {
 const NOT_SAVED = "Save nahi hua. Internet check kar ke dobara try karein.";
 const OVERSELL = "Itna sona aap ke paas nahi hai.";
 const FUTURE = "Aane wali tareekh ki entry nahi ho sakti.";
+/* An edit or a delete that would leave a later sale bigger than what was
+ * bought: the purchase it came out of cannot shrink under it. */
+const SOLD_FROM_IT = "Is khareed mein se sona bech chuke hain. Pehle woh bikri theek karein.";
+const GONE = "Yeh entry ab maujood nahi.";
+const NOT_DELETED = "Delete nahi hua. Internet check kar ke dobara try karein.";
 
 /** Postgres' unique_violation: a row with this id is already in the table. */
 const ALREADY_THERE = "23505";
@@ -287,11 +293,89 @@ export async function addPortfolioEntry(
     .insert({ id, portfolio_id: portfolio, ...entry });
 
   if (!error || error.code === ALREADY_THERE) return;
+  /* Only a new sale can be more than is held; a new purchase never takes
+   * gold away. */
+  throw new Error(refusal(error.message, "sale") ?? NOT_SAVED);
+}
 
-  const message = error.message ?? "";
-  if (message.includes("portfolio.oversell")) throw new Error(OVERSELL);
-  if (message.includes("portfolio.future_date")) throw new Error(FUTURE);
-  throw new Error(NOT_SAVED);
+/** The database's refusal, in the words the screen shows, or null when the
+ *  refusal is not one this book can explain. */
+function refusal(message: string | undefined, kind: NewEntry["kind"] | null): string | null {
+  const text = message ?? "";
+  if (text.includes("portfolio.oversell")) return kind === "sale" ? OVERSELL : SOLD_FROM_IT;
+  if (text.includes("portfolio.future_date")) return FUTURE;
+  return null;
+}
+
+/**
+ * Correct an entry already in the book.
+ *
+ * Every box is sent again, not only the ones that changed: the form is the
+ * whole entry, and a partial update built from what looked different would be
+ * one more place for the two to disagree. Saving the same thing twice changes
+ * nothing, so a second tap is harmless here without the id trick a new entry
+ * needs.
+ *
+ * The holdings trigger checks the book again whichever way the change goes:
+ * a sale raised past what is held, or a purchase cut below what has since
+ * been sold out of it, is refused and nothing is written. The audit trigger
+ * records the row before and after.
+ *
+ * `.select("id")` is how an update that matched no row is told apart from
+ * one that worked. Row-level security answers a row that is not yours, or no
+ * longer exists, with silence rather than an error.
+ */
+export async function updatePortfolioEntry(id: string, entry: NewEntry): Promise<void> {
+  const { data, error } = await untyped
+    .from("gold_portfolio_transactions")
+    .update(entry)
+    .eq("id", id)
+    .select("id");
+
+  if (error) throw new Error(refusal(error.message, entry.kind) ?? NOT_SAVED);
+  if (!Array.isArray(data) || data.length === 0) throw new Error(GONE);
+}
+
+/**
+ * Remove an entry from the book.
+ *
+ * Not lost: the audit trigger keeps the whole row as it was, and the changes
+ * screen shows it. Deleting a purchase that a later sale came out of is
+ * refused by the holdings trigger, for the reason an edit that shrinks it is.
+ *
+ * An entry that is already gone counts as deleted. On one bar of signal the
+ * first request can land and its answer be lost, and the retry then finds
+ * nothing to remove -- which is the thing that was asked for.
+ */
+export async function deletePortfolioEntry(id: string): Promise<void> {
+  const { error } = await untyped.from("gold_portfolio_transactions").delete().eq("id", id);
+
+  if (error) throw new Error(refusal(error.message, null) ?? NOT_DELETED);
+}
+
+/** How many changes the changes screen reads at most. */
+export const AUDIT_LIMIT = 100;
+
+/**
+ * What has been changed in this person's book, newest first.
+ *
+ * The audit trigger writes it and nothing else can: the API roles hold SELECT
+ * on it and no more. Row-level security keeps it to the caller's own
+ * portfolio, and the shop's admins are deliberately not given a way to read
+ * it. A hundred rows is months of a busy book; the screen says when there may
+ * be more.
+ */
+export async function fetchMyPortfolioAudit(): Promise<AuditRow[]> {
+  const { data, error } = await untyped
+    .from("gold_portfolio_audit")
+    .select("id, transaction_id, action, old_row, new_row, changed_at")
+    .order("changed_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(AUDIT_LIMIT)
+    .returns<AuditRow[]>();
+
+  if (error) throw new Error(UNREACHABLE);
+  return data ?? [];
 }
 
 export type DeletedScope = "account" | "portfolio";

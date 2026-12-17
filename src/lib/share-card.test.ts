@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { LedgerEntry } from "./customers";
-import { statementCardHeight } from "./share-card";
+import type { PortfolioEntry } from "./portfolio";
+import { portfolioCardHeight, statementCardHeight } from "./share-card";
 
 /**
  * How tall a statement card comes out.
@@ -76,5 +77,51 @@ describe("a card with rows of a kind the form no longer offers", () => {
       entry({ kind, amount_pkr: 1000, signed_amount_pkr: kind === "discount" ? -1000 : 1000 }),
     );
     expect(statementCardHeight([SALE, ...old])).toBe(statementCardHeight([SALE, SALE, SALE, SALE]));
+  });
+});
+
+describe("portfolioCardHeight", () => {
+  let n = 0;
+  const pf = (over: Partial<PortfolioEntry>): PortfolioEntry =>
+    ({
+      id: `p${++n}`,
+      kind: "purchase",
+      happened_on: "2026-12-01",
+      weight_g: 10,
+      purity: "22K",
+      karat: 22,
+      rate_per_tola_pkr: 358500,
+      amount_paid_pkr: 307356,
+      making_charges_pkr: 0,
+      other_charges_pkr: 0,
+      total_cost_pkr: 307356,
+      counterparty: null,
+      notes: null,
+      is_adjustment: false,
+      created_at: `2026-12-01T00:00:${String(n % 60).padStart(2, "0")}Z`,
+      ...over,
+    }) as PortfolioEntry;
+
+  it("makes room for one line per purity still held, and none for one sold out", () => {
+    const one = portfolioCardHeight([pf({}), pf({})]);
+    const two = portfolioCardHeight([pf({}), pf({ purity: "24K" })]);
+    expect(two - one).toBe(50);
+
+    const soldOut = portfolioCardHeight([
+      pf({ purity: "24K" }),
+      pf({ kind: "sale", purity: "24K", happened_on: "2026-12-02" }),
+    ]);
+    // Same two rows, and no purity block at all.
+    expect(soldOut).toBeLessThan(one);
+  });
+
+  it("stops growing once the book is longer than the statement shows", () => {
+    const many = Array.from({ length: 30 }, () => pf({}));
+    expect(portfolioCardHeight(many)).toBe(portfolioCardHeight([...many, pf({}), pf({})]));
+  });
+
+  it("is shortest on an empty book and never zero", () => {
+    expect(portfolioCardHeight([])).toBeGreaterThan(0);
+    expect(portfolioCardHeight([])).toBeLessThan(portfolioCardHeight([pf({})]));
   });
 });

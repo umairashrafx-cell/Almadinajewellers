@@ -78,6 +78,11 @@ const PROBLEM_UR: Record<string, string> = {
     "محفوظ نہیں ہوا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",
   "Itna sona aap ke paas nahi hai.": "اتنا سونا آپ کے پاس نہیں ہے۔",
   "Aane wali tareekh ki entry nahi ho sakti.": "آنے والی تاریخ کا اندراج نہیں ہو سکتا۔",
+  "Is khareed mein se sona bech chuke hain. Pehle woh bikri theek karein.":
+    "اس خریداری میں سے سونا بیچ چکے ہیں۔ پہلے وہ فروخت درست کریں۔",
+  "Yeh entry ab maujood nahi.": "یہ اندراج اب موجود نہیں۔",
+  "Delete nahi hua. Internet check kar ke dobara try karein.":
+    "ختم نہیں ہوا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",
 };
 
 export function kindWord(kind: LedgerKind, lang: Lang): string {

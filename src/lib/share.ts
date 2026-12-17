@@ -205,6 +205,12 @@ export function statementFileName(
   return `al-madina-hisaab${slug ? `-${slug}` : ""}-${pktDay(at)}.${extension}`;
 }
 
+/** The portfolio statement's file name. No phone number in it, for the reason
+ *  there is none on the card. */
+export function portfolioFileName(at: Date, extension: "jpg" | "pdf" = "jpg"): string {
+  return `al-madina-mera-sona-${pktDay(at)}.${extension}`;
+}
+
 /**
  * A customer's own statement, for forwarding.
  *

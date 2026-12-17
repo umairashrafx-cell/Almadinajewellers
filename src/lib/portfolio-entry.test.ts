@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { PortfolioEntry } from "./portfolio";
 import {
   boardRate,
+  formFromEntry,
   fromGrams,
   goldValue,
   heldByPurity,
   readEntry,
+  shortfallAfter,
   toGrams,
   toRatePerTola,
   type EntryForm,
@@ -201,5 +203,105 @@ describe("heldByPurity", () => {
       entry({ kind: "sale", purity: "22K", weight_g: 4, happened_on: "2026-02-01" }),
     ]);
     expect([...held.entries()]).toEqual([["22K", 6]]);
+  });
+});
+
+describe("heldByPurity, leaving one entry out", () => {
+  it("puts a sale's own gold back on offer while that sale is being corrected", () => {
+    const book = [
+      entry({ id: "p", purity: "22K", weight_g: 10 }),
+      entry({ id: "s", kind: "sale", purity: "22K", weight_g: 4, happened_on: "2026-02-01" }),
+    ];
+    expect(heldByPurity(book).get("22K")).toBe(6);
+    expect(heldByPurity(book, "s").get("22K")).toBe(10);
+  });
+});
+
+describe("formFromEntry", () => {
+  it("gives back an entry that saves unchanged, to the milligram and the paisa", () => {
+    /* Ten grams is 0.857 tola. Shown in tola and saved back, it would be
+     * 9.996 g: the form opens in grams for exactly this reason. */
+    const saved = entry({
+      kind: "purchase",
+      happened_on: "2026-03-04",
+      weight_g: "10.000",
+      purity: "22K",
+      rate_per_tola_pkr: "358500.00",
+      amount_paid_pkr: "307356.00",
+      making_charges_pkr: "12000.00",
+      other_charges_pkr: "0.00",
+      counterparty: "Lahore",
+      notes: "Set",
+    });
+
+    const read = readEntry(formFromEntry(saved), TODAY);
+    expect(read).toEqual({
+      ok: true,
+      entry: {
+        kind: "purchase",
+        happened_on: "2026-03-04",
+        weight_g: 10,
+        purity: "22K",
+        rate_per_tola_pkr: 358500,
+        amount_paid_pkr: 307356,
+        making_charges_pkr: 12000,
+        other_charges_pkr: 0,
+        counterparty: "Lahore",
+        notes: "Set",
+      },
+    });
+  });
+
+  it("leaves a charge of nothing as an empty box rather than a zero to clear", () => {
+    const boxes = formFromEntry(entry({ making_charges_pkr: 0, other_charges_pkr: "0.00" }));
+    expect(boxes.making).toBeNull();
+    expect(boxes.other).toBeNull();
+    expect(boxes.weightUnit).toBe("g");
+    expect(boxes.rateUnit).toBe("tola");
+  });
+});
+
+describe("shortfallAfter", () => {
+  const book = [
+    entry({ id: "a", purity: "22K", weight_g: 10 }),
+    entry({ id: "b", purity: "22K", weight_g: 5, happened_on: "2026-01-05" }),
+    entry({ id: "s", kind: "sale", purity: "22K", weight_g: 12, happened_on: "2026-02-01" }),
+    entry({ id: "c", purity: "24K", weight_g: 3 }),
+  ];
+  const as = (id: string, over: Partial<PortfolioEntry>) => {
+    const e = { ...book.find((x) => x.id === id)!, ...over };
+    return {
+      kind: e.kind,
+      happened_on: e.happened_on,
+      weight_g: Number(e.weight_g),
+      purity: e.purity,
+      rate_per_tola_pkr: 1,
+      amount_paid_pkr: 1,
+      making_charges_pkr: 0,
+      other_charges_pkr: 0,
+      counterparty: null,
+      notes: null,
+    };
+  };
+
+  it("refuses deleting a purchase that a later sale came out of", () => {
+    expect(shortfallAfter(book, "a", null)).toBe("22K");
+    // 24K was never sold from, and a sale can always go.
+    expect(shortfallAfter(book, "c", null)).toBeNull();
+    expect(shortfallAfter(book, "s", null)).toBeNull();
+  });
+
+  it("refuses cutting a purchase below what has been sold out of it, to the milligram", () => {
+    expect(shortfallAfter(book, "a", as("a", { weight_g: 7 }))).toBeNull();
+    expect(shortfallAfter(book, "a", as("a", { weight_g: 6.999 }))).toBe("22K");
+  });
+
+  it("refuses moving a purchase to another purity when its own was sold from", () => {
+    expect(shortfallAfter(book, "b", as("b", { purity: "24K" }))).toBe("22K");
+  });
+
+  it("refuses raising a sale past what is held, and allows it up to the gram", () => {
+    expect(shortfallAfter(book, "s", as("s", { weight_g: 15 }))).toBeNull();
+    expect(shortfallAfter(book, "s", as("s", { weight_g: 15.001 }))).toBe("22K");
   });
 });
