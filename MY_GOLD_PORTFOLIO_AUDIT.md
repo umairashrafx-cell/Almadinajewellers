@@ -824,8 +824,9 @@ authoritative version: where this sketch differs from it, follow the migration.
 
 - two migrations under `supabase/migrations/`. The portfolio tables (#268)
   were **applied to the live database on 17 December**, at the owner's
-  go-ahead. The sign-up gate, `portfolio_signup_gate()` (#269), is not applied
-  yet. The rollout order still matters, because Vercel deploys `master`
+  go-ahead. So was the sign-up gate, `portfolio_signup_gate()` (#269), the same
+  day, with the `portfolio-signup` function deployed beside it. The rollout
+  order still matters, because Vercel deploys `master`
   immediately (see `docs/migration-rollout-checklist.md`).
 
 **Not touched:** the Android package ID, the signing config, the Play listing,
