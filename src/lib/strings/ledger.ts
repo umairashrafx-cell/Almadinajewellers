@@ -1,5 +1,11 @@
 import type { Lang } from "@/lib/i18n";
-import { LEDGER_KIND_INFO, METAL_WORDS, type LedgerKind, type Metal } from "@/lib/customers";
+import {
+  LEDGER_KIND_INFO,
+  METAL_WORDS,
+  PIN_LENGTH,
+  type LedgerKind,
+  type Metal,
+} from "@/lib/customers";
 import { dateLocale } from "@/lib/i18n";
 
 /**
@@ -51,6 +57,23 @@ const PROBLEM_UR: Record<string, string> = {
     "بہت زیادہ کوششیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
   "Number ya PIN theek nahi. Dukaan se tasdeeq karwa lein.":
     "نمبر یا PIN ٹھیک نہیں۔ دکان سے تصدیق کروا لیں۔",
+
+  // My Gold Portfolio: src/lib/portfolio-account.ts
+  "Number ya PIN theek nahi.": "نمبر یا PIN ٹھیک نہیں۔",
+  [`PIN ${PIN_LENGTH} hindson ka hona chahiye.`]: `PIN ${PIN_LENGTH} ہندسوں کا ہونا چاہیے۔`,
+  "Is number ka account pehle se hai. Sign in karein.":
+    "اس نمبر کا اکاؤنٹ پہلے سے ہے۔ سائن ان کریں۔",
+  "Abhi bohat log account bana rahe hain. Thori dair baad try karein.":
+    "ابھی بہت لوگ اکاؤنٹ بنا رہے ہیں۔ تھوڑی دیر بعد کوشش کریں۔",
+  "Account nahi ban saka. Thori dair baad dobara try karein.":
+    "اکاؤنٹ نہیں بن سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+  "Account ban gaya hai. Apne number aur PIN se sign in karein.":
+    "اکاؤنٹ بن گیا ہے۔ اپنے نمبر اور PIN سے سائن ان کریں۔",
+  "Dukaan tak nahi pohanch sake. Internet check kar ke dobara try karein.":
+    "دکان تک نہیں پہنچ سکے۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",
+  "Dobara sign in kar ke phir delete karein.": "دوبارہ سائن ان کر کے پھر ختم کریں۔",
+  "Delete nahi ho saka. Thori dair baad dobara try karein.":
+    "ختم نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
 };
 
 export function kindWord(kind: LedgerKind, lang: Lang): string {

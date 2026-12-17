@@ -1,6 +1,18 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 import { supabase } from "@/integrations/supabase/client";
 
-import { isValidPin, normaliseCustomerPhone, PIN_LENGTH, SignInError } from "./customers";
+import {
+  customerEmail,
+  isValidPin,
+  normaliseCustomerPhone,
+  PIN_LENGTH,
+  SignInError,
+} from "./customers";
+import type { PortfolioEntry } from "./portfolio";
+
+/** The portfolio tables are newer than the generated types, as the ledger's were. */
+const untyped = supabase as unknown as SupabaseClient;
 
 /**
  * Signing yourself up for a portfolio, in an address space of its own.
@@ -137,18 +149,128 @@ export async function signUpPortfolio(phone: string, pin: string): Promise<void>
 }
 
 /**
- * Signing back in to one of these accounts.
+ * Signing in on the portfolio screen, with whichever sign-in the number has.
  *
- * Here the ledger's rule applies again and every failure says the same thing:
- * on a sign-in form, "no such number" is a way of asking who else uses this.
+ * A ledger customer already has one: the shop's, at the ledger address, and
+ * their portfolio hangs off that same sign-in. So the form tries the ledger
+ * address first and the portfolio's own second. Somebody with both gets the
+ * ledger one, which is the one the shop vouched for in person.
+ *
+ * Every failure says the same thing, the ledger's rule: on a sign-in form, "no
+ * such number" is a way of asking who else uses this.
  */
 export async function signInPortfolio(phone: string, pin: string): Promise<void> {
-  const { email, password } = credentials(phone, pin);
+  const { phone: normalised, email, password } = credentials(phone, pin);
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (!error) return;
-
-  if (/rate limit|too many/i.test(error.message)) throw new SignInError(TOO_MANY);
+  for (const address of [customerEmail(normalised), email]) {
+    const { error } = await supabase.auth.signInWithPassword({ email: address, password });
+    if (!error) return;
+    if (/rate limit|too many/i.test(error.message)) throw new SignInError(TOO_MANY);
+  }
 
   throw new SignInError("Number ya PIN theek nahi.");
+}
+
+// ---------------------------------------------------------------------------
+// Reading the portfolio
+// ---------------------------------------------------------------------------
+
+/** Every column the dashboard reads, named so a new column is a decision. */
+const ENTRY_COLUMNS =
+  "id, kind, happened_on, weight_g, purity, karat, rate_per_tola_pkr, amount_paid_pkr, " +
+  "making_charges_pkr, other_charges_pkr, total_cost_pkr, is_adjustment, counterparty, notes, " +
+  "created_at";
+
+const UNREACHABLE = "Dukaan tak nahi pohanch sake. Internet check kar ke dobara try karein.";
+
+export type MyPortfolio = {
+  id: string;
+  preferredUnit: "g" | "tola";
+  /** Oldest first, as the arithmetic in ./portfolio wants them. */
+  entries: PortfolioEntry[];
+};
+
+/**
+ * The signed-in person's portfolio, or null when they have not got one yet.
+ *
+ * Read and never created here. portfolio_ensure() makes one, and that is for
+ * the first entry to call: a screen that only looks must not bring back a
+ * portfolio its owner has just deleted.
+ *
+ * Not kept on the phone, for the reason the ledger is not: a holding from last
+ * week shown without comment is a figure somebody acts on. When the database
+ * cannot be reached this says so and the screen shows no value at all.
+ *
+ * Row-level security is what makes this the caller's own portfolio and nobody
+ * else's; the query does not have to ask, and could not widen it by asking.
+ */
+export async function fetchMyPortfolio(): Promise<MyPortfolio | null> {
+  const { data: portfolio, error } = await untyped
+    .from("gold_portfolios")
+    .select("id, preferred_unit")
+    .maybeSingle<{ id: string; preferred_unit: string }>();
+
+  if (error) throw new Error(UNREACHABLE);
+  if (!portfolio) return null;
+
+  const { data: rows, error: rowsError } = await untyped
+    .from("gold_portfolio_transactions")
+    .select(ENTRY_COLUMNS)
+    .eq("portfolio_id", portfolio.id)
+    .order("happened_on", { ascending: true })
+    .order("created_at", { ascending: true })
+    .returns<PortfolioEntry[]>();
+
+  if (rowsError) throw new Error(UNREACHABLE);
+
+  return {
+    id: portfolio.id,
+    preferredUnit: portfolio.preferred_unit === "g" ? "g" : "tola",
+    entries: rows ?? [],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Deleting it
+// ---------------------------------------------------------------------------
+
+/**
+ * What a deletion took away: the whole sign-in, or the portfolio only.
+ *
+ * The function decides, not this bundle. Somebody who signed up for the
+ * portfolio alone loses the sign-in with it; a ledger customer keeps theirs,
+ * because it belongs to the shop's book.
+ */
+export type DeletedScope = "account" | "portfolio";
+
+/**
+ * Deleting the signed-in person's portfolio account, for good.
+ *
+ * Google Play requires an app that makes accounts to be able to delete them
+ * from inside it. The portfolio-delete function does the work with the
+ * caller's own session -- no request can name anybody else's account.
+ *
+ * When the sign-in itself has gone, this phone's session is dropped too, so
+ * the phone stops acting as somebody who no longer exists. Auth answers the
+ * sign-out with 403 "user not found" (seen live on 17 December), which
+ * supabase-js accepts as signed out and clears the session regardless.
+ * "local" keeps the request to this phone's session alone.
+ */
+export async function deletePortfolioAccount(): Promise<DeletedScope> {
+  const { data, error } = await supabase.functions.invoke("portfolio-delete", { body: {} });
+
+  if (error) {
+    const outcome = await outcomeOf(error);
+    if (outcome === "signed_out") {
+      throw new SignInError("Dobara sign in kar ke phir delete karein.");
+    }
+    throw new SignInError("Delete nahi ho saka. Thori dair baad dobara try karein.");
+  }
+
+  if ((data as { scope?: unknown } | null)?.scope === "account") {
+    await supabase.auth.signOut({ scope: "local" });
+    return "account";
+  }
+
+  return "portfolio";
 }

@@ -25,6 +25,7 @@ export const VIEWS = [
   "contact",
   "appointment",
   "account",
+  "portfolio",
   "settings",
 ] as const;
 

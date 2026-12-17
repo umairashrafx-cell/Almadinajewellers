@@ -8,6 +8,7 @@ import {
   Phone,
   Settings,
   Store,
+  TrendingUp,
   Wallet,
   X,
   type LucideIcon,
@@ -72,6 +73,9 @@ const ENTRIES: readonly Entry[] = [
    * often than any other row in this list.
    */
   { kind: "view", id: "account", label: "drawer.account", icon: Wallet },
+  /* Under the ledger: also about this customer's own gold, and reached the same
+   * way. Never a bottom tab -- the bar stays at five. */
+  { kind: "view", id: "portfolio", label: "drawer.portfolio", icon: TrendingUp },
   { kind: "view", id: "appointment", label: "drawer.appointment", icon: CalendarCheck },
   { kind: "view", id: "calculator", label: "drawer.calculator", icon: Calculator },
   { kind: "view", id: "zakat", label: "drawer.zakat", icon: HandCoins },

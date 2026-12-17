@@ -12,7 +12,7 @@ import { SITE, STORES, whatsappLink } from "@/lib/site";
 import { EnglishMain } from "@/components/page/EnglishMain";
 
 /** Change this whenever a section below changes. */
-const LAST_UPDATED = "16 September 2026";
+const LAST_UPDATED = "17 December 2026";
 
 export const Route = createFileRoute("/privacy-policy")({
   head: () => {
@@ -109,6 +109,13 @@ const SECTIONS: Section[] = [
             what you looked at. We use it for one message a day, when the shop sets its board. Turn
             the alerts off in the app and we delete it.
           </li>
+          <li>
+            <strong>My Gold Portfolio in the app</strong> — if you create an account, your mobile
+            number and a PIN you choose, which we keep only in a scrambled form that cannot be read
+            back; and the gold you record in it: dates, weights, purities, rates, amounts paid,
+            charges, and any names or notes you add. We use these only to show you your own
+            portfolio.
+          </li>
         </ul>
         <p>
           Your <strong>wishlist and bag</strong> are saved only on your own device. They are not
@@ -142,6 +149,11 @@ const SECTIONS: Section[] = [
           public web address. Only shop staff can see them, through a password-protected staff area.
           When a new enquiry arrives, its details may be sent to shop staff by email so it is not
           missed.
+        </p>
+        <p>
+          A My Gold Portfolio is stored with Supabase too, and only you can open it, after signing
+          in. The staff area never shows anybody&rsquo;s portfolio, only totals across everybody,
+          such as how many people use the feature.
         </p>
         <p>The website itself is hosted by Vercel.</p>
       </>
@@ -224,7 +236,41 @@ const SECTIONS: Section[] = [
           same effect the next time we try to send to it.
         </p>
         <p>
-          You do not need an account to use our website or app, so there is no account to delete.
+          You do not need an account to use our website or app. If you made one, see{" "}
+          <a href="#delete-account" className="underline underline-offset-4">
+            deleting your account
+          </a>
+          .
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "delete-account",
+    title: "Deleting your account",
+    body: (
+      <>
+        <p>
+          If you made a My Gold Portfolio account in our Android app, you can delete it yourself:
+          open the menu, choose <strong>My Gold Portfolio</strong>, and tap{" "}
+          <strong>Delete my account</strong> at the foot of the screen. The account is deleted at
+          once, together with every entry in it and their history.
+        </p>
+        <p>
+          If you cannot open the app, message us on WhatsApp at{" "}
+          <a
+            href={whatsappLink("Assalam-o-Alaikum, please delete my My Gold Portfolio account.")}
+            className="underline underline-offset-4"
+          >
+            {SITE.whatsappDisplay}
+          </a>{" "}
+          from the number the account was made with, and say you want it deleted. We will delete it
+          and tell you when it is done.
+        </p>
+        <p>
+          If you are one of the shop&rsquo;s own account customers, deleting your portfolio does not
+          close your account with the shop, which is part of our business records. Ask us if you
+          want that closed too.
         </p>
       </>
     ),
