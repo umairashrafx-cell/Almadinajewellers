@@ -30,12 +30,19 @@ const db = vi.hoisted(() => {
 
   const from = (table: string) => {
     const builder: Record<string, (...args: unknown[]) => unknown> = {};
-    for (const method of ["select", "eq", "order"]) {
+    for (const method of ["select", "eq", "order", "update", "delete", "limit"]) {
       builder[method] = (...args: unknown[]) => {
         calls.push({ table, method, args });
         return builder;
       };
     }
+    /* A query awaited without a closing call -- update().eq().select(), or
+     * delete().eq() -- answers the same way the closing calls do. */
+    builder["then"] = (resolve: unknown, reject: unknown) =>
+      Promise.resolve(answers.get(table)).then(
+        resolve as (value: unknown) => unknown,
+        reject as (reason: unknown) => unknown,
+      );
     for (const method of ["maybeSingle", "returns", "insert"]) {
       builder[method] = (...args: unknown[]) => {
         calls.push({ table, method, args });
@@ -56,11 +63,14 @@ import { customerEmail, SignInError } from "./customers";
 import {
   addPortfolioEntry,
   deletePortfolioAccount,
+  deletePortfolioEntry,
   fetchMyPortfolio,
+  fetchMyPortfolioAudit,
   PORTFOLIO_EMAIL_DOMAIN,
   portfolioEmail,
   signInPortfolio,
   signUpPortfolio,
+  updatePortfolioEntry,
 } from "./portfolio-account";
 
 /** What supabase-js gives back when the function answers with a non-2xx code. */
@@ -364,5 +374,90 @@ describe("addPortfolioEntry", () => {
     rpc.mockResolvedValue({ data: null, error: { message: "Failed to fetch" } });
     await expect(addPortfolioEntry("e1", ENTRY, null)).rejects.toThrow(/Save nahi hua/);
     expect(inserted()).toEqual([]);
+  });
+});
+
+describe("updatePortfolioEntry", () => {
+  const ENTRY = {
+    kind: "purchase" as const,
+    happened_on: "2026-12-01",
+    weight_g: 10,
+    purity: "22K",
+    rate_per_tola_pkr: 358500,
+    amount_paid_pkr: 307356,
+    making_charges_pkr: 0,
+    other_charges_pkr: 0,
+    counterparty: null,
+    notes: null,
+  };
+  const TABLE = "gold_portfolio_transactions";
+
+  it("sends the whole entry to that one row, and asks which row it reached", async () => {
+    db.answers.set(TABLE, { data: [{ id: "e1" }], error: null });
+    await updatePortfolioEntry("e1", ENTRY);
+
+    const mine = db.calls.filter((c) => c.table === TABLE);
+    expect(mine.map((c) => c.method)).toEqual(["update", "eq", "select"]);
+    expect(mine[0]?.args[0]).toEqual(ENTRY);
+    expect(mine[1]?.args).toEqual(["id", "e1"]);
+  });
+
+  it("says the entry is gone when the update reached no row", async () => {
+    db.answers.set(TABLE, { data: [], error: null });
+    await expect(updatePortfolioEntry("e1", ENTRY)).rejects.toThrow(/ab maujood nahi/);
+  });
+
+  it("names the sale that a shrunken purchase would leave unpaid for", async () => {
+    db.answers.set(TABLE, { data: null, error: { message: "portfolio.oversell:22K:2.000" } });
+    await expect(updatePortfolioEntry("e1", ENTRY)).rejects.toThrow(/bech chuke hain/);
+
+    await expect(updatePortfolioEntry("e1", { ...ENTRY, kind: "sale" })).rejects.toThrow(
+      /Itna sona/,
+    );
+  });
+
+  it("says it was not saved when the connection failed", async () => {
+    db.answers.set(TABLE, { data: null, error: { message: "Failed to fetch" } });
+    await expect(updatePortfolioEntry("e1", ENTRY)).rejects.toThrow(/Save nahi hua/);
+  });
+});
+
+describe("deletePortfolioEntry", () => {
+  const TABLE = "gold_portfolio_transactions";
+
+  it("removes that one row, and takes a row already gone as removed", async () => {
+    db.answers.set(TABLE, { error: null });
+    await expect(deletePortfolioEntry("e1")).resolves.toBeUndefined();
+
+    const mine = db.calls.filter((c) => c.table === TABLE);
+    expect(mine.map((c) => [c.method, ...c.args])).toEqual([["delete"], ["eq", "id", "e1"]]);
+  });
+
+  it("refuses with words when a sale came out of the purchase", async () => {
+    db.answers.set(TABLE, { error: { message: "portfolio.oversell:22K:5.000" } });
+    await expect(deletePortfolioEntry("e1")).rejects.toThrow(/bech chuke hain/);
+
+    db.answers.set(TABLE, { error: { message: "Failed to fetch" } });
+    await expect(deletePortfolioEntry("e1")).rejects.toThrow(/Delete nahi hua/);
+  });
+});
+
+describe("fetchMyPortfolioAudit", () => {
+  it("reads the caller's changes newest first, without naming a portfolio", async () => {
+    const rows = [{ id: 2, action: "delete" }];
+    db.answers.set("gold_portfolio_audit", { data: rows, error: null });
+
+    await expect(fetchMyPortfolioAudit()).resolves.toEqual(rows);
+    const mine = db.calls.filter((c) => c.table === "gold_portfolio_audit");
+    expect(mine.some((c) => c.method === "eq")).toBe(false);
+    expect(mine.filter((c) => c.method === "order").map((c) => c.args)).toEqual([
+      ["changed_at", { ascending: false }],
+      ["id", { ascending: false }],
+    ]);
+  });
+
+  it("says the shop could not be reached rather than showing an empty trail", async () => {
+    db.answers.set("gold_portfolio_audit", { data: null, error: { message: "down" } });
+    await expect(fetchMyPortfolioAudit()).rejects.toThrow(/nahi pohanch sake/);
   });
 });

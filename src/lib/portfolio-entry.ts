@@ -30,6 +30,7 @@ import {
   type RateSnapshot,
   type WeightUnit,
 } from "./rates";
+import { toMilligrams } from "./customers";
 import { holdings, type PortfolioEntry, type PortfolioKind } from "./portfolio";
 
 /** The purities a purchase can be filed at, as the board and the calculators
@@ -243,12 +244,98 @@ export function goldValue(grams: number, ratePerTola: number): number {
   return Math.round((grams / TOLA_IN_GRAMS) * ratePerTola);
 }
 
-/** How much of each purity is held right now, in grams, for the sale form:
- *  only what is held can be sold. */
-export function heldByPurity(entries: readonly PortfolioEntry[]): Map<string, number> {
+/**
+ * How much of each purity is held right now, in grams, for the sale form:
+ * only what is held can be sold.
+ *
+ * `except` leaves one entry out, which is what editing a sale needs: the gold
+ * that sale took is back on offer while it is being changed, or a sale could
+ * never be corrected upwards, nor even saved again as it stands.
+ */
+export function heldByPurity(
+  entries: readonly PortfolioEntry[],
+  except?: string,
+): Map<string, number> {
   const held = new Map<string, number>();
-  for (const pool of holdings(entries)) {
+  const book = except === undefined ? entries : entries.filter((e) => e.id !== except);
+  for (const pool of holdings(book)) {
     if (Number.isFinite(pool.grams) && pool.grams > HALF_MG) held.set(pool.purity, pool.grams);
   }
   return held;
+}
+
+// ---------------------------------------------------------------------------
+// Changing an entry already in the book
+// ---------------------------------------------------------------------------
+
+/**
+ * A saved entry, back in the form's boxes, to be corrected.
+ *
+ * In grams and per tola, which is how the row keeps it, and not in the
+ * customer's preferred unit. Ten grams shown in tola is 0.857, and saved back
+ * unchanged that is 9.996 g: opening an entry and saving it must not move its
+ * weight. The unit switches are still there for whoever wants to retype it.
+ */
+export function formFromEntry(entry: PortfolioEntry): EntryForm {
+  const figure = (value: number | string) => {
+    const n = typeof value === "string" ? Number(value.trim()) : value;
+    return Number.isFinite(n) ? n : null;
+  };
+  const charge = (value: number | string) => {
+    const n = figure(value);
+    return n === null || n === 0 ? null : n;
+  };
+
+  return {
+    kind: entry.kind,
+    date: entry.happened_on,
+    weight: figure(entry.weight_g),
+    weightUnit: "g",
+    purity: entry.purity,
+    rate: figure(entry.rate_per_tola_pkr),
+    rateUnit: "tola",
+    amountPaid: figure(entry.amount_paid_pkr),
+    making: charge(entry.making_charges_pkr),
+    other: charge(entry.other_charges_pkr),
+    counterparty: entry.counterparty ?? "",
+    notes: entry.notes ?? "",
+  };
+}
+
+/**
+ * The purity a change would leave sold beyond what was bought, or null when
+ * the book still adds up.
+ *
+ * `replacement` is the entry's new shape, or null for deleting it. This is the
+ * holdings trigger's own test, said here so the screen can say no before a
+ * request is spent: per purity, everything bought less everything sold must
+ * not go below zero. Like the trigger it adds totals and does not replay the
+ * book in date order (plan section 4.2).
+ *
+ * Cutting a purchase that later sales were made from is the case it exists
+ * for. Deleting a sale, or raising a purchase, can never trip it.
+ */
+export function shortfallAfter(
+  entries: readonly PortfolioEntry[],
+  id: string,
+  replacement: NewEntry | null,
+): string | null {
+  const totals = new Map<string, number>();
+  const add = (purity: string, kind: PortfolioKind, weight: number | string) => {
+    const mg = toMilligrams(weight);
+    const signed = mg === null ? NaN : kind === "purchase" ? mg : -mg;
+    totals.set(purity, (totals.get(purity) ?? 0) + signed);
+  };
+
+  for (const entry of entries) {
+    if (entry.id !== id) add(entry.purity, entry.kind, entry.weight_g);
+  }
+  if (replacement) add(replacement.purity, replacement.kind, replacement.weight_g);
+
+  for (const [purity, mg] of totals) {
+    /* Half a milligram, the trigger's tolerance; NaN is a book that cannot be
+     * read, which is not this change's fault and is left to the server. */
+    if (mg < -HALF_MG * 1000) return purity;
+  }
+  return null;
 }

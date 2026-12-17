@@ -29,6 +29,7 @@ import {
   type Metal,
 } from "@/lib/customers";
 import { pdfFromJpeg } from "@/lib/pdf";
+import { holdings, sortEntries, summarise, type PortfolioEntry } from "@/lib/portfolio";
 import { dayName, ledgerDay, pktDay, pktTime } from "@/lib/pkt";
 import { RATE_BOARD, formatRateDate, formatRateStamp, type RateSnapshot } from "@/lib/rates";
 import { getLang, loadUrduFont } from "@/lib/i18n";
@@ -2226,6 +2227,335 @@ export async function renderStatementPdf(input: StatementCardInput): Promise<Blo
     width: canvas.width,
     height: canvas.height,
     title: `Hisaab \u2014 ${input.name}`,
+    ...(input.at ? { at: input.at } : {}),
+  });
+
+  return new Blob([pdf], { type: "application/pdf" });
+}
+
+// ---------------------------------------------------------------------------
+// My Gold Portfolio
+// ---------------------------------------------------------------------------
+
+export type PortfolioCardInput = {
+  /** The whole book, in any order. */
+  entries: ReadonlyArray<PortfolioEntry>;
+  /** The board it is valued at; undefined when none was published. */
+  board: RateSnapshot | undefined;
+  at?: Date;
+};
+
+const PORTFOLIO_PURITY_HEAD_H = 40;
+const PORTFOLIO_PURITY_H = 50; // One held purity's line.
+
+/** The purities still held, which is how many lines the middle block has. */
+function heldPurities(entries: ReadonlyArray<PortfolioEntry>): number {
+  return holdings(entries).filter((h) => Number.isFinite(h.grams) && h.grams > 0.0005).length;
+}
+
+/**
+ * How tall a portfolio statement comes out: the ledger statement's pieces,
+ * with the purities held between the panel and the entries.
+ *
+ * Exported for the reason statementCardHeight is: arithmetic is testable
+ * without a canvas, and the card is laid out against this number.
+ */
+export function portfolioCardHeight(entries: ReadonlyArray<PortfolioEntry>): number {
+  const rows = Math.min(entries.length, STATEMENT_ENTRIES);
+  const table = rows === 0 ? STATEMENT_EMPTY_H : STATEMENT_HEAD_H + rows * STATEMENT_ROW_H;
+  const held = heldPurities(entries);
+  const purities = held === 0 ? 0 : PORTFOLIO_PURITY_HEAD_H + held * PORTFOLIO_PURITY_H + 28;
+  const panel =
+    STATEMENT_PANEL_PAD * 2 +
+    3 * STATEMENT_PART_H +
+    2 * STATEMENT_PART_GAP +
+    (entries.length > 0 ? STATEMENT_TOTALS_H : 0);
+
+  return STATEMENT_TOP + panel + 28 + purities + table + STATEMENT_FOOT;
+}
+
+/** A rupee figure with its sign, for a gain or a loss. */
+function signedPKR(amount: number): string {
+  const sign = amount > 0 ? "+ " : amount < 0 ? "\u2212 " : "";
+  return `${sign}${formatLedgerPKR(amount)}`;
+}
+
+/** One entry of the book: the date, what it was, and what changed hands. */
+function portfolioRow(
+  ctx: CanvasRenderingContext2D,
+  y: number,
+  entry: PortfolioEntry,
+  zebra: boolean,
+): void {
+  const { L, R } = COLUMN;
+  const h = STATEMENT_ROW_H;
+
+  if (zebra) {
+    ctx.fillStyle = "rgba(255,253,250,0.72)";
+    ctx.fillRect(L, y, R - L, h);
+  }
+  ctx.fillStyle = "rgba(201,162,75,0.2)";
+  ctx.fillRect(L, y + h - 1, R - L, 1);
+
+  const sale = entry.kind === "sale";
+  /* What changed hands: everything a purchase cost, making charges included,
+   * or what a sale brought in. The dashboard's recent list says the same. */
+  const figure = formatLedgerPKR(Number(sale ? entry.amount_paid_pkr : entry.total_cost_pkr));
+
+  ctx.font = `600 27px ${SANS}`;
+  ctx.textAlign = "right";
+  ctx.fillStyle = sale ? LIGHT.bronze : LIGHT.green;
+  ctx.fillText(figure, R - 20, y + 34);
+  const figureW = ctx.measureText(figure).width;
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = LIGHT.greenSoft;
+  ctx.font = `400 21px ${SANS}`;
+  ctx.fillText(ledgerDay(entry.happened_on), L + 20, y + 33);
+
+  const what = [sale ? "Becha" : "Khareeda", entry.counterparty?.trim() || null]
+    .filter((part): part is string => Boolean(part))
+    .join(" \u00b7 ");
+  const detail = `${entry.purity} \u00b7 ${formatLedgerGrams(Number(entry.weight_g))}`;
+
+  const textX = L + 150;
+  const textMax = R - 20 - figureW - 28 - textX;
+
+  ctx.fillStyle = LIGHT.green;
+  ctx.font = `400 25px ${SANS}`;
+  ctx.fillText(ellipsise(ctx, what, textMax), textX, y + 26);
+
+  ctx.fillStyle = LIGHT.greenSoft;
+  ctx.font = `400 19px ${SANS}`;
+  ctx.fillText(ellipsise(ctx, detail, textMax), textX, y + 46);
+}
+
+/**
+ * A portfolio, as a picture: the ledger statement's cream, gold and green,
+ * so it reads as the shop's paper.
+ *
+ * The panel says what the dashboard says, from the same summarise(): the
+ * value at today's board, the gold held, and what it cost -- three figures,
+ * none of them a conversion of another. A value that could not be worked out
+ * is a dash with the reason under it, never a total that quietly leaves a
+ * purity out. Then the purities held, then the entries, newest first.
+ *
+ * Nothing on it says who it belongs to. The ledger card carries a name the
+ * shop typed; a portfolio has only a phone number, and a statement forwarded
+ * into the wrong chat should be figures and nothing to reach a person by.
+ */
+async function drawPortfolio(input: PortfolioCardInput): Promise<HTMLCanvasElement> {
+  const at = input.at ?? new Date();
+  const entries = input.entries;
+  const summary = summarise(entries, input.board);
+
+  const [, icons, lockup] = await Promise.all([
+    ensureFonts(),
+    loadLedgerIcons(),
+    loadImage(brandLockup).catch(() => null),
+  ]);
+
+  const h = portfolioCardHeight(entries);
+  const scale = SCALE * Math.min(1, Math.sqrt(CARD_H / h));
+  const { canvas, ctx } = newCanvas(h, scale);
+  const { L, R, mid } = COLUMN;
+
+  await drawLightGround(ctx, h);
+  drawLockup(ctx, lockup);
+
+  const bandY = 318;
+  const bandH = 128;
+  drawTitleBand(ctx, bandY, bandH, ["Mera ", "Sona", ""], "PORTFOLIO");
+  drawPill(ctx, bandY + bandH + 14, `${dayName(pktDay(at))} \u00b7 ${pktTime(at)}`);
+
+  /* The value's line under it says what it was valued at, or why it was not. */
+  const valueSub = !input.board
+    ? "Board nahi mila"
+    : summary.unpriced.length > 0
+      ? `${summary.unpriced.join(", ")} ka rate nahi`
+      : `Board ${formatRateDate(input.board.date ?? "")}${summary.estimated.length > 0 ? " \u00b7 andaza" : ""}`;
+
+  const parts: BalancePart[] = [
+    {
+      subject: "gold",
+      label: "Aaj ki maaliyat",
+      figure:
+        summary.marketValuePkr === null
+          ? "\u2014"
+          : `${summary.estimated.length > 0 ? "\u2248 " : ""}${formatLedgerPKR(summary.marketValuePkr)}`,
+      sub: valueSub,
+      leaf: true,
+      colour: ON_GREEN.ivory,
+    },
+    {
+      subject: "gold",
+      label: "Mojood sona",
+      figure: formatLedgerGrams(summary.grams),
+      sub: formatTola(summary.grams),
+      leaf: false,
+      colour: ON_GREEN.ivory,
+    },
+    {
+      subject: "cash",
+      label: "Kul laagat",
+      figure: formatLedgerPKR(summary.costBasisPkr),
+      sub:
+        summary.unrealisedPkr === null
+          ? "Making aur doosre kharche shamil"
+          : `Ghair wasool ${signedPKR(summary.unrealisedPkr)}`,
+      leaf: false,
+      colour: ON_GREEN.ivory,
+    },
+  ];
+
+  const panelH =
+    STATEMENT_PANEL_PAD * 2 +
+    3 * STATEMENT_PART_H +
+    2 * STATEMENT_PART_GAP +
+    (entries.length > 0 ? STATEMENT_TOTALS_H : 0);
+
+  let y = STATEMENT_TOP;
+
+  ctx.save();
+  ctx.shadowColor = "rgba(11,61,46,0.3)";
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = LIGHT.green;
+  roundedRect(ctx, L, y, R - L, panelH, 18);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = goldLeaf(ctx, L, y, R, y + panelH);
+  ctx.lineWidth = 3;
+  roundedRect(ctx, L, y, R - L, panelH, 18);
+  ctx.stroke();
+
+  let partY = y + STATEMENT_PANEL_PAD;
+  for (const part of parts) {
+    drawBalancePart(ctx, partY, part, icons[part.subject]);
+    partY += STATEMENT_PART_H + STATEMENT_PART_GAP;
+  }
+
+  // Banked from sales, said once and kept apart from the unsold gold's figure.
+  if (entries.length > 0) {
+    const ruleY = partY - STATEMENT_PART_GAP + 18;
+    const sep = ctx.createLinearGradient(L + 80, 0, R - 80, 0);
+    sep.addColorStop(0, "rgba(201,162,75,0)");
+    sep.addColorStop(0.5, "rgba(201,162,75,0.65)");
+    sep.addColorStop(1, "rgba(201,162,75,0)");
+    ctx.fillStyle = sep;
+    ctx.fillRect(L + 80, ruleY, R - L - 160, 1.5);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(242,231,212,0.85)";
+    ctx.font = `400 23px ${SANS}`;
+    ctx.fillText(`Bech kar wasool ${signedPKR(summary.realisedPkr)}`, mid, ruleY + 36);
+    ctx.textAlign = "left";
+  }
+
+  y += panelH + 28;
+
+  const held = summary.holdings.filter((p) => Number.isFinite(p.grams) && p.grams > 0.0005);
+  if (held.length > 0) {
+    ctx.fillStyle = LIGHT.greenSoft;
+    ctx.font = `600 18px ${SANS}`;
+    tracked(ctx, "QIRAAT", L + 20, y + 24, 2);
+    tracked(ctx, "WAZAN", L + 150, y + 24, 2);
+    tracked(ctx, "MAALIYAT", R - 20 - trackedWidth(ctx, "MAALIYAT", 2), y + 24, 2);
+    ctx.fillStyle = goldLeaf(ctx, L, y + 34, R, y + 36);
+    ctx.fillRect(L, y + 34, R - L, 2);
+    y += PORTFOLIO_PURITY_HEAD_H;
+
+    held.forEach((pool, i) => {
+      const rowY = y + i * PORTFOLIO_PURITY_H;
+      if (i % 2 === 1) {
+        ctx.fillStyle = "rgba(255,253,250,0.72)";
+        ctx.fillRect(L, rowY, R - L, PORTFOLIO_PURITY_H);
+      }
+      ctx.fillStyle = "rgba(201,162,75,0.2)";
+      ctx.fillRect(L, rowY + PORTFOLIO_PURITY_H - 1, R - L, 1);
+
+      const value =
+        pool.marketValuePkr === null
+          ? "\u2014"
+          : `${pool.estimated ? "\u2248 " : ""}${formatLedgerPKR(pool.marketValuePkr)}`;
+
+      ctx.textAlign = "right";
+      ctx.font = `600 26px ${SANS}`;
+      ctx.fillStyle = LIGHT.bronze;
+      ctx.fillText(value, R - 20, rowY + 33);
+
+      ctx.textAlign = "left";
+      ctx.font = `600 24px ${SANS}`;
+      ctx.fillStyle = LIGHT.green;
+      ctx.fillText(pool.purity, L + 20, rowY + 33);
+
+      ctx.font = `400 22px ${SANS}`;
+      ctx.fillStyle = LIGHT.greenSoft;
+      ctx.fillText(
+        `${formatLedgerGrams(pool.grams)} \u00b7 ${formatTola(pool.grams)}`,
+        L + 150,
+        rowY + 33,
+      );
+    });
+    y += held.length * PORTFOLIO_PURITY_H + 28;
+  }
+
+  const newestFirst = sortEntries(entries).reverse();
+  const shown = newestFirst.slice(0, STATEMENT_ENTRIES);
+
+  if (shown.length === 0) {
+    ctx.textAlign = "center";
+    ctx.fillStyle = LIGHT.greenSoft;
+    ctx.font = `400 26px ${SANS}`;
+    ctx.fillText("Abhi koi entry nahi.", mid, y + 46);
+    ctx.textAlign = "left";
+    y += STATEMENT_EMPTY_H;
+  } else {
+    ctx.fillStyle = LIGHT.greenSoft;
+    ctx.font = `600 18px ${SANS}`;
+    tracked(ctx, "TAREEKH", L + 20, y + 24, 2);
+    tracked(ctx, "TAFSEEL", L + 150, y + 24, 2);
+    tracked(ctx, "RAQAM", R - 20 - trackedWidth(ctx, "RAQAM", 2), y + 24, 2);
+    ctx.fillStyle = goldLeaf(ctx, L, y + 34, R, y + 36);
+    ctx.fillRect(L, y + 34, R - L, 2);
+    y += STATEMENT_HEAD_H;
+
+    shown.forEach((entry, i) => {
+      portfolioRow(ctx, y + i * STATEMENT_ROW_H, entry, i % 2 === 1);
+    });
+    y += shown.length * STATEMENT_ROW_H;
+  }
+
+  const rest = entries.length - shown.length;
+  drawClosing(
+    ctx,
+    y + 24,
+    rest > 0
+      ? `Nayi ${shown.length} entries \u00b7 aur ${rest} purani app mein`
+      : "Aap ke apne record se \u00b7 aaj ke board par",
+  );
+  drawMarks(ctx, y + 182);
+  drawFooterBand(ctx, h);
+
+  return canvas;
+}
+
+/** The portfolio as a picture. */
+export async function renderPortfolioCard(input: PortfolioCardInput): Promise<Blob> {
+  return toJpeg(await drawPortfolio(input));
+}
+
+/** The same picture inside a one-page PDF, as renderStatementPdf does it. */
+export async function renderPortfolioPdf(input: PortfolioCardInput): Promise<Blob> {
+  const canvas = await drawPortfolio(input);
+  const jpeg = new Uint8Array(await (await toJpeg(canvas)).arrayBuffer());
+
+  const pdf = pdfFromJpeg({
+    jpeg,
+    width: canvas.width,
+    height: canvas.height,
+    title: "Mera Sona \u2014 Portfolio",
     ...(input.at ? { at: input.at } : {}),
   });
 
