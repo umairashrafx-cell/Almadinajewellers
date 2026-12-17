@@ -47,7 +47,7 @@ export function TradingViewTickers() {
 
   return (
     <section className="mt-5">
-      <div className="relative overflow-hidden rounded-2xl border border-rate-gold/60 bg-gradient-to-br from-rate-emerald to-rate-forest px-1 pt-6 pb-8 shadow-[0_10px_28px_rgb(6_63_50/0.28)]">
+      <div className="aurora relative overflow-hidden rounded-2xl border border-rate-gold/60 bg-gradient-to-br from-rate-emerald to-rate-forest px-1 pt-6 pb-8 shadow-[0_10px_28px_rgb(6_63_50/0.28)]">
         {/* A soft gold glow in one corner, the light catching the panel. */}
         <span
           className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-rate-gold/15 blur-3xl"

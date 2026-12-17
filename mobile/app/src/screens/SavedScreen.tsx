@@ -77,7 +77,7 @@ export function SavedScreen({ showPieces }: { showPieces: () => void }) {
         <Empty showPieces={showPieces} />
       ) : (
         <>
-          <ul className="mt-7 grid gap-4">
+          <ul className="stagger mt-7 grid gap-4">
             {pieces.map((piece) => (
               <Piece key={piece.sku} piece={piece} onRemove={() => toggle(piece.sku)} />
             ))}
@@ -103,8 +103,8 @@ export function SavedScreen({ showPieces }: { showPieces: () => void }) {
  * exactly alike.
  *
  * Three rows at the size of a real row, so the heading does not jump when the
- * pieces land. `animate-pulse` only; Tailwind's own reduced-motion handling
- * covers anyone who has asked for less, and nothing here moves but opacity.
+ * pieces land. A band of light passing over the shape (`shimmer` in
+ * index.css), which stands still for anyone who has asked for less motion.
  */
 function Waiting() {
   const t = useT();
@@ -117,7 +117,7 @@ function Waiting() {
       </h1>
       <div className="hairline mt-5 max-w-24" />
 
-      <ul className="mt-7 grid animate-pulse gap-4">
+      <ul className="shimmer mt-7 grid gap-4">
         {[0, 1, 2].map((row) => (
           <li
             key={row}

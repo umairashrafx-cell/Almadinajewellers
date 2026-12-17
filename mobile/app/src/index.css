@@ -78,17 +78,24 @@ body,
  * Both are the brand's own green at very low opacity rather than black, which
  * is the difference between a shadow that belongs to this palette and a grey
  * smudge underneath it.
+ *
+ * Since the colour theme (see "Gem colours" at the foot of this file) the
+ * wide shadow is two glows instead of one: emerald from one side and gold from
+ * the other, both too faint to name, so a white card on the tinted page reads
+ * as lit by the shop's own colours rather than by a grey lamp.
  */
 @utility card-lift {
   box-shadow:
     0 1px 2px oklch(0.16 0.035 160 / 0.05),
-    0 8px 20px oklch(0.16 0.035 160 / 0.07);
+    -6px 10px 24px -10px oklch(0.55 0.14 160 / 0.2),
+    6px 12px 26px -12px oklch(0.75 0.14 75 / 0.26);
 }
 
 @utility card-lift-sm {
   box-shadow:
     0 1px 2px oklch(0.16 0.035 160 / 0.05),
-    0 4px 10px oklch(0.16 0.035 160 / 0.06);
+    -3px 5px 12px -6px oklch(0.55 0.14 160 / 0.18),
+    3px 6px 14px -7px oklch(0.75 0.14 75 / 0.24);
 }
 
 /*
@@ -387,17 +394,23 @@ body,
  * stowaway: without it the WebView holds every tap for 300ms to see whether a
  * second one is coming, and an app that answers a third of a second late
  * feels slow for a reason nobody can name.
+ *
+ * Two speeds since the colour theme: down is quick and plain, so the press is
+ * felt at once, and up is a spring (--ease-spring, at the foot of this file),
+ * so the surface lands back with a little bounce instead of simply stopping.
  */
 @utility tap {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition:
-    transform 130ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 420ms var(--ease-spring),
     border-color 130ms ease,
     background-color 130ms ease;
 
   &:active {
-    transform: scale(0.97);
+    transform: scale(0.95);
+    transition-duration: 90ms, 130ms, 130ms;
+    transition-timing-function: ease-out;
   }
 }
 
@@ -413,12 +426,14 @@ body,
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition:
-    transform 130ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 380ms var(--ease-spring),
     border-color 130ms ease,
     background-color 130ms ease;
 
   &:active {
-    transform: scale(0.99) translateY(1px);
+    transform: scale(0.985) translateY(1px);
+    transition-duration: 90ms, 130ms, 130ms;
+    transition-timing-function: ease-out;
   }
 }
 
@@ -461,13 +476,62 @@ body,
  * does not flash at full opacity and then fade in.
  */
 @utility screen-in {
-  animation: screen-in 190ms cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+  animation: screen-in 240ms cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
 }
 
 @keyframes screen-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * Between two tabs the screen comes from the side the tab is on.
+ *
+ * App.tsx says which way the move went (data-dir) when both ends are tabs in
+ * the bar; a screen out of the drawer has no side, and keeps the rise above.
+ * In Urdu the bar runs the other way, so "next" arrives from the left.
+ * The shell clips sideways overflow (app-canvas), so the screen sliding in
+ * never makes the page scroll left and right.
+ */
+main.screen-in[data-dir="next"] {
+  animation-name: screen-in-next;
+  animation-duration: 300ms;
+}
+
+main.screen-in[data-dir="back"] {
+  animation-name: screen-in-back;
+  animation-duration: 300ms;
+}
+
+[dir="rtl"] main.screen-in[data-dir="next"] {
+  animation-name: screen-in-back;
+}
+
+[dir="rtl"] main.screen-in[data-dir="back"] {
+  animation-name: screen-in-next;
+}
+
+@keyframes screen-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes screen-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
   }
   to {
     opacity: 1;
@@ -476,7 +540,8 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .screen-in {
+  .screen-in,
+  main.screen-in[data-dir] {
     animation: none;
   }
 }
@@ -597,21 +662,23 @@ body,
  * stands — at ten pixels, in a bazaar, at arm's length, shape reads and colour
  * does not, and the shop's two golds are not told apart by anyone but the
  * people who chose them. The glow is on top of the shape, never instead of it.
+ *
+ * Since the colour theme the lozenge is a gem: each of the five tabs has its
+ * own (emerald, gold, sapphire, ruby, amethyst -- set on the rail by data-tab,
+ * at the foot of this file), and the colour travels with the lozenge, blending
+ * from one gem to the next on the way. --tab-a and --tab-b are registered
+ * colours, which is what lets a gradient be transitioned at all.
  */
 @utility tab-pill {
-  background: linear-gradient(
-    to bottom,
-    oklch(1 0 0 / 0.85),
-    color-mix(in oklab, var(--champagne) 72%, transparent)
-  );
+  background: linear-gradient(135deg, var(--tab-a), var(--tab-b));
   box-shadow:
-    0 2px 10px oklch(0.625 0.11 85 / 0.26),
-    inset 0 1px 0 oklch(1 0 0 / 0.85);
-  outline: 1px solid oklch(0.72 0.1 85 / 0.32);
+    0 4px 14px -2px var(--tab-glow),
+    inset 0 1px 0 oklch(1 0 0 / 0.4);
+  outline: 1px solid oklch(1 0 0 / 0.28);
   outline-offset: -1px;
   transition:
-    transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1),
-    width 280ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    transform 420ms var(--ease-spring),
+    width 420ms var(--ease-spring);
 
   /* The arc of light over the tab, the one thing taken from the video. */
   &::before {
@@ -623,26 +690,16 @@ body,
     height: 2px;
     translate: -50% 0;
     border-radius: 9999px;
-    background: var(--gold-mid);
-    box-shadow: 0 0 8px 1px oklch(0.625 0.11 85 / 0.55);
+    background: oklch(1 0 0 / 0.9);
+    box-shadow: 0 0 10px 2px var(--tab-glow);
   }
 }
 
 .dark .tab-pill {
-  background: linear-gradient(
-    to bottom,
-    oklch(1 0 0 / 0.12),
-    color-mix(in oklab, var(--champagne) 55%, transparent)
-  );
   box-shadow:
-    0 2px 12px oklch(0 0 0 / 0.45),
-    inset 0 1px 0 oklch(1 0 0 / 0.12);
-  outline-color: oklch(0.8 0.105 85 / 0.35);
-
-  &::before {
-    background: var(--gold-deep);
-    box-shadow: 0 0 8px 1px oklch(0.8 0.105 85 / 0.5);
-  }
+    0 4px 16px -2px var(--tab-glow),
+    inset 0 1px 0 oklch(1 0 0 / 0.25);
+  outline-color: oklch(1 0 0 / 0.16);
 }
 
 /*
@@ -704,19 +761,16 @@ body,
  * travels instead of two backgrounds taking turns.
  */
 @utility seg-pill {
-  background: linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--primary) 88%, white),
-    var(--primary)
-  );
+  /* The brand's green, run out to emerald and teal like the app's own buttons. */
+  background: var(--grad-primary);
   box-shadow:
-    0 2px 8px oklch(0.16 0.035 160 / 0.28),
-    inset 0 1px 0 oklch(1 0 0 / 0.18);
+    0 4px 12px -3px oklch(0.45 0.12 165 / 0.5),
+    inset 0 1px 0 oklch(1 0 0 / 0.2);
   outline: 1px solid oklch(1 0 0 / 0.16);
   outline-offset: -1px;
   transition:
-    transform 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
-    width 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    transform 400ms var(--ease-spring),
+    width 400ms var(--ease-spring);
 }
 
 /*
@@ -742,6 +796,836 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .tab-pill,
   .seg-pill {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+
+/*
+ * Gem colours.
+ *
+ * The owner asked for the whole app to be colourful, with modern animation,
+ * and chose (December 2026) to keep the brand and add to it rather than
+ * replace it: the Madina green and the champagne gold stay exactly where they
+ * were, and the jewel tones a jeweller already sells join them -- emerald,
+ * sapphire (teal), gold, ruby (rose) and amethyst -- as gradients and glows
+ * rather than as flat paint.
+ *
+ * Like everything else in this file it cannot reach the website, which never
+ * loads it.
+ *
+ * Where each colour lives:
+ *   - the header and the drawer's head: the green run out to emerald and teal,
+ *     with a slow aurora of all four behind the name;
+ *   - the page: four faint washes of colour in its corners;
+ *   - each tab in the bar: its own gem, carried by the lozenge;
+ *   - screen titles: the green run to emerald and teal as gradient text, over
+ *     a short bar of all four gems;
+ *   - the app's buttons: green-to-teal and a brighter gold, with a passing
+ *     shine on the gold one;
+ *   - the dark result panels (zakat, the ledger, the portfolio): the aurora.
+ */
+:root {
+  --gem-emerald: oklch(0.62 0.16 158);
+  --gem-teal: oklch(0.64 0.12 205);
+  --gem-gold: oklch(0.82 0.15 85);
+  --gem-rose: oklch(0.62 0.2 10);
+  --gem-amethyst: oklch(0.58 0.17 300);
+
+  --grad-brand: linear-gradient(
+    125deg,
+    var(--primary-deep) 0%,
+    var(--primary) 38%,
+    oklch(0.38 0.095 172) 72%,
+    oklch(0.42 0.09 200) 100%
+  );
+  --grad-primary: linear-gradient(
+    120deg,
+    var(--primary) 0%,
+    oklch(0.42 0.11 163) 55%,
+    oklch(0.46 0.1 190) 100%
+  );
+  --grad-gold: linear-gradient(
+    120deg,
+    oklch(0.88 0.1 92) 0%,
+    var(--gold-light) 42%,
+    oklch(0.74 0.14 70) 100%
+  );
+  --grad-gem: linear-gradient(
+    90deg,
+    var(--gem-emerald),
+    var(--gem-teal),
+    var(--gem-gold),
+    var(--gem-rose),
+    var(--gem-emerald)
+  );
+  /*
+   * Stops in ems, not in per cent, so a short title and a long one both start
+   * green and reach teal at the same distance into the words: in per cent,
+   * "Saved" across a full-width heading would never leave the green.
+   */
+  --grad-title: linear-gradient(
+    100deg,
+    var(--primary) 0,
+    oklch(0.44 0.12 162) 4em,
+    oklch(0.48 0.1 200) 9em,
+    oklch(0.48 0.1 200) 100%
+  );
+  --grad-title-rtl: linear-gradient(
+    260deg,
+    var(--primary) 0,
+    oklch(0.44 0.12 162) 4em,
+    oklch(0.48 0.1 200) 9em,
+    oklch(0.48 0.1 200) 100%
+  );
+
+  /* The page's four washes, one per corner. */
+  --canvas-wash:
+    radial-gradient(45% 30% at 8% 6%, oklch(0.62 0.16 158 / 0.14), transparent 70%),
+    radial-gradient(42% 28% at 94% 20%, oklch(0.82 0.15 85 / 0.22), transparent 70%),
+    radial-gradient(45% 30% at 90% 80%, oklch(0.62 0.2 10 / 0.08), transparent 70%),
+    radial-gradient(50% 32% at 6% 94%, oklch(0.64 0.12 205 / 0.12), transparent 70%);
+
+  /*
+   * A spring, for anything that lands: overshoots by about eight per cent and
+   * settles. linear() is Chrome 113; an older WebView gets a cubic-bezier with
+   * a smaller overshoot, which is the same idea drawn with fewer points.
+   */
+  --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(
+      0,
+      0.06 2.2%,
+      0.23 4.9%,
+      0.69 11.4%,
+      0.88 15.2%,
+      1.01 19.8%,
+      1.07 23.8%,
+      1.08 26.8%,
+      1.07 30.4%,
+      1.03 37.8%,
+      1 46.6%,
+      0.99 54.9%,
+      1 73.3%,
+      1
+    );
+  }
+}
+
+:root.dark {
+  --grad-brand: linear-gradient(
+    125deg,
+    oklch(0.13 0.025 165) 0%,
+    oklch(0.2 0.045 162) 42%,
+    oklch(0.24 0.06 175) 75%,
+    oklch(0.27 0.055 200) 100%
+  );
+  /* Champagne into gold into a pale sapphire: light, because the page is not. */
+  --grad-title: linear-gradient(
+    100deg,
+    oklch(0.93 0.05 90) 0,
+    oklch(0.85 0.12 85) 4em,
+    oklch(0.83 0.09 180) 9em,
+    oklch(0.83 0.09 180) 100%
+  );
+  --grad-title-rtl: linear-gradient(
+    260deg,
+    oklch(0.93 0.05 90) 0,
+    oklch(0.85 0.12 85) 4em,
+    oklch(0.83 0.09 180) 9em,
+    oklch(0.83 0.09 180) 100%
+  );
+  --canvas-wash:
+    radial-gradient(45% 30% at 8% 6%, oklch(0.62 0.16 158 / 0.18), transparent 70%),
+    radial-gradient(42% 28% at 94% 20%, oklch(0.82 0.15 85 / 0.09), transparent 70%),
+    radial-gradient(45% 30% at 90% 80%, oklch(0.62 0.2 10 / 0.08), transparent 70%),
+    radial-gradient(50% 32% at 6% 94%, oklch(0.64 0.12 205 / 0.14), transparent 70%);
+}
+
+/*
+ * The page, washed.
+ *
+ * On the shell's root rather than on body, and on a fixed layer of its own so
+ * the washes stay put while the screen scrolls over them -- a background that
+ * scrolled away would leave the foot of a long screen plain ivory. The layer
+ * is half as wide again as the screen and drifts very slowly; moving it is a
+ * transform of something already painted, which costs a phone nothing.
+ *
+ * `overflow-x: clip` is for the sideways screen transition: a screen that
+ * starts 32px to the right must not give the page a sideways scroll. clip, not
+ * hidden, because hidden would make this a scroll container and unstick the
+ * header and the bar.
+ */
+@utility app-canvas {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background-color: var(--app-bg);
+
+  &::before {
+    content: "";
+    position: fixed;
+    inset: -8% -25%;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--canvas-wash);
+    animation: canvas-drift 28s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes canvas-drift {
+  from {
+    transform: translate3d(-4%, -2%, 0);
+  }
+  to {
+    transform: translate3d(4%, 2%, 0);
+  }
+}
+
+/*
+ * The aurora: four soft lights of the gem colours, drifting behind whatever
+ * sits on a dark green face. The face keeps its own background; the lights are
+ * a layer between it and the words (z-index -1 in an isolated box), so nothing
+ * inside needs to know they are there. The owner of the class supplies
+ * position and overflow-hidden, because the header is sticky and the panels
+ * are relative, and this must not choose between them.
+ *
+ * A plain rule rather than a utility, so it can also name the one dark face
+ * the app shows and does not own: the emerald banner at the head of the rate
+ * board, which is the website's component (GoldRateBoard) and carries no
+ * class of ours. Matched by its own classes, inside the app's main only; the
+ * website never loads this file, so its banner is untouched.
+ *
+ * `clip` and not `hidden`, whatever the owner wrote. The lights reach well
+ * past the box, and a box that hides overflow can still be scrolled: focusing
+ * the drawer's close button scrolled the drawer's head sixteen pixels up
+ * inside itself, to bring more of the aurora into view, and cut the shop's
+ * name off at the top. A clipped box is not a scroller at all.
+ */
+.aurora,
+main .rounded-xl.overflow-hidden.bg-gradient-to-br.from-rate-emerald.to-rate-forest {
+  isolation: isolate;
+  overflow: clip;
+}
+
+.aurora::before,
+main .rounded-xl.overflow-hidden.bg-gradient-to-br.from-rate-emerald.to-rate-forest::before {
+  content: "";
+  position: absolute;
+  inset: -70% -35%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--aurora-strength, 1);
+  background:
+    radial-gradient(28% 42% at 22% 42%, oklch(0.7 0.17 158 / 0.42), transparent 70%),
+    radial-gradient(26% 38% at 74% 34%, oklch(0.84 0.15 85 / 0.32), transparent 70%),
+    radial-gradient(24% 38% at 52% 74%, oklch(0.7 0.13 205 / 0.34), transparent 70%),
+    radial-gradient(20% 34% at 90% 78%, oklch(0.66 0.2 10 / 0.24), transparent 70%);
+  animation: aurora 18s ease-in-out infinite alternate;
+}
+
+@keyframes aurora {
+  0% {
+    transform: translate3d(-8%, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(3%, 5%, 0) rotate(7deg) scale(1.08);
+  }
+  100% {
+    transform: translate3d(8%, -3%, 0) rotate(-5deg);
+  }
+}
+
+/*
+ * The header: the status bar's green carried down into the app and out to
+ * teal, the aurora behind the name, and a seam of all four gems along its
+ * foot that flows slowly sideways.
+ */
+@utility app-header {
+  background: var(--grad-brand);
+  color: var(--ivory);
+  --aurora-strength: 0.75;
+  box-shadow: 0 8px 20px -10px oklch(0.16 0.035 160 / 0.55);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--grad-gem);
+    background-size: 200% 100%;
+    animation: gem-flow 9s linear infinite;
+  }
+}
+
+.dark .app-header {
+  box-shadow: 0 8px 20px -10px oklch(0 0 0 / 0.6);
+}
+
+@keyframes gem-flow {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+/*
+ * Screen titles in gradient ink. Only the green ones: a title set in ivory
+ * over a photograph (the front door, the story) keeps its ivory. The fill is
+ * made transparent with -webkit-text-fill-color rather than with color, so
+ * the dark theme's re-pointed text-primary cannot put a flat colour back.
+ */
+main h1.text-primary {
+  background-image: var(--grad-title);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[dir="rtl"] main h1.text-primary {
+  background-image: var(--grad-title-rtl);
+}
+
+/* The short rule under a title, as a bar of all four gems. */
+main h1 + .hairline {
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--grad-gem);
+  background-size: 200% 100%;
+  animation: gem-flow 7s linear infinite;
+}
+
+/*
+ * The app's own buttons (AppButton). Green running to teal for the action a
+ * screen exists for; the brighter gold for the shop's invitations, with a band
+ * of light passing over it every few seconds -- the one thing on a screen that
+ * moves without being touched, and only on the button worth pressing.
+ */
+@utility btn-gem {
+  background-image: var(--grad-primary);
+  box-shadow:
+    0 8px 18px -8px oklch(0.42 0.11 163 / 0.6),
+    inset 0 1px 0 oklch(1 0 0 / 0.18);
+}
+
+@utility btn-gold {
+  background-image: var(--grad-gold);
+  box-shadow:
+    0 8px 18px -8px oklch(0.72 0.14 70 / 0.6),
+    inset 0 1px 0 oklch(1 0 0 / 0.55);
+}
+
+@utility shine {
+  isolation: isolate;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, oklch(1 0 0 / 0.55) 50%, transparent 65%);
+    transform: translateX(-120%);
+    animation: shine 5s var(--ease-soft) 1.2s infinite;
+  }
+}
+
+@keyframes shine {
+  0% {
+    transform: translateX(-120%);
+  }
+  30%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+/* Gold badges and chips, in the same brighter gold as the gold button. */
+.bg-gold {
+  background-image: var(--grad-gold);
+}
+
+/*
+ * A dark panel that already carries its own green: the zakat result, the
+ * ledger's balance, the portfolio's value. A thin seam of gems along the top
+ * edge, like the header's foot.
+ */
+@utility gem-edge {
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 2px;
+    background: var(--grad-gem);
+    background-size: 200% 100%;
+    animation: gem-flow 9s linear infinite;
+  }
+}
+
+/*
+ * The front door's rate card: the champagne wash it always had, with emerald
+ * coming in from one corner and gold from the other.
+ */
+@utility rate-wash {
+  background:
+    radial-gradient(110% 90% at 0% 0%, oklch(0.62 0.16 158 / 0.13), transparent 60%),
+    radial-gradient(110% 90% at 100% 0%, oklch(0.82 0.15 85 / 0.3), transparent 60%),
+    linear-gradient(to bottom, color-mix(in oklab, var(--champagne) 40%, transparent), transparent);
+}
+
+.dark .rate-wash {
+  background:
+    radial-gradient(110% 90% at 0% 0%, oklch(0.62 0.16 158 / 0.18), transparent 60%),
+    radial-gradient(110% 90% at 100% 0%, oklch(0.82 0.15 85 / 0.12), transparent 60%);
+}
+
+/*
+ * A ring of all four gems around a round photograph: the collections on the
+ * front door. Drawn as a border-box gradient under a padding-box fill, the
+ * one way to put a gradient on a round border. Each collection starts the
+ * ring at a different gem, so the rail is not five copies of one circle.
+ */
+@utility gem-ring {
+  border: 2.5px solid transparent;
+  background:
+    linear-gradient(var(--ring-fill, white), var(--ring-fill, white)) padding-box,
+    conic-gradient(
+        from var(--ring-from, 0deg),
+        var(--gem-emerald),
+        var(--gem-teal),
+        var(--gem-gold),
+        var(--gem-rose),
+        var(--gem-emerald)
+      )
+      border-box;
+}
+
+.dark .gem-ring {
+  --ring-fill: var(--app-surface);
+}
+
+.stagger > :nth-child(4n + 2) .gem-ring {
+  --ring-from: 90deg;
+}
+
+.stagger > :nth-child(4n + 3) .gem-ring {
+  --ring-from: 180deg;
+}
+
+.stagger > :nth-child(4n + 4) .gem-ring {
+  --ring-from: 270deg;
+}
+
+/*
+ * Cards arriving.
+ *
+ * Each block of a screen -- the direct children of the screen's own root --
+ * rises into place a beat after the one above it, and a list marked `stagger`
+ * does the same tile by tile. Opacity and transform only, and `backwards`, not
+ * `both`, for the reason screen-in gives: a transform left filling would trap
+ * a fixed sheet inside the card. The piece sheet is skipped outright (.fixed),
+ * since it mounts later, on a tap, and has its own way in.
+ *
+ * The beat is 55ms and stops growing at the ninth item, so a long grid does
+ * not keep somebody waiting for its last row.
+ */
+:is(main.screen-in > *, .stagger) > :not(.fixed) {
+  animation: card-in 480ms var(--ease-soft) backwards;
+  animation-delay: calc(var(--i, 0) * 55ms + 60ms);
+}
+
+:is(main.screen-in > *, .stagger) > :nth-child(2) {
+  --i: 1;
+}
+
+:is(main.screen-in > *, .stagger) > :nth-child(3) {
+  --i: 2;
+}
+
+:is(main.screen-in > *, .stagger) > :nth-child(4) {
+  --i: 3;
+}
+
+:is(main.screen-in > *, .stagger) > :nth-child(5) {
+  --i: 4;
+}
+
+:is(main.screen-in > *, .stagger) > :nth-child(6) {
+  --i: 5;
+}
+
+:is(main.screen-in > *, .stagger) > :nth-child(7) {
+  --i: 6;
+}
+
+:is(main.screen-in > *, .stagger) > :nth-child(8) {
+  --i: 7;
+}
+
+:is(main.screen-in > *, .stagger) > :nth-child(n + 9) {
+  --i: 8;
+}
+
+/*
+ * A move and never a scale, here and in screen-in. The sliding lozenges
+ * (lib/sliding-pill.ts) measure their cells the moment a screen mounts, which
+ * is mid-animation: a translate moves the rail and its cells together and the
+ * sum comes out right, but a scale shrinks the distances themselves, and the
+ * shop's category lozenge landed thirty pixels short of "All" in Urdu.
+ */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * The drawer's rows, sliding in from the edge the drawer came from. One class
+ * more than the rule above, so these names win over card-in.
+ */
+.drawer-in .stagger > :not(.fixed) {
+  animation-name: row-in;
+  animation-duration: 420ms;
+}
+
+[dir="rtl"] .drawer-in .stagger > :not(.fixed) {
+  animation-name: row-in-rtl;
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes row-in-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * A gem for every row of the drawer, in turn, so the list reads as a tray of
+ * stones rather than a column of identical gold glyphs. The chip is the icon's
+ * own colour at a sixth of its strength.
+ */
+.gem-list > :nth-child(5n + 1) {
+  --gem: var(--gem-emerald);
+}
+
+.gem-list > :nth-child(5n + 2) {
+  --gem: oklch(0.7 0.14 75);
+}
+
+.gem-list > :nth-child(5n + 3) {
+  --gem: var(--gem-teal);
+}
+
+.gem-list > :nth-child(5n + 4) {
+  --gem: var(--gem-rose);
+}
+
+.gem-list > :nth-child(5n + 5) {
+  --gem: var(--gem-amethyst);
+}
+
+@utility gem-chip {
+  color: var(--gem, var(--gold-deep));
+  background: color-mix(in oklab, var(--gem, var(--gold)) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gem, var(--gold)) 28%, transparent);
+}
+
+.dark .gem-chip {
+  color: color-mix(in oklab, var(--gem, var(--gold)) 70%, white);
+  background: color-mix(in oklab, var(--gem, var(--gold)) 22%, transparent);
+}
+
+/*
+ * The bar's five gems.
+ *
+ * Registered, so that a change of tab is a transition from one colour to the
+ * next and not a jump: an unregistered custom property cannot be animated, and
+ * neither can a gradient, but a gradient drawn from two registered colours
+ * follows them as they move.
+ */
+@property --tab-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(0.6 0.15 158);
+}
+
+@property --tab-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(0.45 0.11 168);
+}
+
+@property --tab-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(0.6 0.16 158 / 0.5);
+}
+
+@property --tab-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(0.99 0.005 85);
+}
+
+.glass-rail {
+  transition:
+    --tab-a 420ms ease,
+    --tab-b 420ms ease,
+    --tab-glow 420ms ease,
+    --tab-ink 240ms ease;
+}
+
+/* Emerald, for the front door. */
+.glass-rail[data-tab="home"] {
+  --tab-a: oklch(0.62 0.15 158);
+  --tab-b: oklch(0.45 0.11 170);
+  --tab-glow: oklch(0.6 0.16 158 / 0.55);
+  --tab-ink: oklch(0.99 0.005 85);
+}
+
+/* Gold, for the rate -- and green on it, the way the gold buttons are. */
+.glass-rail[data-tab="rate"] {
+  --tab-a: oklch(0.9 0.1 92);
+  --tab-b: oklch(0.75 0.14 72);
+  --tab-glow: oklch(0.75 0.15 75 / 0.6);
+  --tab-ink: oklch(0.3 0.06 160);
+}
+
+/* Sapphire, for the cases. */
+.glass-rail[data-tab="pieces"] {
+  --tab-a: oklch(0.62 0.11 205);
+  --tab-b: oklch(0.45 0.1 222);
+  --tab-glow: oklch(0.6 0.12 210 / 0.55);
+  --tab-ink: oklch(0.99 0.005 85);
+}
+
+/* Ruby, for what somebody loves. */
+.glass-rail[data-tab="saved"] {
+  --tab-a: oklch(0.64 0.2 12);
+  --tab-b: oklch(0.48 0.18 6);
+  --tab-glow: oklch(0.6 0.2 10 / 0.5);
+  --tab-ink: oklch(0.99 0.005 85);
+}
+
+/* Amethyst, for the piece that is still an idea. */
+.glass-rail[data-tab="custom"] {
+  --tab-a: oklch(0.62 0.16 305);
+  --tab-b: oklch(0.46 0.16 290);
+  --tab-glow: oklch(0.58 0.17 300 / 0.5);
+  --tab-ink: oklch(0.99 0.005 85);
+}
+
+/* The tab you are on: its words in the lozenge's own ink. */
+.tab-here {
+  color: var(--tab-ink);
+}
+
+/*
+ * The other four, quietly in their own gem, so the bar is a row of colours
+ * even before anything is pressed. The icon only; the word stays grey.
+ */
+.glass-rail > [data-tab="home"]:not([data-here="true"]) > svg {
+  color: oklch(0.55 0.12 158);
+}
+
+.glass-rail > [data-tab="rate"]:not([data-here="true"]) > svg {
+  color: oklch(0.62 0.12 75);
+}
+
+.glass-rail > [data-tab="pieces"]:not([data-here="true"]) > svg {
+  color: oklch(0.55 0.1 210);
+}
+
+.glass-rail > [data-tab="saved"]:not([data-here="true"]) > svg {
+  color: oklch(0.58 0.17 10);
+}
+
+.glass-rail > [data-tab="custom"]:not([data-here="true"]) > svg {
+  color: oklch(0.56 0.14 300);
+}
+
+.dark .glass-rail > [data-tab]:not([data-here="true"]) > svg {
+  filter: brightness(1.45);
+}
+
+/* And the icon of the tab just chosen pops, once, as the lozenge arrives. */
+.glass-rail > [data-here="true"] > svg {
+  animation: tab-pop 560ms var(--ease-spring);
+}
+
+@keyframes tab-pop {
+  from {
+    transform: scale(0.6) translateY(3px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/*
+ * Waiting, shown as light passing over the shape of what is coming.
+ *
+ * Replaces animate-pulse on the three skeletons. The champagne blocks keep
+ * their tint, and a band of light, warm at its heart, travels across them;
+ * every block in a skeleton shares the one timing, so the light reads as one
+ * sweep over the whole screen rather than a dozen separate flickers.
+ */
+.shimmer :where([class*="bg-champagne"], [class*="bg-rate-ivory"]) {
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    oklch(1 0 0 / 0.7) 44%,
+    oklch(0.93 0.07 88 / 0.6) 56%,
+    transparent 80%
+  );
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.dark .shimmer :where([class*="bg-champagne"], [class*="bg-rate-ivory"]) {
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    oklch(1 0 0 / 0.1) 44%,
+    oklch(0.85 0.1 88 / 0.12) 56%,
+    transparent 80%
+  );
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 140% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+/* A line of words that is waiting ("Loading your account…"), shimmering. */
+@utility text-shimmer {
+  background: linear-gradient(
+    100deg,
+    var(--warmgrey) 30%,
+    var(--gem-gold) 45%,
+    var(--gem-emerald) 55%,
+    var(--warmgrey) 70%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 1.8s linear infinite;
+}
+
+/*
+ * A figure that rolls into place: each digit is a strip of 0-9 moved to the
+ * right one (components/RollingFigure.tsx). Every character, digit or not, is
+ * a box exactly one line tall and laid out left to right, so the rupee sign
+ * and the commas sit on the same baseline as the rolling digits in either
+ * language. The cells are a little taller than the font size, because the
+ * display face's old-style figures hang below the baseline and a 1em cell
+ * would shave their tails; the negative margin gives that height back to the
+ * line.
+ */
+.roll-face {
+  display: inline-flex;
+  align-items: flex-start;
+  direction: ltr;
+  unicode-bidi: isolate;
+  line-height: 1.2;
+  margin-block: -0.1em;
+  white-space: pre;
+}
+
+.roll-face > span {
+  display: block;
+  height: 1.2em;
+}
+
+.roll-digit {
+  overflow: hidden;
+}
+
+.roll-strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 1100ms var(--ease-spring);
+}
+
+.roll-strip > span {
+  display: block;
+  height: 1.2em;
+}
+
+/*
+ * Somebody who has asked their phone for less motion gets every colour above
+ * and none of the movement: no drifting washes or auroras, no flowing seams,
+ * no passing shine, no cards rising, no rolling digits, no shimmer. Each one
+ * is left in its final, still state.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .app-canvas::before,
+  .aurora::before,
+  main .rounded-xl.overflow-hidden.bg-gradient-to-br.from-rate-emerald.to-rate-forest::before,
+  .app-header::after,
+  .gem-edge::after,
+  main h1 + .hairline,
+  .shine::after,
+  .glass-rail > [data-here="true"] > svg,
+  .shimmer :where([class*="bg-champagne"], [class*="bg-rate-ivory"]),
+  .text-shimmer {
+    animation: none;
+  }
+
+  :is(main.screen-in > *, .stagger) > :not(.fixed),
+  .drawer-in .stagger > :not(.fixed) {
+    animation: none;
+  }
+
+  .shine::after {
+    display: none;
+  }
+
+  .text-shimmer {
+    -webkit-text-fill-color: currentColor;
+    background: none;
+    color: var(--warmgrey);
+  }
+
+  .roll-strip,
+  .glass-rail,
+  .tap,
+  .tap-flat {
     transition: none;
   }
 }

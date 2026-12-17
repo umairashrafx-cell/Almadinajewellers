@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
 import { Kept } from "../components/Kept";
+import { RollingFigure } from "../components/RollingFigure";
 import type { Cached } from "../lib/cache";
 import { shareImage, shareText } from "../lib/share";
 import { ZAKAT_AYAH } from "../lib/zakat-ayah";
@@ -285,7 +286,7 @@ function Result({
   return (
     <section
       aria-label={t("zakat.yours")}
-      className="card-lift mt-8 overflow-hidden rounded-xl border border-gold/40 bg-primary p-5 text-ivory"
+      className="card-lift aurora gem-edge relative mt-8 overflow-hidden rounded-xl border border-gold/40 bg-primary p-5 text-ivory"
     >
       <dl className="nums divide-y divide-gold/20 text-sm">
         <Line label={t("zakat.gold")} value={formatPKR(result.goldValue)} />
@@ -307,9 +308,7 @@ function Result({
           className="nums mt-3 font-display text-[44px] leading-none text-rate-gold-light"
         >
           {entered ? (
-            <span key={result.zakat} className="value-in inline-block">
-              {formatPKR(result.zakat)}
-            </span>
+            <RollingFigure text={formatPKR(result.zakat)} />
           ) : (
             <span className="text-3xl text-champagne/70">{t("zakat.enter")}</span>
           )}

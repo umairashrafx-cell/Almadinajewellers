@@ -357,7 +357,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
 
   if (!entries) {
     return (
-      <p className="py-16 text-center text-sm tracking-widest text-warmgrey uppercase">
+      <p className="text-shimmer py-16 text-center text-sm tracking-widest text-warmgrey uppercase">
         {t("acct.loading")}
       </p>
     );
@@ -420,7 +420,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           on it and the largest, on the rate board's own emerald. Money leads
           whenever any is owed either way; when the rupees are square and
           metal is held, the metal does. */}
-      <section className="relative mt-5 overflow-hidden rounded-3xl bg-gradient-to-br from-rate-emerald via-rate-forest to-primary-deep p-5 text-rate-ivory shadow-[0_14px_30px_-18px_oklch(0.16_0.035_160/0.7)] rtl:bg-gradient-to-bl">
+      <section className="aurora relative mt-5 overflow-hidden rounded-3xl bg-gradient-to-br from-rate-emerald via-rate-forest to-primary-deep p-5 text-rate-ivory shadow-[0_14px_30px_-18px_oklch(0.16_0.035_160/0.7)] rtl:bg-gradient-to-bl">
         <div
           className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-light to-transparent"
           aria-hidden="true"

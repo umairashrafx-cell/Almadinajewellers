@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { AppButton } from "../components/AppButton";
 import { DailyAyat } from "../components/DailyAyat";
 import { Approx } from "../components/Money";
+import { RollingFigure } from "../components/RollingFigure";
 import { PIECES_KEY, useCached, type Cached } from "../lib/cache";
 import { categoryLabel } from "@/lib/strings/page-copy";
 import { useSharedT } from "@/lib/strings/shared";
@@ -137,7 +138,7 @@ function TodaysRate({ rates, onOpen }: { rates: Cached<RateSnapshot>; onOpen: ()
   const t = useT();
 
   return (
-    <section className="card-lift mt-5 overflow-hidden rounded-2xl border border-gold/25 bg-white">
+    <section className="card-lift gem-edge relative mt-5 overflow-hidden rounded-2xl border border-gold/25 bg-white">
       {/*
         The figure, at last the size of the question it answers.
 
@@ -157,7 +158,7 @@ function TodaysRate({ rates, onOpen }: { rates: Cached<RateSnapshot>; onOpen: ()
         separates the figure's half of the card from the stamp and the way on
         underneath, so the eye finds the number without being led to it.
       */}
-      <div className="bg-gradient-to-b from-champagne/45 to-transparent px-5 pt-5 pb-6">
+      <div className="rate-wash px-5 pt-5 pb-6">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[10px] font-semibold tracking-[0.2em] text-warmgrey uppercase">
             {t("home.todaysRate")}
@@ -182,8 +183,9 @@ function TodaysRate({ rates, onOpen }: { rates: Cached<RateSnapshot>; onOpen: ()
           ) : null}
         </div>
 
+        {/* The digits roll into place as the card arrives. */}
         <p className="font-display nums mt-3 text-[40px] leading-none text-primary">
-          {jewellery ? formatPKR(jewellery.perTola) : "—"}
+          {jewellery ? <RollingFigure text={formatPKR(jewellery.perTola)} /> : "—"}
         </p>
 
         <p className="mt-2.5 text-xs text-warmgrey">{t("home.perTola")}</p>
@@ -276,7 +278,7 @@ function Collections({
         screen of navigation before anything has been shown; across, it is one
         gesture, and the tile cut off at the edge is what says there is more.
       */}
-      <ul className="no-scrollbar -mx-4 mt-4 flex gap-4 overflow-x-auto px-4 pb-1">
+      <ul className="stagger no-scrollbar -mx-4 mt-4 flex gap-4 overflow-x-auto px-4 pb-1">
         {collections.map(({ name, image, count }) => (
           <li key={name} className="shrink-0">
             <button
@@ -284,7 +286,7 @@ function Collections({
               onClick={() => onOpen(name)}
               className="tap flex w-[84px] flex-col items-center gap-2 text-center"
             >
-              <span className="card-lift-sm grid h-[84px] w-[84px] place-items-center overflow-hidden rounded-full border border-gold/20 bg-white">
+              <span className="card-lift-sm gem-ring grid h-[84px] w-[84px] place-items-center overflow-hidden rounded-full">
                 <img src={image} alt="" aria-hidden className="h-full w-full object-cover" />
               </span>
               {/*

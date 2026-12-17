@@ -139,13 +139,17 @@ export function SideDrawer({ onClose, onView }: Props) {
         aria-label={t("shell.menu")}
         className="drawer-in relative flex h-full w-[82%] max-w-[320px] flex-col overflow-y-auto bg-ivory shadow-[0_0_40px_oklch(0.16_0.035_160/0.35)]"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-gold/20 px-5 py-5">
-          <p className="font-display text-primary uppercase">
+        {/*
+          The drawer's head in the header's own colours: the green run to
+          teal, the gem aurora behind the name, and the seam along its foot.
+        */}
+        <div className="aurora app-header relative flex shrink-0 items-start justify-between gap-3 overflow-hidden px-5 py-5">
+          <p className="font-display text-ivory uppercase">
             <span className="block text-lg leading-none tracking-[0.2em]">{t("brand.top")}</span>
-            <span className="mt-1.5 block text-[9px] leading-none tracking-[0.42em] text-gold-deep">
+            <span className="mt-1.5 block text-[9px] leading-none tracking-[0.42em] text-gold-light">
               {t("brand.bottom")}
             </span>
-            <span className="mt-3 block text-[10px] leading-none tracking-widest text-warmgrey normal-case">
+            <span className="mt-3 block text-[10px] leading-none tracking-widest text-ivory/70 normal-case">
               {s("shop.since", { year: SITE.founded })}
             </span>
           </p>
@@ -154,22 +158,29 @@ export function SideDrawer({ onClose, onView }: Props) {
             type="button"
             onClick={onClose}
             aria-label={t("shell.closeMenu")}
-            className="tap card-lift-sm -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-gold/25 bg-white text-ink active:bg-champagne/40"
+            className="tap -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/12 text-ivory ring-1 ring-white/25 active:bg-white/25"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
 
         <nav aria-label={t("shell.more")} className="flex-1 px-3 py-3">
-          <ul>
+          {/*
+            stagger: the rows slide in from the drawer's edge one after
+            another. gem-list: each row's icon sits on a chip of its own gem,
+            in turn -- emerald, gold, sapphire, ruby, amethyst.
+          */}
+          <ul className="stagger gem-list">
             {ENTRIES.map((entry) => (
               <li key={entry.label}>
                 <button
                   type="button"
                   onClick={() => (entry.kind === "view" ? onView(entry.id) : openShop(entry.path))}
-                  className="tap-flat flex w-full items-center gap-3.5 rounded-xl px-2.5 py-3.5 text-start active:bg-champagne/40"
+                  className="tap-flat flex w-full items-center gap-3.5 rounded-xl px-2.5 py-2.5 text-start active:bg-champagne/40"
                 >
-                  <entry.icon className="h-[18px] w-[18px] shrink-0 text-gold-deep" aria-hidden />
+                  <span className="gem-chip grid h-9 w-9 shrink-0 place-items-center rounded-full">
+                    <entry.icon className="h-[18px] w-[18px]" aria-hidden />
+                  </span>
                   <span className="flex-1">
                     <span className="block text-sm font-medium text-ink">{t(entry.label)}</span>
                     {entry.kind === "page" ? (

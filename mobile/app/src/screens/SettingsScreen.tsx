@@ -47,7 +47,8 @@ export function SettingsScreen() {
       </h1>
       <div className="hairline mt-5 max-w-24" />
 
-      <div className="mt-7 grid gap-6">
+      {/* Each section rises in turn, and wears its own gem on its icon (index.css). */}
+      <div className="stagger gem-list mt-7 grid gap-6">
         <Language />
         <Notifications />
         <StartScreen />
@@ -74,7 +75,9 @@ function Section({
   return (
     <section className="card-lift overflow-hidden rounded-2xl border border-gold/15 bg-white">
       <header className="flex items-center gap-3 border-b border-gold/20 px-5 py-4">
-        <Icon className="h-[18px] w-[18px] shrink-0 text-gold-deep" aria-hidden />
+        <span className="gem-chip grid h-9 w-9 shrink-0 place-items-center rounded-full">
+          <Icon className="h-[18px] w-[18px]" aria-hidden />
+        </span>
         <h2 className="font-display text-xl font-light tracking-wide text-primary">{title}</h2>
       </header>
       {children}

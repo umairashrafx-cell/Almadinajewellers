@@ -150,7 +150,8 @@ export function PiecesScreen({ collection }: { collection?: string | null }) {
               }}
             />
           ) : (
-            <ul className="mt-6 grid grid-cols-2 gap-3">
+            /* stagger: the tiles rise in one after another (index.css). */
+            <ul className="stagger mt-6 grid grid-cols-2 gap-3">
               {shown.map((piece) => (
                 <Tile key={piece.sku} piece={piece} onOpen={() => openPiece(piece)} />
               ))}
@@ -707,7 +708,7 @@ function Waiting() {
       </h1>
       <div className="hairline mt-5 max-w-24" />
 
-      <div className="mt-6 grid animate-pulse grid-cols-2 gap-3">
+      <div className="shimmer mt-6 grid grid-cols-2 gap-3">
         {[0, 1, 2, 3, 4, 5].map((tile) => (
           <div
             key={tile}
