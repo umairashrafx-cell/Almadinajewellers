@@ -29,6 +29,7 @@ export const APP = defineStrings({
 
   // Drawer
   "drawer.account": ["Mera hisaab", "میرا حساب"],
+  "drawer.portfolio": ["My Gold Portfolio", "میرا سونا"],
   "drawer.appointment": ["Book an appointment", "ملاقات کا وقت لیں"],
   "drawer.calculator": ["Gold calculator", "سونے کا کیلکولیٹر"],
   "drawer.zakat": ["Zakat calculator", "زکوٰۃ کیلکولیٹر"],
@@ -664,6 +665,59 @@ export const APP = defineStrings({
   "acct.again": ["Dobara", "دوبارہ"],
   "acct.save": ["Save", "محفوظ کریں"],
   "acct.close": ["Band", "بند"],
+
+  // My Gold Portfolio. Plain English, like the calculators: it is for anybody,
+  // not only the shop's customers. The library's own failures arrive in the
+  // ledger's Roman Urdu and are put into Urdu script by ledgerProblem.
+  "pf.title": ["My Gold Portfolio", "میرا سونا"],
+  "pf.lead": ["Your gold, at today’s board.", "آپ کا سونا، آج کے ریٹ پر۔"],
+  "pf.signUp": ["Create an account", "اکاؤنٹ بنائیں"],
+  "pf.creating": ["Creating…", "بن رہا ہے…"],
+  "pf.toSignUp": ["New here? Create an account", "نئے ہیں؟ اکاؤنٹ بنائیں"],
+  "pf.toSignIn": ["Have an account? Sign in", "اکاؤنٹ ہے؟ سائن ان کریں"],
+  "pf.shopPin": [
+    "Have a PIN from the shop? Sign in with it.",
+    "دکان کا PIN ہے؟ اسی سے سائن ان کریں۔",
+  ],
+  "pf.choosePin": ["Choose a {n}-digit PIN", "{n} ہندسوں کا PIN چنیں"],
+  "pf.pinAgain": ["The same PIN again", "وہی PIN دوبارہ"],
+  "pf.loading": ["Loading…", "آ رہا ہے…"],
+  "pf.unreachable": ["Could not reach the shop.", "دکان سے رابطہ نہیں ہو سکا۔"],
+  "pf.lastBoard": ["Last board seen: {date}", "آخری ریٹ: {date}"],
+  "pf.value": ["Value today", "آج کی مالیت"],
+  "pf.estimate": ["Estimate", "اندازہ"],
+  "pf.noBoard": ["No board to value it at.", "مالیت کے لیے ریٹ نہیں ملا۔"],
+  "pf.unpriced": ["No board rate for {list}.", "{list} کا ریٹ بورڈ پر نہیں۔"],
+  "pf.inconsistent": [
+    "These entries do not add up. Please ask the shop.",
+    "یہ اندراجات آپس میں نہیں ملتے۔ دکان سے پوچھیں۔",
+  ],
+  "pf.unrealised": ["Unrealised", "غیر وصول شدہ"],
+  "pf.valuedAt": ["Board of {stamp}", "{stamp} کا ریٹ"],
+  "pf.holdings": ["Holdings", "موجود سونا"],
+  "pf.cost": ["Total cost", "کل لاگت"],
+  "pf.realised": ["Realised", "وصول شدہ"],
+  "pf.byPurity": ["By purity", "قیراط وار"],
+  "pf.costPerTola": ["Cost {amount} / tola", "لاگت {amount} فی تولہ"],
+  "pf.recent": ["Recent entries", "حالیہ اندراجات"],
+  "pf.bought": ["Bought", "خریدا"],
+  "pf.sold": ["Sold", "بیچا"],
+  "pf.adjusted": ["Adjustment", "درستی"],
+  "pf.empty": ["No entries yet.", "ابھی کوئی اندراج نہیں۔"],
+  "pf.delete": ["Delete my account", "میرا اکاؤنٹ ختم کریں"],
+  "pf.deleteWarning": [
+    "Your portfolio and every entry in it will be deleted for good.",
+    "آپ کا پورٹ فولیو اور اس کے سارے اندراجات ہمیشہ کے لیے مٹ جائیں گے۔",
+  ],
+  "pf.deleteKeepsLedger": [
+    "Your account with the shop stays as it is.",
+    "دکان کا حساب ویسے ہی رہے گا۔",
+  ],
+  "pf.deleteYes": ["Delete for good", "ہمیشہ کے لیے ختم کریں"],
+  "pf.deleting": ["Deleting…", "ختم ہو رہا ہے…"],
+  "pf.cancel": ["Cancel", "منسوخ"],
+  "pf.deletedAccount": ["Your account has been deleted.", "آپ کا اکاؤنٹ ختم کر دیا گیا۔"],
+  "pf.deletedPortfolio": ["Your portfolio has been deleted.", "آپ کا پورٹ فولیو ختم کر دیا گیا۔"],
 });
 
 export const useT = makeUseT(APP);

@@ -21,6 +21,7 @@ import { ContactScreen } from "./screens/ContactScreen";
 import { CustomOrderScreen } from "./screens/CustomOrderScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { PiecesScreen } from "./screens/PiecesScreen";
+import { PortfolioScreen } from "./screens/PortfolioScreen";
 import { RateScreen } from "./screens/RateScreen";
 import { SavedScreen } from "./screens/SavedScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
@@ -438,6 +439,11 @@ export function App() {
             in anything but rupees.
           */}
           {view === "account" && <AccountScreen />}
+          {/*
+            My Gold Portfolio. Given the same snapshot as the board and the
+            calculator, so the value it shows is at the figures on the Rates tab.
+          */}
+          {view === "portfolio" && <PortfolioScreen rates={rates} />}
           {/*
           Both of these offer a way to the shop's address rather than
           reprinting it. Going by `go` and not `goFromDrawer`: the drawer has

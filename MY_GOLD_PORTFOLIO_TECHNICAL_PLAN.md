@@ -66,6 +66,24 @@ and the sections below have been updated to match.
   advisory asks. The policies are now named "A signed-in person may …".
 - **The privacy claim has a written limit.** The policies keep staff out of the
   panel and the API, but not out of a PIN reset. See audit §6.3.
+- **Stage 3 found that a portfolio with entries could not be deleted.**
+  Deleting the portfolio cascades to its entries, each deleted entry fired the
+  audit trigger, and the trigger filed a history row against the portfolio
+  that was being deleted, so the foreign key refused the whole delete. The
+  same failure blocked deleting the sign-in, and so the shop's own
+  `customer-accounts` delete for a customer who had entries. Migration
+  `20261217150000` makes the trigger skip the history row when its portfolio
+  is already gone; the cascade deletes the history anyway.
+- **Deleting an account is the `portfolio-delete` Edge Function (Stage 3)**,
+  which Play requires of an app with a sign-up. It acts only on the caller's
+  own session. Somebody who signed up for the portfolio alone loses the
+  sign-in, and the cascade takes the rest. A ledger customer or an
+  administrator loses the portfolio only, because their sign-in belongs to the
+  shop's book. The privacy policy has a `#delete-account` section for Play's
+  web link.
+- **The dashboard reads and never creates.** It does not call
+  `portfolio_ensure()`: a screen that only looks must not bring back a
+  portfolio its owner has just deleted. The first entry creates it (Stage 4).
 
 ---
 
