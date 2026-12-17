@@ -117,6 +117,30 @@ Weighed Honestly, Made Beautifully.
 
 ## What's new (500 characters max)
 
+For version 2.11 (versionCode 18):
+
+```
+A brighter look: every tab wears its own gem colour, screens slide in and
+the rate rolls into place. New in the menu: My Gold Portfolio. Sign up with
+your mobile number, note the gold you buy and sell, and see what it is worth
+at today's rate. You can delete the account from the same screen at any time.
+A piece in the Shop now opens with its description and a way to order it.
+```
+
+Urdu (for the Urdu listing):
+
+```
+نیا رنگین انداز: ہر ٹیب کا اپنا رنگ، اسکرینیں سرک کر آتی ہیں اور ریٹ کے
+ہندسے گھوم کر اپنی جگہ آتے ہیں۔ مینو میں نیا: ”میرا سونا“۔ اپنے موبائل نمبر
+سے اکاؤنٹ بنائیں، جو سونا خریدیں یا بیچیں وہ لکھیں، اور دیکھیں کہ آج کے ریٹ
+پر اس کی قیمت کیا ہے۔ اکاؤنٹ اسی اسکرین سے کبھی بھی ختم کر سکتے ہیں۔ دکان
+میں ہر پیس اب اپنی تفصیل اور آرڈر کے راستے کے ساتھ کھلتا ہے۔
+```
+
+2.11 is the first version in which a customer can make an account in the app
+(My Gold Portfolio). Before uploading it, update **Data safety** and the
+**Data deletion** answers as _Data safety_ below says.
+
 For version 2.10 (versionCode 17):
 
 ```
@@ -292,7 +316,16 @@ the analytics with Meta (see _Analytics_ below).
 **Is data encrypted in transit?** Yes (HTTPS only).
 
 **Can users request that data is deleted?** Yes — by phone, WhatsApp or the
-contact page, as the privacy policy explains. The app has no user accounts.
+contact page, as the privacy policy explains.
+
+**Accounts (from 2.11).** A customer can make a My Gold Portfolio account in
+the app with their mobile number and a PIN, and delete it from the same screen
+(_Delete my account_). So, under App content → **Data deletion**: the app lets
+users create an account — **Yes**; method: username and password; the web link
+for deleting it is
+https://www.almadinajeweller.com/privacy-policy#delete-account (the section
+that says how, in the app and on WhatsApp). The shop's own account customers
+(Mera hisaab) do not make their accounts: the shop issues them.
 
 **Data collected** — for every type below: _collected_, _not shared_,
 _optional_ (the user chooses to send it), purpose **App functionality** (Play has no customer-support purpose):
@@ -307,8 +340,11 @@ _optional_ (the user chooses to send it), purpose **App functionality** (Play ha
 | Audio               | Voice or sound recordings    | Custom order form (optional voice note)                                                                        |
 | App activity        | Other user-generated content | Messages, piece descriptions, product reviews                                                                  |
 | Device or other IDs | Device or other IDs          | The notification token, if the customer turns on rate alerts (see below)                                       |
+| Personal info       | Phone number                 | Also My Gold Portfolio sign-up and sign-in — add the purpose **Account management**                            |
+| Financial info      | Purchase history             | My Gold Portfolio (2.11): the gold a customer records buying and selling — date, weight, purity, rate, amount  |
+| App activity        | Other user-generated content | Also My Gold Portfolio's notes on an entry                                                                     |
 
-**Not collected:** precise location, financial or payment info, contacts,
+**Not collected:** precise location, payment info, contacts,
 calendar, health, files, web browsing history, search history.
 
 **Approximate location _is_ collected**, and this file used to say otherwise.
@@ -362,8 +398,8 @@ it is what Play's link verification reads.
 1. Website PR merged and live. The app reads the live site, so anything the
    release depends on has to be there first.
 2. Read the live **versionCode** off the Play Console and raise the one in
-   `mobile/android/app/build.gradle` above it. Release 15 (2.8) was built on
-   4 December 2026, so the repository is set to **16 (2.9)**. _App bundle
+   `mobile/android/app/build.gradle` above it. Release 17 (2.10) was built on
+   8 December 2026, so the repository is set to **18 (2.11)**. _App bundle
    explorer_ lists every code
    uploaded, test tracks included, and is the quickest place to check.
 3. `cd mobile && bun run release`, with `android/keystore.properties` pointing

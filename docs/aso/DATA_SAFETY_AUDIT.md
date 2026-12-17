@@ -52,7 +52,8 @@ anywhere (`navigator.geolocation` grepped across `src/` and `mobile/`; the
 merged release manifest asks for `INTERNET`, `ACCESS_NETWORK_STATE`,
 `WAKE_LOCK`, `POST_NOTIFICATIONS`, the FCM receive permission and, from 2.1,
 `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS`). No Advertising ID permission and no
-SDK that reads it. No crash-reporting SDK. No payments. No accounts.
+SDK that reads it. No crash-reporting SDK. No payments. Accounts since 2.11:
+My Gold Portfolio, made in the app and deletable in it (see below).
 
 Both trackers were confirmed loading on the live site on 16 November 2026
 (`gtag` and `fbq` present, both script tags served). They load only on the
@@ -86,15 +87,19 @@ types "shared".
 | App activity → In-app search history                          | **No**    | No             | Search filters on the phone; the query never reaches a URL or a request                                                         | —                                                     |
 | **Device or other IDs**                                       | **Yes**   | **Yes** (Meta) | FCM token (App functionality, not shared); GA client ID (Analytics); Meta `_fbp` (Analytics; Advertising or marketing — shared) | Required for the trackers; the push token is optional |
 | App info and performance                                      | No        | No             | No crash or diagnostics SDK                                                                                                     | —                                                     |
-| Financial info                                                | No        | No             | No payments in the app                                                                                                          | —                                                     |
+| Financial info → Purchase history                             | Yes       | No             | My Gold Portfolio (2.11): purchases and sales the customer records — date, weight, purity, rate, amount. App functionality      | Optional                                              |
+| Financial info → other types                                  | No        | No             | No payments in the app                                                                                                          | —                                                     |
 | Web browsing history                                          | No        | No             | The WebView shows only the shop's own site; those page views are App interactions                                               | —                                                     |
 | Contacts, Calendar, Messages, Health, Files and docs, Fitness | No        | No             | —                                                                                                                               | —                                                     |
 
 Other answers on the form: **encrypted in transit — yes** (every request is
 HTTPS; the WebView is confined to the shop's two HTTPS hosts). **Deletion —
 yes, on request** by phone, WhatsApp or the contact page, as the privacy
-policy says; there are no accounts, so Play's account-deletion URL requirement
-does not apply. Separately, under App content: **Ads — no** (the Pixel is
+policy says. **Accounts — yes, from 2.11**: My Gold Portfolio accounts are
+made in the app with a phone number and PIN, so Play's account-deletion
+requirement applies. Deletion is in the app (_Delete my account_ on the
+portfolio screen) and the web link is `/privacy-policy#delete-account`. The
+phone number also gains the purpose Account management. Separately, under App content: **Ads — no** (the Pixel is
 measurement and remarketing elsewhere, not ads in the app); **Advertising ID —
 not used**.
 
