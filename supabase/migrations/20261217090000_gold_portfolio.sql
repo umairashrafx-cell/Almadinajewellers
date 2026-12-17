@@ -1,10 +1,10 @@
 -- ---------------------------------------------------------------------------
--- My Gold Portfolio: the customer's own book, beside the shop's
+-- My Gold Portfolio: a person's own book, beside the shop's
 -- ---------------------------------------------------------------------------
 --
--- Registered customers record the gold they own -- bought here or anywhere --
--- and the app tells them what it is worth at today's board, what it cost, and
--- the difference. Designed in MY_GOLD_PORTFOLIO_AUDIT.md and
+-- Anybody with an account records the gold they own -- bought here or
+-- anywhere -- and the app tells them what it is worth at today's board, what
+-- it cost, and the difference. Designed in MY_GOLD_PORTFOLIO_AUDIT.md and
 -- MY_GOLD_PORTFOLIO_TECHNICAL_PLAN.md, both reviewed before this was written.
 --
 -- NOT APPLIED BY THIS BRANCH. `db push` and `apply_migration` are refused in
@@ -25,10 +25,29 @@
 -- screens say "what you own" here and "at the shop" there, and nothing in
 -- either table references the other.
 --
--- WHO A PORTFOLIO BELONGS TO. A customer, by customers.id -- the same people,
--- the same mobile-number-and-PIN sign-in, the same current_customer_id(). The
--- shop creates every account at the counter; there is no self-registration in
--- this product and this migration adds none.
+-- WHO A PORTFOLIO BELONGS TO. A SIGN-IN, by auth.users.id, and not a page of
+-- the shop's book. The owner settled this on 17 December: the portfolio is for
+-- everybody, not only the people written in the ledger. So this table keys on
+-- auth.uid() directly and never asks whether the person asking is a customer.
+-- An earlier draft of this migration had customer_id REFERENCES customers,
+-- which would have made a ledger row a precondition for tracking your own
+-- gold. It is not one.
+--
+-- WHAT THAT DOES NOT FIX, and is therefore still to decide: nobody can sign
+-- THEMSELVES up. An account exists only when the shop makes one at the counter
+-- -- the customer-accounts function creates the auth user and sets
+-- customers.auth_user_id -- and there is no signUp() call anywhere in either
+-- client. So "for everybody" is true of this schema and not yet true of the
+-- product. The route in is a separate decision and a security-shaped one: a
+-- self-registration that minted <phone>@customers.<the shop's domain> accounts
+-- would let a stranger take the address the shop later hands to that number's
+-- real owner, which is the one failure the ledger was built to prevent. A
+-- portfolio sign-up therefore belongs in its own namespace, or starts
+-- anonymous and is claimed later. Nothing below depends on which.
+--
+-- Two consequences of keying on the sign-in, both wanted. An administrator who
+-- uses the feature gets a portfolio like anybody else. And a customer whose
+-- LEDGER is archived keeps theirs: their own gold is not the shop's to close.
 --
 -- WHAT IS DERIVED AND WHAT IS STORED. Holdings, cost basis and every total are
 -- SUMs over gold_portfolio_transactions. There is no balance column anywhere
@@ -51,21 +70,26 @@ CREATE TABLE IF NOT EXISTS public.gold_portfolios (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 
   /*
-   * One per customer. UNIQUE rather than the primary key, so that a second
+   * One per sign-in. UNIQUE rather than the primary key, so that a second
    * portfolio for one person would be a schema change rather than an accident.
    *
-   * CASCADE, unlike customers.auth_user_id which is SET NULL. Deleting an auth
-   * user must never take a ledger with it -- that is the shop's record and it
-   * survives the sign-in. This is the customer's own record and has no meaning
-   * without them; `delete` in the customer-accounts function is for an account
-   * that should never have existed, a duplicate or a mistyped number, and it
-   * should leave nothing behind. Closing an account properly is
-   * setCustomerArchived, which keeps the row and the history, and
-   * current_customer_id() already refuses an archived customer -- so an
-   * archived customer's portfolio is unreachable without being destroyed.
+   * CASCADE, where customers.auth_user_id is SET NULL, and that difference is
+   * the whole distinction between the two books. Deleting an auth user must
+   * never take a LEDGER with it: that is the shop's record of what crossed its
+   * own counter and it has to outlive any sign-in. This table is the opposite.
+   * The sign-in is the only thing that identifies it, nothing else points at
+   * it, and a row whose auth user is gone is a row no query can ever reach
+   * again -- keeping it would be keeping unreadable data forever.
+   *
+   * The cost, said plainly because CASCADE cannot be undone: deleting an auth
+   * user destroys that person's whole investment history, audit rows included.
+   * The shop does that approximately never. `delete` in the customer-accounts
+   * function is for an account that should not have existed -- a duplicate or
+   * a mistyped number -- and no screen anywhere deletes an auth user who has
+   * used this feature.
    */
-  customer_id uuid NOT NULL UNIQUE
-    REFERENCES public.customers (id) ON DELETE CASCADE,
+  auth_user_id uuid NOT NULL UNIQUE
+    REFERENCES auth.users (id) ON DELETE CASCADE,
 
   /* Grams or tola, whichever the customer last typed in. A display preference
    * and nothing more: every weight in this schema is stored in grams. */
@@ -352,17 +376,17 @@ CREATE INDEX IF NOT EXISTS gold_portfolio_audit_book_idx
 -- ---------------------------------------------------------------------------
 
 /*
- * The signed-in customer's portfolio id, or NULL.
+ * The signed-in person's portfolio id, or NULL.
  *
- * The same shape as current_customer_id(), which it is built on: SECURITY
- * DEFINER with a pinned search_path, so a policy on the transactions table can
- * ask the question without re-entering gold_portfolios' own RLS from inside a
- * policy on another table.
+ * The same shape as the ledger's current_customer_id(): SECURITY DEFINER with
+ * a pinned search_path, so a policy on the transactions table can ask the
+ * question without re-entering gold_portfolios' own RLS from inside a policy
+ * on another table. It does NOT go through current_customer_id(), which would
+ * put a ledger row back in the way.
  *
- * NULL for anyone who is not a signed-in, unarchived customer with a
- * portfolio -- anonymous, an administrator, an archived account, or a customer
- * who has never opened one. A policy comparing a column to NULL yields NULL,
- * which is not true, so every one of those cases fails closed.
+ * NULL for anyone with no session, and for anyone who has never opened a
+ * portfolio. A policy comparing a column to NULL yields NULL, which is not
+ * true, so both cases fail closed.
  */
 CREATE OR REPLACE FUNCTION public.current_portfolio_id()
 RETURNS uuid
@@ -373,17 +397,17 @@ SET search_path = public, pg_temp
 AS $$
   SELECT p.id
   FROM public.gold_portfolios p
-  WHERE p.customer_id = public.current_customer_id()
+  WHERE p.auth_user_id = auth.uid()
 $$;
 
 REVOKE ALL ON FUNCTION public.current_portfolio_id() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.current_portfolio_id() TO authenticated, service_role;
 
 /*
- * Opening a portfolio, which a customer does by using the feature.
+ * Opening a portfolio, which a person does by using the feature.
  *
  * Definer rights, and it takes no arguments at all. That is the whole point: a
- * function that accepted a customer_id would be a function somebody eventually
+ * function that accepted a user id would be a function somebody eventually
  * calls with somebody else's. The row is created for whoever is asking, or the
  * one they already have is returned.
  */
@@ -394,21 +418,21 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE
-  v_customer uuid;
+  v_user uuid;
   v_portfolio uuid;
 BEGIN
-  v_customer := public.current_customer_id();
-  IF v_customer IS NULL THEN
+  v_user := auth.uid();
+  IF v_user IS NULL THEN
     RAISE EXCEPTION 'portfolio.no_session';
   END IF;
 
-  INSERT INTO public.gold_portfolios (customer_id)
-  VALUES (v_customer)
-  ON CONFLICT (customer_id) DO NOTHING;
+  INSERT INTO public.gold_portfolios (auth_user_id)
+  VALUES (v_user)
+  ON CONFLICT (auth_user_id) DO NOTHING;
 
   SELECT p.id INTO v_portfolio
   FROM public.gold_portfolios p
-  WHERE p.customer_id = v_customer;
+  WHERE p.auth_user_id = v_user;
 
   RETURN v_portfolio;
 END;
@@ -639,9 +663,9 @@ CREATE TRIGGER gold_portfolio_transactions_history
  * SECURITY DEFINER here is the PRIVACY-PRESERVING choice rather than the risky
  * one, and it is the only place in this schema where that is true: the
  * underlying rows are unreachable to an administrator by the policies below,
- * and definer rights exist so that a TOTAL is not. It returns no customer_id,
- * no name, no phone and no per-person figure, because there is nothing here
- * for the shop to drill into by design.
+ * and definer rights exist so that a TOTAL is not. It returns no identifier of
+ * any kind, no name, no phone and no per-person figure, because there is
+ * nothing here for the shop to drill into by design.
  */
 CREATE OR REPLACE FUNCTION public.portfolio_usage_summary()
 RETURNS TABLE (
@@ -659,7 +683,7 @@ SET search_path = public, pg_temp
 AS $$
 BEGIN
   /* Definer rights mean this must check for itself. Every other definer
-   * function here is scoped by current_customer_id(); this one is scoped by
+   * function here is scoped by the caller's own sign-in; this one is scoped by
    * nothing, so the gate is the whole of its access control. */
   IF NOT public.is_admin() THEN
     RAISE EXCEPTION 'portfolio.not_admin';
@@ -672,11 +696,11 @@ BEGIN
     (SELECT count(*) FROM public.gold_portfolio_transactions),
     (SELECT count(*) FROM public.gold_portfolio_transactions t
       WHERE t.created_at >= now() - interval '30 days'),
-    /* One figure across every portfolio. A per-customer grams column would be
-     * a per-customer portfolio with extra steps. */
+    /* One figure across every portfolio. A per-person grams column would be a
+     * per-person portfolio with extra steps. */
     (SELECT COALESCE(SUM(t.signed_weight_g), 0)::numeric(14, 3)
        FROM public.gold_portfolio_transactions t),
-    /* Which purities people actually use, as ENTRY counts and not customer
+    /* Which purities people actually use, as ENTRY counts and not person
      * counts, so a purity only one person files cannot be read back as "one
      * customer holds 18K". */
     (SELECT COALESCE(jsonb_object_agg(p.purity, p.n), '{}'::jsonb)
@@ -698,8 +722,8 @@ GRANT EXECUTE ON FUNCTION public.portfolio_usage_summary() TO authenticated, ser
 -- THE ONE PLACE THIS SCHEMA BREAKS ITS OWN PATTERN. Every other policy in this
 -- database reads `own row OR public.is_admin()`. There is no is_admin() branch
 -- anywhere below, deliberately: the spec is that shop staff see aggregate
--- usage only, and those two cannot both be true. A customer's holdings, what
--- they paid, and whom they bought from are not the shop's business.
+-- usage only, and those two cannot both be true. What somebody holds, what
+-- they paid for it, and whom they bought it from are not the shop's business.
 --
 -- The cost is real and was accepted when the audit was reviewed: the shop
 -- cannot read, correct or help with an individual portfolio, and
@@ -725,9 +749,9 @@ REVOKE ALL ON public.gold_portfolios FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.gold_portfolio_transactions FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.gold_portfolio_audit FROM PUBLIC, anon, authenticated;
 
-/* No INSERT on gold_portfolios: portfolio_ensure() makes the row, so a
- * customer cannot make one for somebody else. No DELETE: a portfolio goes when
- * the customer does, through CASCADE. */
+/* No INSERT on gold_portfolios: portfolio_ensure() makes the row, so nobody
+ * can make one for somebody else. No DELETE: a portfolio goes when its sign-in
+ * does, through CASCADE. */
 GRANT SELECT, UPDATE ON public.gold_portfolios TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.gold_portfolio_transactions TO authenticated;
 /* SELECT and nothing else, ever. The trigger is the only writer. */
@@ -743,21 +767,27 @@ BEGIN
 
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
                  AND tablename = 'gold_portfolios'
-                 AND policyname = 'A customer may read their own portfolio') THEN
-    /* Compared directly against current_customer_id() rather than through
-     * current_portfolio_id(), which would recurse into this same table. */
-    CREATE POLICY "A customer may read their own portfolio" ON public.gold_portfolios
+                 AND policyname = 'A signed-in person may read their own portfolio') THEN
+    /* Compared directly against auth.uid() rather than through
+     * current_portfolio_id(), which would recurse into this same table.
+     *
+     * (SELECT auth.uid()) rather than a bare call: as a scalar subquery the
+     * planner works it out once for the statement instead of once per row,
+     * which is what Supabase's own auth_rls_initplan advisory asks for. Every
+     * policy below is wrapped the same way, and current_portfolio_id() gains
+     * more by it than auth.uid() does: it reads a row. */
+    CREATE POLICY "A signed-in person may read their own portfolio" ON public.gold_portfolios
       FOR SELECT TO authenticated
-      USING (customer_id = public.current_customer_id());
+      USING (auth_user_id = (SELECT auth.uid()));
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
                  AND tablename = 'gold_portfolios'
-                 AND policyname = 'A customer may change their own portfolio settings') THEN
-    CREATE POLICY "A customer may change their own portfolio settings" ON public.gold_portfolios
+                 AND policyname = 'A signed-in person may change their own portfolio settings') THEN
+    CREATE POLICY "A signed-in person may change their own portfolio settings" ON public.gold_portfolios
       FOR UPDATE TO authenticated
-      USING (customer_id = public.current_customer_id())
-      WITH CHECK (customer_id = public.current_customer_id());
+      USING (auth_user_id = (SELECT auth.uid()))
+      WITH CHECK (auth_user_id = (SELECT auth.uid()));
   END IF;
 
   -- gold_portfolio_transactions -------------------------------------------
@@ -769,54 +799,54 @@ BEGIN
 
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
                  AND tablename = 'gold_portfolio_transactions'
-                 AND policyname = 'A customer may read their own portfolio entries') THEN
-    CREATE POLICY "A customer may read their own portfolio entries"
+                 AND policyname = 'A signed-in person may read their own portfolio entries') THEN
+    CREATE POLICY "A signed-in person may read their own portfolio entries"
       ON public.gold_portfolio_transactions
       FOR SELECT TO authenticated
-      USING (portfolio_id = public.current_portfolio_id());
+      USING (portfolio_id = (SELECT public.current_portfolio_id()));
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
                  AND tablename = 'gold_portfolio_transactions'
-                 AND policyname = 'A customer may file their own portfolio entries') THEN
-    CREATE POLICY "A customer may file their own portfolio entries"
+                 AND policyname = 'A signed-in person may file their own portfolio entries') THEN
+    CREATE POLICY "A signed-in person may file their own portfolio entries"
       ON public.gold_portfolio_transactions
       FOR INSERT TO authenticated
-      WITH CHECK (portfolio_id = public.current_portfolio_id());
+      WITH CHECK (portfolio_id = (SELECT public.current_portfolio_id()));
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
                  AND tablename = 'gold_portfolio_transactions'
-                 AND policyname = 'A customer may correct their own portfolio entries') THEN
-    CREATE POLICY "A customer may correct their own portfolio entries"
+                 AND policyname = 'A signed-in person may correct their own portfolio entries') THEN
+    CREATE POLICY "A signed-in person may correct their own portfolio entries"
       ON public.gold_portfolio_transactions
       FOR UPDATE TO authenticated
-      USING (portfolio_id = public.current_portfolio_id())
-      WITH CHECK (portfolio_id = public.current_portfolio_id());
+      USING (portfolio_id = (SELECT public.current_portfolio_id()))
+      WITH CHECK (portfolio_id = (SELECT public.current_portfolio_id()));
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
                  AND tablename = 'gold_portfolio_transactions'
-                 AND policyname = 'A customer may remove their own portfolio entries') THEN
-    CREATE POLICY "A customer may remove their own portfolio entries"
+                 AND policyname = 'A signed-in person may remove their own portfolio entries') THEN
+    CREATE POLICY "A signed-in person may remove their own portfolio entries"
       ON public.gold_portfolio_transactions
       FOR DELETE TO authenticated
-      USING (portfolio_id = public.current_portfolio_id());
+      USING (portfolio_id = (SELECT public.current_portfolio_id()));
   END IF;
 
   -- gold_portfolio_audit --------------------------------------------------
 
-  /* The customer reads their own changes: it is their book, and "what did I
+  /* A person reads their own changes: it is their book, and "what did I
    * change" is a fair question. Nobody writes it but the trigger, and there is
    * no INSERT, UPDATE or DELETE privilege to exercise even if a policy were
    * added by mistake later. */
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
                  AND tablename = 'gold_portfolio_audit'
-                 AND policyname = 'A customer may read their own portfolio audit') THEN
-    CREATE POLICY "A customer may read their own portfolio audit"
+                 AND policyname = 'A signed-in person may read their own portfolio audit') THEN
+    CREATE POLICY "A signed-in person may read their own portfolio audit"
       ON public.gold_portfolio_audit
       FOR SELECT TO authenticated
-      USING (portfolio_id = public.current_portfolio_id());
+      USING (portfolio_id = (SELECT public.current_portfolio_id()));
   END IF;
 END $$;
 
