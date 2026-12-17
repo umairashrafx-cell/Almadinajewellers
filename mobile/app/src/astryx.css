@@ -1,0 +1,11 @@
+/*
+ * Astryx's stylesheet, loaded with the portfolio entry form and not before
+ * (PortfolioScreen loads that screen lazily, and the screen imports this).
+ *
+ * The layers these fill are named, and so ranked, in index.css, ahead of
+ * Tailwind's. That line has to stay there: a layer first named in a file that
+ * arrives later lands on top of everything, and the Astryx reset would then
+ * outrank every utility in the app.
+ */
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";

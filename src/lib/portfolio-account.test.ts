@@ -17,6 +17,7 @@ const auth = vi.hoisted(() => ({
 }));
 
 const functions = vi.hoisted(() => ({ invoke: vi.fn() }));
+const rpc = vi.hoisted(() => vi.fn());
 
 /**
  * Just enough of PostgREST's builder: every call is recorded and returns the
@@ -35,7 +36,7 @@ const db = vi.hoisted(() => {
         return builder;
       };
     }
-    for (const method of ["maybeSingle", "returns"]) {
+    for (const method of ["maybeSingle", "returns", "insert"]) {
       builder[method] = (...args: unknown[]) => {
         calls.push({ table, method, args });
         return Promise.resolve(answers.get(table));
@@ -48,11 +49,12 @@ const db = vi.hoisted(() => {
 });
 
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { auth, functions, from: db.from },
+  supabase: { auth, functions, from: db.from, rpc },
 }));
 
 import { customerEmail, SignInError } from "./customers";
 import {
+  addPortfolioEntry,
   deletePortfolioAccount,
   fetchMyPortfolio,
   PORTFOLIO_EMAIL_DOMAIN,
@@ -78,6 +80,7 @@ beforeEach(() => {
   auth.signInWithPassword.mockReset();
   auth.signOut.mockReset();
   functions.invoke.mockReset();
+  rpc.mockReset();
   db.answers.clear();
   db.calls.length = 0;
   db.from.mockClear();
@@ -304,5 +307,62 @@ describe("deletePortfolioAccount", () => {
 
     await expect(deletePortfolioAccount()).rejects.toBeInstanceOf(SignInError);
     expect(auth.signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("addPortfolioEntry", () => {
+  const ENTRY = {
+    kind: "purchase" as const,
+    happened_on: "2026-12-01",
+    weight_g: 11.664,
+    purity: "22K",
+    rate_per_tola_pkr: 410000,
+    amount_paid_pkr: 410000,
+    making_charges_pkr: 15000,
+    other_charges_pkr: 0,
+    counterparty: null,
+    notes: null,
+  };
+  const TABLE = "gold_portfolio_transactions";
+  const inserted = () => db.calls.filter((c) => c.table === TABLE && c.method === "insert");
+
+  it("files the row under the portfolio the dashboard loaded, with the form's own id", async () => {
+    db.answers.set(TABLE, { error: null });
+    await addPortfolioEntry("e1", ENTRY, "p1");
+
+    expect(rpc).not.toHaveBeenCalled();
+    expect(inserted().map((c) => c.args[0])).toEqual([{ id: "e1", portfolio_id: "p1", ...ENTRY }]);
+  });
+
+  it("opens the portfolio first when there is none yet", async () => {
+    rpc.mockResolvedValue({ data: "p9", error: null });
+    db.answers.set(TABLE, { error: null });
+    await addPortfolioEntry("e1", ENTRY, null);
+
+    expect(rpc).toHaveBeenCalledWith("portfolio_ensure");
+    expect(inserted()[0]?.args[0]).toMatchObject({ portfolio_id: "p9" });
+  });
+
+  it("takes a duplicate of its own id as the entry having been saved", async () => {
+    db.answers.set(TABLE, { error: { code: "23505", message: "duplicate key value" } });
+    await expect(addPortfolioEntry("e1", ENTRY, "p1")).resolves.toBeUndefined();
+  });
+
+  it("says in words why the database refused a sale or a date", async () => {
+    db.answers.set(TABLE, { error: { code: "P0001", message: "portfolio.oversell:22K:3.000" } });
+    await expect(addPortfolioEntry("e1", ENTRY, "p1")).rejects.toThrow(/Itna sona/);
+
+    db.answers.set(TABLE, { error: { code: "P0001", message: "portfolio.future_date" } });
+    await expect(addPortfolioEntry("e1", ENTRY, "p1")).rejects.toThrow(/Aane wali tareekh/);
+  });
+
+  it("says it was not saved when the connection or the portfolio could not be had", async () => {
+    db.answers.set(TABLE, { error: { code: "", message: "TypeError: Failed to fetch" } });
+    await expect(addPortfolioEntry("e1", ENTRY, "p1")).rejects.toThrow(/Save nahi hua/);
+
+    db.calls.length = 0;
+    rpc.mockResolvedValue({ data: null, error: { message: "Failed to fetch" } });
+    await expect(addPortfolioEntry("e1", ENTRY, null)).rejects.toThrow(/Save nahi hua/);
+    expect(inserted()).toEqual([]);
   });
 });

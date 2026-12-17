@@ -1,11 +1,12 @@
-import { LogOut, RefreshCcw, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { LogOut, Minus, Plus, RefreshCcw, Trash2 } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { useCustomerSession } from "@/hooks/use-customer-session";
 import { formatLedgerPKR, isValidPin, PIN_LENGTH, signOutCustomer } from "@/lib/customers";
 import { ledgerDay } from "@/lib/pkt";
 import {
   type PortfolioEntry,
+  type PortfolioKind,
   type PortfolioSummary,
   sortEntries,
   summarise,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/portfolio-account";
 import { formatRateStamp, rateAgeNote, type RateSnapshot, TOLA_IN_GRAMS } from "@/lib/rates";
 import { ledgerDayUrdu, ledgerProblem } from "@/lib/strings/ledger";
+import { heldByPurity } from "@/lib/portfolio-entry";
 import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
@@ -27,14 +29,24 @@ import { Kept } from "../components/Kept";
 import type { Cached } from "../lib/cache";
 import { useT } from "../lib/strings";
 
+/*
+ * The entry form is the app's only Astryx screen, and Astryx's components and
+ * stylesheet are most of its weight; loaded on the first tap of Add purchase
+ * or Record sale, they cost the app's start nothing. The chunk is in the APK,
+ * so this needs no connection.
+ */
+const PortfolioEntryScreen = lazy(() =>
+  import("./PortfolioEntryScreen").then((m) => ({ default: m.PortfolioEntryScreen })),
+);
+
 /**
  * My Gold Portfolio: what somebody holds, what it cost, and what it is worth at
  * today's board.
  *
- * Read-only for now. The forms that add a purchase or record a sale are the
- * next stage; this screen is the dashboard they will land on, the door into
- * it, and the way out of it -- deleting the account, which Google Play
- * requires of any app that lets people make one.
+ * The dashboard, the door into it, the two actions that add to it -- a
+ * purchase, and a sale of gold already held (PortfolioEntryScreen) -- and the
+ * way out of it: deleting the account, which Google Play requires of any app
+ * that lets people make one. Entries are never edited or deleted one by one.
  *
  * Every figure comes from src/lib/portfolio.ts and nothing here does
  * arithmetic of its own. The rules that file keeps are kept here by showing
@@ -247,7 +259,33 @@ function Dashboard({
 }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [saved, setSaved] = useState<PortfolioKind | null>(null);
   const t = useT();
+
+  /*
+   * The entry form, opened over the dashboard as a history entry, so
+   * Android's back button closes it rather than leaving the screen. The
+   * PiecesScreen pattern: pushed in the tap that opens it, never in an
+   * effect, and unwound if the screen goes while the form is still open.
+   */
+  const [entryKind, setEntryKind] = useState<PortfolioKind | null>(null);
+  const openRef = useRef<PortfolioKind | null>(null);
+  openRef.current = entryKind;
+
+  useEffect(() => {
+    const onPop = () => setEntryKind(null);
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (openRef.current) window.history.back();
+    };
+  }, []);
+
+  const openEntry = (kind: PortfolioKind) => {
+    window.history.pushState({ view: "portfolio", entry: kind }, "");
+    setSaved(null);
+    setEntryKind(kind);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -272,6 +310,28 @@ function Dashboard({
    */
   const board = rates.data?.date ? rates.data : undefined;
 
+  if (entryKind && load.kind === "ready") {
+    return (
+      <Suspense fallback={null}>
+        <PortfolioEntryScreen
+          kind={entryKind}
+          entries={load.mine?.entries ?? []}
+          portfolioId={load.mine?.id ?? null}
+          preferredUnit={load.mine?.preferredUnit ?? "tola"}
+          board={board}
+          onBack={() => window.history.back()}
+          onSaved={(kind) => {
+            window.history.back();
+            setSaved(kind);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      </Suspense>
+    );
+  }
+
+  const canSell = load.kind === "ready" && heldByPurity(load.mine?.entries ?? []).size > 0;
+
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
@@ -291,6 +351,12 @@ function Dashboard({
       {notice ? (
         <p role="status" className="mt-3 text-sm font-medium text-settled">
           {notice}
+        </p>
+      ) : null}
+
+      {saved ? (
+        <p role="status" className="mt-3 text-sm font-medium text-settled">
+          {t(saved === "sale" ? "pf.savedSale" : "pf.savedPurchase")}
         </p>
       ) : null}
 
@@ -321,6 +387,18 @@ function Dashboard({
               refresh={rates.refresh}
             />
           </div>
+          <div className="mt-5 flex gap-2">
+            <AppButton className="flex-1" onClick={() => openEntry("purchase")}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t("pf.addPurchase")}
+            </AppButton>
+            {canSell ? (
+              <AppButton variant="quiet" className="flex-1" onClick={() => openEntry("sale")}>
+                <Minus className="h-4 w-4" aria-hidden="true" />
+                {t("pf.recordSale")}
+              </AppButton>
+            ) : null}
+          </div>
           <Book entries={load.mine?.entries ?? []} board={board} />
           <DeleteAccount
             hasLedger={hasLedger}
@@ -335,13 +413,7 @@ function Dashboard({
   );
 }
 
-function Book({
-  entries,
-  board,
-}: {
-  entries: PortfolioEntry[];
-  board: RateSnapshot | undefined;
-}) {
+function Book({ entries, board }: { entries: PortfolioEntry[]; board: RateSnapshot | undefined }) {
   const t = useT();
 
   if (entries.length === 0) {
