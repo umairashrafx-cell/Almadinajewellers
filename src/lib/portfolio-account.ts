@@ -10,6 +10,7 @@ import {
   SignInError,
 } from "./customers";
 import type { PortfolioEntry } from "./portfolio";
+import type { NewEntry } from "./portfolio-entry";
 
 /** The portfolio tables are newer than the generated types, as the ledger's were. */
 const untyped = supabase as unknown as SupabaseClient;
@@ -241,6 +242,58 @@ export async function fetchMyPortfolio(): Promise<MyPortfolio | null> {
  * portfolio alone loses the sign-in with it; a ledger customer keeps theirs,
  * because it belongs to the shop's book.
  */
+/* What the database says when it refuses an entry, in the words the form
+ * shows. Everything else, a dropped connection included, is "not saved": the
+ * form keeps what was typed, and nothing is queued to be sent later. */
+const NOT_SAVED = "Save nahi hua. Internet check kar ke dobara try karein.";
+const OVERSELL = "Itna sona aap ke paas nahi hai.";
+const FUTURE = "Aane wali tareekh ki entry nahi ho sakti.";
+
+/** Postgres' unique_violation: a row with this id is already in the table. */
+const ALREADY_THERE = "23505";
+
+/**
+ * File a purchase or a sale.
+ *
+ * `id` is made by the form when it opens, not here, so that it is the same on
+ * every attempt to save the same entry. That is what makes a second tap safe:
+ * on a phone with one bar of signal the first request can land and its answer
+ * be lost, and the retry is then refused as a duplicate of a row that is
+ * already in the book. That refusal is the entry having been saved, and is
+ * reported as such. The other race, two different sales that each fit the
+ * holding alone, is the holdings trigger's: it locks the portfolio and counts
+ * again.
+ *
+ * `portfolioId` is the one the dashboard loaded. Without one -- the first
+ * entry, or after the portfolio was deleted -- portfolio_ensure() opens it.
+ * The dashboard never does, so an account that only looks is never given an
+ * empty portfolio.
+ */
+export async function addPortfolioEntry(
+  id: string,
+  entry: NewEntry,
+  portfolioId: string | null,
+): Promise<void> {
+  let portfolio = portfolioId;
+
+  if (!portfolio) {
+    const { data, error } = await untyped.rpc("portfolio_ensure");
+    if (error || typeof data !== "string" || !data) throw new Error(NOT_SAVED);
+    portfolio = data;
+  }
+
+  const { error } = await untyped
+    .from("gold_portfolio_transactions")
+    .insert({ id, portfolio_id: portfolio, ...entry });
+
+  if (!error || error.code === ALREADY_THERE) return;
+
+  const message = error.message ?? "";
+  if (message.includes("portfolio.oversell")) throw new Error(OVERSELL);
+  if (message.includes("portfolio.future_date")) throw new Error(FUTURE);
+  throw new Error(NOT_SAVED);
+}
+
 export type DeletedScope = "account" | "portfolio";
 
 /**

@@ -74,6 +74,10 @@ const PROBLEM_UR: Record<string, string> = {
   "Dobara sign in kar ke phir delete karein.": "دوبارہ سائن ان کر کے پھر ختم کریں۔",
   "Delete nahi ho saka. Thori dair baad dobara try karein.":
     "ختم نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+  "Save nahi hua. Internet check kar ke dobara try karein.":
+    "محفوظ نہیں ہوا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",
+  "Itna sona aap ke paas nahi hai.": "اتنا سونا آپ کے پاس نہیں ہے۔",
+  "Aane wali tareekh ki entry nahi ho sakti.": "آنے والی تاریخ کا اندراج نہیں ہو سکتا۔",
 };
 
 export function kindWord(kind: LedgerKind, lang: Lang): string {

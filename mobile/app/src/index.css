@@ -5,8 +5,45 @@
  * `@source "../src"` there covers the shared components, and the line below
  * covers the screens in this folder.
  */
+/*
+ * Astryx, for the portfolio entry form (lib/astryx-theme.ts). Its stylesheet
+ * comes in with that screen (astryx.css); its layers are ranked here.
+ *
+ * The layer line has to come before the site's stylesheet, because that is
+ * where Tailwind names its own layers, and a layer's rank is set by the first
+ * place it is named. In this order Tailwind's preflight sits above Astryx's
+ * reset, Astryx's components sit above both, and the app's utilities still win
+ * over everything -- so no class already written anywhere changes meaning.
+ * Put below the import instead, or left to astryx.css, the Astryx reset would
+ * outrank every utility in the app and strip the padding and borders off its
+ * controls, silently.
+ */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
 @import "../../../src/styles.css";
 @source "./";
+
+/*
+ * What adding Astryx must not change, once the form has loaded it.
+ *
+ * astryx.css gives its tokens default values on :root, in a layer above
+ * Tailwind's theme layer. One of those names is also the site's: the global
+ * border colour in styles.css reads var(--color-border), which would turn from
+ * the gold hairline to Astryx's grey on every screen. Restated here, outside
+ * any layer, it keeps the site's value; inside the form, the Astryx theme sets
+ * its own on the form, which wins by being nearer.
+ *
+ * Astryx's reset also makes the page follow the phone's light or dark setting.
+ * The app has its own setting, and the .dark block below already names the
+ * dark scheme; this names the light one.
+ */
+:root {
+  --color-border: var(--border);
+}
+
+:where(html:not([data-theme])) {
+  color-scheme: light;
+}
 
 /*
  * The app opens on its own screens rather than a page of the website, so the
