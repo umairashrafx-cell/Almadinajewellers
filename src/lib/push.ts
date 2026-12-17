@@ -78,14 +78,63 @@ export type AlertState =
 export const RATE_ALERT_MODES = ["off", "daily", "every"] as const;
 export type RateAlertMode = (typeof RATE_ALERT_MODES)[number];
 
+/** The karats a target can be set on: the two the rate notification quotes. */
+export const RATE_TARGET_KARATS = ["24K", "22K"] as const;
+export type RateTargetKarat = (typeof RATE_TARGET_KARATS)[number];
+
+/**
+ * A figure this phone is waiting for: "tell me when 22K falls to 350,000".
+ *
+ * Kept in push_devices (20261218090000_rate_target.sql). The notifier tells
+ * the phone on the save that carries the rate across it, and again only if the
+ * rate goes back and crosses it once more, so it never needs re-arming.
+ */
+export type RateTarget = {
+  karat: RateTargetKarat;
+  /** Whole rupees per tola. */
+  pkr: number;
+  /** Which way the rate has to go to reach it, from where it stood when set. */
+  direction: "below" | "above";
+};
+
 export type PushPrefs = {
   rate: RateAlertMode;
   /** Told when the shop adds pieces — at most once a day. */
   pieces: boolean;
+  /** Told when the rate reaches this, whatever `rate` says. */
+  target: RateTarget | null;
 };
 
 /** A phone the shop sends nothing to. */
-export const NO_PUSH: PushPrefs = { rate: "off", pieces: false };
+export const NO_PUSH: PushPrefs = { rate: "off", pieces: false, target: null };
+
+/** The bounds push_devices puts on a target, so the screen refuses what the shop would. */
+const TARGET_MIN = 1000;
+const TARGET_MAX = 100_000_000;
+
+/**
+ * A target aimed from today's board: below it means "when it falls to this",
+ * above it "when it rises to this". `null` for a figure that is not a rate, or
+ * that the board already stands at — there is nothing to wait for.
+ */
+export function aimTarget(karat: RateTargetKarat, pkr: number, today: number): RateTarget | null {
+  const figure = Math.round(pkr);
+  if (!Number.isFinite(figure) || figure < TARGET_MIN || figure > TARGET_MAX) return null;
+  if (!Number.isFinite(today) || today <= 0 || figure === Math.round(today)) return null;
+  return { karat, pkr: figure, direction: figure < today ? "below" : "above" };
+}
+
+/** A stored target, if it is one this build can stand behind. */
+function readTarget(value: unknown): RateTarget | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { karat, pkr, direction } = value as Record<string, unknown>;
+  if (!(RATE_TARGET_KARATS as readonly unknown[]).includes(karat)) return null;
+  if (direction !== "below" && direction !== "above") return null;
+  if (typeof pkr !== "number" || !Number.isInteger(pkr) || pkr < TARGET_MIN || pkr > TARGET_MAX) {
+    return null;
+  }
+  return { karat: karat as RateTargetKarat, pkr, direction };
+}
 
 /**
  * What was stored, as preferences this build understands.
@@ -98,24 +147,28 @@ export const NO_PUSH: PushPrefs = { rate: "off", pieces: false };
 export function readPushPrefs(stored: string | null, legacyWanted: string | null): PushPrefs {
   if (stored) {
     try {
-      const fields = JSON.parse(stored) as { rate?: unknown; pieces?: unknown } | null;
+      const fields = JSON.parse(stored) as {
+        rate?: unknown;
+        pieces?: unknown;
+        target?: unknown;
+      } | null;
       if (typeof fields === "object" && fields !== null) {
         const rate = (RATE_ALERT_MODES as readonly unknown[]).includes(fields.rate)
           ? (fields.rate as RateAlertMode)
           : "off";
-        return { rate, pieces: fields.pieces === true };
+        return { rate, pieces: fields.pieces === true, target: readTarget(fields.target) };
       }
     } catch {
       // Not JSON. Whatever the older flag says is the best answer left.
     }
   }
 
-  return legacyWanted === "yes" ? { rate: "daily", pieces: false } : NO_PUSH;
+  return legacyWanted === "yes" ? { rate: "daily", pieces: false, target: null } : NO_PUSH;
 }
 
 /** Whether there is anything at all for the shop to send. */
 function wantsAnything(prefs: PushPrefs): boolean {
-  return prefs.rate !== "off" || prefs.pieces;
+  return prefs.rate !== "off" || prefs.pieces || prefs.target !== null;
 }
 
 /**
@@ -371,7 +424,8 @@ async function ensureChannels(prefs: PushPrefs): Promise<void> {
   const { plugin: PushNotifications } = await pushNotifications();
 
   try {
-    if (prefs.rate !== "off") {
+    // A target arrives on the rate's channel: it is a figure from the board.
+    if (prefs.rate !== "off" || prefs.target !== null) {
       await PushNotifications.createChannel({
         id: RATE_CHANNEL,
         name: "Gold rate",
@@ -409,18 +463,31 @@ async function ensureChannels(prefs: PushPrefs): Promise<void> {
  * that honestly fails until the database can store it.
  */
 async function sendPreferences(token: string, prefs: PushPrefs): Promise<boolean> {
+  /*
+   * The target's three arguments only when there is a target. Without one the
+   * call has the four-argument shape every database since 20261113120000
+   * answers, and the target function's defaults read it as "no target" — so
+   * this code works the same whichever side of 20261218090000 it meets.
+   */
   const { error } = await untyped.rpc("set_push_preferences", {
     p_token: token,
     p_platform: "android",
     p_rate_alerts: prefs.rate,
     p_new_pieces: prefs.pieces,
+    ...(prefs.target
+      ? {
+          p_target_karat: prefs.target.karat,
+          p_target_pkr: prefs.target.pkr,
+          p_target_direction: prefs.target.direction,
+        }
+      : {}),
   });
 
   if (!error) return true;
 
   // PGRST202: PostgREST could not find a function of that name and shape.
   const missing = (error as { code?: string }).code === "PGRST202";
-  if (missing && prefs.rate === "daily" && !prefs.pieces) {
+  if (missing && prefs.rate === "daily" && !prefs.pieces && prefs.target === null) {
     const { error: older } = await untyped.rpc("register_push_device", {
       p_token: token,
       p_platform: "android",
@@ -531,15 +598,15 @@ export async function setPushPreferences(next: PushPrefs): Promise<PushChange> {
  *
  * One notification a day, unless this phone had already chosen to be told of
  * every change — a card that says "tell me the day's rate" must not quietly
- * turn that down. Whatever was chosen about new pieces is left as it was.
+ * turn that down. Whatever was chosen about new pieces, and any target, is left as it was.
  */
 export async function enableRateAlerts(): Promise<AlertState> {
   if (!(await inApp())) return "unsupported";
 
   const before = await storedPrefs();
   const { state, prefs } = await setPushPreferences({
+    ...before,
     rate: before.rate === "off" ? "daily" : before.rate,
-    pieces: before.pieces,
   });
 
   if (state !== "ready") return state;
@@ -549,14 +616,14 @@ export async function enableRateAlerts(): Promise<AlertState> {
 /**
  * The rate card's no.
  *
- * Turns the rate off and leaves new pieces as they were. With nothing left to
- * send, the shop forgets the phone altogether.
+ * Turns the rate off and leaves new pieces and any target as they were. With
+ * nothing left to send, the shop forgets the phone altogether.
  */
 export async function disableRateAlerts(): Promise<AlertState> {
   if (!(await inApp())) return "unsupported";
 
   const before = await storedPrefs();
-  const { state, prefs } = await setPushPreferences({ rate: "off", pieces: before.pieces });
+  const { state, prefs } = await setPushPreferences({ ...before, rate: "off" });
 
   if (state !== "ready") return state;
   return prefs.rate === "off" ? "off" : "on";

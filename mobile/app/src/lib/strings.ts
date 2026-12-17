@@ -329,6 +329,34 @@ export const APP = defineStrings({
     "When the shop adds new pieces to its cases. Never more than once a day.",
     "جب دکان نئے زیورات رکھے۔ دن میں ایک بار سے زیادہ نہیں۔",
   ],
+  "settings.target": ["Rate target", "ریٹ کا ہدف"],
+  "settings.targetToday": ["Today: Rs. {amount} per tola", "آج: Rs. {amount} فی تولہ"],
+  "settings.targetNoBoard": [
+    "Today's rate is not on this phone yet.",
+    "آج کا ریٹ ابھی اس فون پر نہیں آیا۔",
+  ],
+  "settings.targetAmount": ["Your rate, per tola", "آپ کا ریٹ، فی تولہ"],
+  "settings.targetSet": ["Set", "لگائیں"],
+  "settings.targetFalls": [
+    "Told when {karat} falls to this.",
+    "جب {karat} اس تک گرے، اطلاع ملے گی۔",
+  ],
+  "settings.targetRises": [
+    "Told when {karat} rises to this.",
+    "جب {karat} اس تک چڑھے، اطلاع ملے گی۔",
+  ],
+  "settings.targetSame": ["That is today's rate.", "یہ آج کا ریٹ ہے۔"],
+  "settings.targetInvalid": ["Not a rate per tola.", "یہ فی تولہ ریٹ نہیں۔"],
+  "settings.targetBelow": ["{karat} at Rs. {amount} or less", "{karat} Rs. {amount} یا اس سے کم"],
+  "settings.targetAbove": [
+    "{karat} at Rs. {amount} or more",
+    "{karat} Rs. {amount} یا اس سے زیادہ",
+  ],
+  "settings.targetEach": [
+    "Told each time the rate crosses it.",
+    "ہر بار جب ریٹ اسے پار کرے، اطلاع ملے گی۔",
+  ],
+  "settings.targetRemove": ["Remove", "ہٹائیں"],
   "settings.saveFailed": [
     "That could not be saved just now, so nothing has changed. Check the connection and try again.",
     "ابھی محفوظ نہیں ہو سکا، اس لیے کچھ نہیں بدلا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",

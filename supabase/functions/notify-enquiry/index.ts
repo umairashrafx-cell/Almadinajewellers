@@ -12,7 +12,9 @@
  * direction: nothing is sent to the shop, and the notification goes out
  * through Firebase to the phones in public.push_devices that asked for that
  * kind — each phone chooses in the app's Settings screen, and the choice is a
- * column on its row. It lives here rather than in a second function because it
+ * column on its row. A phone can also hold a rate target, a 24K or 22K figure
+ * per tola, and is told on the save that carries the rate across it, whatever
+ * else it asked for. It lives here rather than in a second function because it
  * is the same trigger plumbing, the same URL and the same shared secret — one
  * notifier to deploy, one secret to keep.
  *
@@ -49,7 +51,7 @@
 // deno-lint-ignore-file no-explicit-any
 declare const Deno: { env: { get(key: string): string | undefined } };
 
-import { readServiceAccount, send as sendToPhone } from "./fcm.ts";
+import { type Notification, readServiceAccount, send as sendToPhone } from "./fcm.ts";
 
 /** Which table the row came from. Absent when an older trigger posts the bare row. */
 export type Source =
@@ -255,10 +257,14 @@ export function summarise(
 // The day's rates, out to the phones that asked
 // ---------------------------------------------------------------------------
 
-/** What the gold_rates trigger posts: the day, and the figures as published. */
+/**
+ * What the gold_rates trigger posts: the day, the figures as published, and,
+ * since 20261218090000, where 24K and 22K stood just before this save.
+ */
 type RateRecord = {
   rate_date?: string;
   rates?: Array<{ karat?: string; per_tola_pkr?: number; per_gram_pkr?: number }>;
+  previous?: Array<{ karat?: string; per_tola_pkr?: number }>;
 };
 
 /** What the products trigger posts: how many arrived, and the first of them. */
@@ -347,6 +353,75 @@ export function summarisePieces(record: PiecesRecord): { title: string; body: st
   return { title, body: `${name}${category ? ` · ${category}` : ""}. Tap to see it.` };
 }
 
+// ---------------------------------------------------------------------------
+// Rate targets
+// ---------------------------------------------------------------------------
+
+/** The karats a phone can set a target on. Agreed with push_devices' check. */
+const TARGET_KARATS = ["24K", "22K"] as const;
+
+/** One quoted figure that moved with this save. */
+export type RateCrossing = { karat: string; before: number; now: number };
+
+function perTola(rows: RateRecord["rates"] | RateRecord["previous"], karat: string): number | null {
+  if (!Array.isArray(rows)) return null;
+  const value = Number(rows.find((row) => row?.karat === karat)?.per_tola_pkr);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/**
+ * Which target karats this save moved, from what to what.
+ *
+ * Nothing at all from a trigger older than 20261218090000, which posts no
+ * `previous`: with no "before" there is nothing anybody's target can be said
+ * to have been crossed by, and the morning goes out as it always has.
+ */
+export function rateCrossings(record: RateRecord): RateCrossing[] {
+  const crossings: RateCrossing[] = [];
+  for (const karat of TARGET_KARATS) {
+    const before = perTola(record.previous, karat);
+    const now = perTola(record.rates, karat);
+    if (before !== null && now !== null && before !== now) {
+      crossings.push({ karat, before, now });
+    }
+  }
+  return crossings;
+}
+
+/**
+ * The phones whose target this move carried the rate across, as a PostgREST
+ * filter.
+ *
+ * Crossed means the target lies between where the rate was and where it is
+ * now, with the new figure counting: a fall from 360,000 to 355,000 reaches a
+ * "below 355,000" target and one at 358,000, not one at 360,000 (the rate was
+ * already there, and that phone was told then) nor one at 350,000 (not yet).
+ */
+export function crossingFilter({ karat, before, now }: RateCrossing): string {
+  const falling = now < before;
+  const bounds = falling
+    ? [`rate_target_pkr=gte.${now}`, `rate_target_pkr=lt.${before}`]
+    : [`rate_target_pkr=gt.${before}`, `rate_target_pkr=lte.${now}`];
+
+  return [
+    `rate_target_karat=eq.${encodeURIComponent(karat)}`,
+    `rate_target_direction=eq.${falling ? "below" : "above"}`,
+    ...bounds,
+  ].join("&");
+}
+
+/** What a phone whose target was reached reads: its karat, the figure, its own target. */
+export function summariseTarget(
+  crossing: RateCrossing,
+  target: number,
+): { title: string; body: string } {
+  const falling = crossing.now < crossing.before;
+  return {
+    title: `${crossing.karat} has ${falling ? "fallen" : "risen"} to your target`,
+    body: `${crossing.karat} ${pkr(crossing.now)} per tola  ·  your target ${pkr(target)}`,
+  };
+}
+
 /**
  * Which phones a notification is for, as the filter PostgREST is asked with.
  *
@@ -383,46 +458,107 @@ type Audience = keyof typeof AUDIENCE;
  * something the database has nowhere to record.
  */
 async function listDeviceTokens(url: string, key: string, audience: Audience): Promise<string[]> {
+  const rows = await readDevices<{ token?: string }>(url, key, "token", AUDIENCE[audience]);
+
+  if (rows === "no columns") {
+    console.warn(
+      "notify-enquiry: push_devices has no preference columns yet; apply 20261113120000_push_preferences.sql.",
+    );
+    if (audience !== "gold_rates") return [];
+    const everybody = await readDevices<{ token?: string }>(url, key, "token", "");
+    return everybody === "no columns" ? [] : everybody.flatMap((row) => row.token ?? []);
+  }
+
+  return rows.flatMap((row) => row.token ?? []);
+}
+
+/** A phone whose target this save carried the rate across. */
+type TargetHit = { token: string; crossing: RateCrossing; target: number };
+
+/**
+ * The phones whose target this save reached, each with its own target figure
+ * so the notification can quote it back.
+ *
+ * Against a database without the target columns (20261218090000 not applied
+ * yet) PostgREST refuses the filter, and the answer is nobody: no phone can
+ * have set a target the database has nowhere to keep.
+ */
+async function listTargetHits(url: string, key: string, record: RateRecord): Promise<TargetHit[]> {
+  const hits: TargetHit[] = [];
+  const seen = new Set<string>();
+
+  for (const crossing of rateCrossings(record)) {
+    const rows = await readDevices<{ token?: string; rate_target_pkr?: number }>(
+      url,
+      key,
+      "token,rate_target_pkr",
+      crossingFilter(crossing),
+    );
+    if (rows === "no columns") return [];
+
+    for (const row of rows) {
+      const target = Number(row.rate_target_pkr);
+      // One target per phone, so one karat; the set is only belt and braces.
+      if (!row.token || seen.has(row.token) || !Number.isFinite(target)) continue;
+      seen.add(row.token);
+      hits.push({ token: row.token, crossing, target });
+    }
+  }
+
+  return hits;
+}
+
+/**
+ * Rows of push_devices, read with the service role — the table is shut to
+ * anon.
+ *
+ * A page at a time, because the REST API caps what one request may return
+ * (a thousand rows unless the project says otherwise). Asking for everything
+ * in one go does not fail when there are more than that: it answers with the
+ * first page and says nothing, which would quietly leave every customer past
+ * the cap untold. Ordered by id so the pages cannot overlap or skip.
+ *
+ * This function is deployed and the database is migrated as separate acts,
+ * and for a while one is ahead of the other. Against a database that does not
+ * have a column the filter names, PostgREST refuses with a 400, answered here
+ * as "no columns" for the caller to decide what that means.
+ */
+async function readDevices<Row>(
+  url: string,
+  key: string,
+  select: string,
+  filter: string,
+): Promise<Row[] | "no columns"> {
   const PAGE = 1000;
   // A hundred pages is a hundred thousand phones. Past that something is
   // wrong, and a loop that cannot end is worse than a short list.
   const LIMIT = 100;
 
-  const tokens: string[] = [];
-  let filter = `&${AUDIENCE[audience]}`;
+  const rows: Row[] = [];
+  const where = filter ? `&${filter}` : "";
 
   for (let page = 0; page < LIMIT; page += 1) {
-    const ask = () =>
-      fetch(
-        `${url}/rest/v1/push_devices?select=token&order=id&limit=${PAGE}&offset=${page * PAGE}${filter}`,
-        { headers: { apikey: key, Authorization: `Bearer ${key}` } },
-      );
+    const response = await fetch(
+      `${url}/rest/v1/push_devices?select=${select}&order=id&limit=${PAGE}&offset=${page * PAGE}${where}`,
+      { headers: { apikey: key, Authorization: `Bearer ${key}` } },
+    );
 
-    let response = await ask();
-
-    if (response.status === 400 && filter && page === 0) {
-      console.warn(
-        "notify-enquiry: push_devices has no preference columns yet; apply 20261113120000_push_preferences.sql.",
-      );
-      if (audience !== "gold_rates") return [];
-      filter = "";
-      response = await ask();
-    }
+    if (response.status === 400 && where && page === 0) return "no columns";
 
     if (!response.ok) {
       throw new Error(`could not read push_devices: ${response.status} ${await response.text()}`);
     }
 
-    const rows = (await response.json()) as Array<{ token?: string }>;
-    for (const row of rows) if (row.token) tokens.push(row.token);
+    const batch = (await response.json()) as Row[];
+    rows.push(...batch);
 
     // A short page is the last page — including a page shortened by the cap,
     // since the next one then comes back empty.
-    if (rows.length < PAGE) return tokens;
+    if (batch.length < PAGE) return rows;
   }
 
   console.error("notify-enquiry: stopped reading push_devices after 100 pages.");
-  return tokens;
+  return rows;
 }
 
 /**
@@ -501,11 +637,66 @@ async function pushToPhones(
     return { push: "no database credentials" };
   }
 
-  const tokens = await listDeviceTokens(url, key, audience);
-  if (tokens.length === 0) return { push: "nobody is subscribed" };
+  /*
+   * The phones whose target this save reached hear about that, and only that:
+   * the target notification quotes the new figure anyway, and two at once for
+   * one save is one too many. Everybody else who asked for this kind gets the
+   * usual one.
+   */
+  let hits: TargetHit[] = [];
+  if (audience !== "new_pieces") {
+    try {
+      hits = await listTargetHits(url, key, record as RateRecord);
+    } catch (error) {
+      // The targets are the extra. The rate still goes to everybody who asked.
+      console.error("notify-enquiry: could not read the rate targets:", error);
+    }
+  }
+  const told = new Set(hits.map((hit) => hit.token));
+  const tokens = (await listDeviceTokens(url, key, audience)).filter((token) => !told.has(token));
 
-  const notification = notificationFor(audience, record);
+  if (tokens.length === 0 && hits.length === 0) return { push: "nobody is subscribed" };
 
+  const usual = notificationFor(audience, record);
+  const targeted = await sendAll(
+    account,
+    audience,
+    hits.map((hit) => ({
+      token: hit.token,
+      notification: {
+        ...summariseTarget(hit.crossing, hit.target),
+        path: RATE_PATH,
+        channelId: RATE_CHANNEL,
+        // Its own tag, so a later change to the rate that day does not take
+        // the target's place in the tray before it has been read.
+        tag: "rate-target",
+      },
+    })),
+  );
+  const rest = await sendAll(
+    account,
+    audience,
+    tokens.map((token) => ({ token, notification: usual })),
+  );
+
+  const dead = [...targeted.dead, ...rest.dead];
+  await forgetDeviceTokens(url, key, dead);
+
+  const failed = targeted.failed + rest.failed;
+  return {
+    push: `sent ${rest.sent} of ${tokens.length}`,
+    ...(hits.length > 0 ? { targets: `sent ${targeted.sent} of ${hits.length}` } : {}),
+    ...(failed > 0 ? { failed: String(failed) } : {}),
+    ...(dead.length > 0 ? { forgotten: String(dead.length) } : {}),
+  };
+}
+
+/** Sends each phone its notification, a handful at a time, and counts what happened. */
+async function sendAll(
+  account: NonNullable<ReturnType<typeof readServiceAccount>>,
+  audience: Audience,
+  items: Array<{ token: string; notification: Notification }>,
+): Promise<{ sent: number; failed: number; dead: string[] }> {
   let sent = 0;
   let failed = 0;
   const dead: string[] = [];
@@ -513,10 +704,10 @@ async function pushToPhones(
   // In handfuls: a few hundred phones should not be a few hundred round trips
   // one after another, nor one burst that FCM reads as a flood.
   const BATCH = 8;
-  for (let i = 0; i < tokens.length; i += BATCH) {
-    const batch = tokens.slice(i, i + BATCH);
+  for (let i = 0; i < items.length; i += BATCH) {
+    const batch = items.slice(i, i + BATCH);
     const outcomes = await Promise.all(
-      batch.map(async (token) => {
+      batch.map(async ({ token, notification }) => {
         try {
           return await sendToPhone(account, token, notification);
         } catch (error) {
@@ -528,18 +719,12 @@ async function pushToPhones(
 
     outcomes.forEach((outcome, index) => {
       if (outcome === "sent") sent += 1;
-      else if (outcome === "dead") dead.push(batch[index]!);
+      else if (outcome === "dead") dead.push(batch[index]!.token);
       else failed += 1;
     });
   }
 
-  await forgetDeviceTokens(url, key, dead);
-
-  return {
-    push: `sent ${sent} of ${tokens.length}`,
-    ...(failed > 0 ? { failed: String(failed) } : {}),
-    ...(dead.length > 0 ? { forgotten: String(dead.length) } : {}),
-  };
+  return { sent, failed, dead };
 }
 
 async function sendWebhook(

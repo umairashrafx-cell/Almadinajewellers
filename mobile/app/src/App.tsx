@@ -481,7 +481,7 @@ export function App() {
         */}
           {view === "story" && <StoryScreen showStore={() => go("store")} />}
           {view === "contact" && <ContactScreen showStore={() => go("store")} />}
-          {view === "settings" && <SettingsScreen />}
+          {view === "settings" && <SettingsScreen rates={rates} />}
         </main>
       </MoneyProvider>
 
