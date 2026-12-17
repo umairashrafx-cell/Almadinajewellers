@@ -15,6 +15,10 @@ No code was changed, no table was created and no migration was applied.
 Everything else in this document is detail. These four are the ones where the
 codebase does not decide for us, and where picking wrong costs a rebuild.
 
+**All four were answered on 17 December.** Each answer sits under its question.
+One of them went against this document's recommendation, and the rest of the
+audit has been brought in line with it.
+
 1. **Is a portfolio user the same person as a ledger customer?**
    The shop already has customer sign-in, and it only exists because the shop
    creates each account at the counter and hands over a PIN. A portfolio for
@@ -23,6 +27,14 @@ codebase does not decide for us, and where picking wrong costs a rebuild.
    track their own gold, that is a self-registration feature with its own abuse
    surface, and it is a bigger job than the portfolio itself. **Recommendation:
    reuse `customers`.** See §2.
+
+   **Answer: everybody, which is not what this document recommended.** A
+   portfolio belongs to the sign-in (`auth.users.id`), not to a row in
+   `customers` (#268). Anybody without a ledger account signs up in an address
+   space of their own, which can never collide with the addresses the shop
+   creates at the counter (#269). The warning above held: a sign-up brought an
+   abuse question of its own, and it was answered by keeping that address
+   space separate. Both costs of that choice are written up in §2.3.
 
 2. **Which rate decides what a holding is worth?**
    The shop publishes three gold rates it sells at (24K, 23.65K Pathor, 22K) and
@@ -33,12 +45,19 @@ codebase does not decide for us, and where picking wrong costs a rebuild.
    and the honest answer to "what is my gold worth to me" is the lower one.
    See §3.4.
 
+   **Answer: the board rate**, through `sellingRateFor`. Nothing calls it a
+   figure the customer could actually get for their gold.
+
 3. **How far back may the charts go?**
    `gold_rates` begins on 2026-08-17 and holds 110 published days. 23.65K and
    20K begin 2026-08-28. There is no 1-year history and no all-time history to
    chart, and there never will be for dates before August 2026. Offering a "1y"
    tab that silently plots four months is the kind of thing this codebase has
    been careful not to do. See §3.3.
+
+   **Answer: §3.3's recommendation.** For the questions the owner did not
+   answer directly, the owner asked that this document's recommendations be
+   used. No chart has been built yet, so this first applies at Stage 6.
 
 4. **Do shop staff see individual portfolios?**
    Every other table in this schema reads `USING (own row OR is_admin())`. The
@@ -48,6 +67,10 @@ codebase does not decide for us, and where picking wrong costs a rebuild.
    this feature only, is the right call — but it is a departure, and the cost is
    that the shop can no longer help a customer who has muddled their own
    numbers. See §6.3.
+
+   **Answer: no `is_admin()` branch**, as recommended, and #268 builds it that
+   way. One limit of that is now written down too: the policies keep staff out
+   of the panel and the API, but not out of a PIN reset (§6.3).
 
 ---
 
@@ -167,7 +190,8 @@ Read `src/lib/customers.ts` before designing anything that signs anybody in.
 - **The shop creates every account.** `supabase/functions/customer-accounts`
   (Deno, service-role, gated on `is_admin()` through the caller's own token) has
   three actions: `create`, `set-pin`, `delete`. There is no self-registration
-  anywhere in this codebase.
+  anywhere in this codebase. (That was true when this audit was written. #269
+  adds one for the portfolio only, in its own address space; see §2.3.)
 - The customer can change their own PIN (`changePin` → `auth.updateUser`).
 - Every sign-in failure says the same thing, on purpose, so the form cannot be
   used to ask whether a given person banks here.
@@ -195,10 +219,38 @@ here is the plain answer.
 | the gold figure means | grams the shop is physically holding (`gold_in` − `gold_out`)                            | grams the customer owns — at home, in a locker, anywhere |
 | is it money           | yes — a debt, settled at the counter                                                     | no — an asset valuation, settled nowhere                 |
 
-The overlap is the **person**: `customers.auth_user_id`, `current_customer_id()`
-and the PIN sign-in. Reuse all three. The portfolio's rows should hang off
-`customers.id`, so one sign-in opens both books and the shop never maintains two
-lists of the same people.
+The overlap is the **person**, but only for some people. This audit
+recommended reusing `customers.auth_user_id`, `current_customer_id()` and the
+PIN sign-in, and hanging the portfolio's rows off `customers.id`. **On 17
+December the owner decided otherwise: the portfolio is for everybody**, not
+only for the people the shop has written down. So:
+
+- **A portfolio belongs to a sign-in**, `auth.users.id`, and never asks whether
+  the person is a ledger customer (#268). A ledger customer still has one
+  sign-in that opens both books. Somebody without a ledger account has one
+  sign-in that opens the portfolio and nothing else.
+- **A person without a ledger account signs up for themselves**, with a mobile
+  number and a PIN, at `<number>@portfolio.<the shop's domain>` (#269). They
+  can never land at the ledger's `<number>@customers.…`. If both used the same
+  address space, a stranger could register a number that is not theirs and hold
+  the address the real owner is given at the counter later. The shop's account
+  creation would then fail for a customer standing in front of it, or, if it
+  were ever changed to reuse an existing sign-in, it would hand the stranger
+  somebody else's debt.
+
+That choice has two costs, and both were accepted:
+
+- **The number is never verified.** There is no one-time code, because the shop
+  has already decided against the second WhatsApp number it would need. A
+  person can sign up with a number they do not own. That account reaches its
+  own portfolio and nothing of the shop's, so the person who lied is the only
+  one who pays for it.
+- **One person can end up with two accounts.** A ledger customer who also signs
+  up separately gets two portfolios. This cannot be blocked from a browser,
+  because "does this number have a ledger account?" is the one question the
+  sign-in form must never answer. The sign-up screen will tell anybody with a
+  PIN from the shop to sign in instead, and the login form will try the ledger
+  address first.
 
 What must **not** be duplicated:
 
@@ -609,16 +661,27 @@ portfolio tables follow it, both rows of `admin_users` can read every customer's
 holdings — their gold, what they paid for it, and whom they bought it from. The
 spec says admin sees **aggregate usage only**.
 
-So the portfolio's SELECT policy should be
-`portfolio_id IN (… current_customer_id() …)` **with no `is_admin()` branch**,
+So the portfolio's SELECT policy should be keyed on the caller's own sign-in
+(`portfolio_id = current_portfolio_id()`, which reads `auth.uid()` as built in
+#268) **with no `is_admin()` branch**,
 and the admin's aggregate screen should read a `SECURITY DEFINER` function that
-returns counts and sums and **no `customer_id`** — the one place in this schema
+returns counts and sums and **no identifier of any kind** — the one place in this schema
 where definer rights are the privacy-preserving choice rather than the risky one.
 
 This is a deliberate break from the house pattern and the owner should agree to
 it explicitly, because it also means **the shop cannot help a customer who has
 muddled their own portfolio.** That is the trade: privacy, or support. It cannot
 be both.
+
+**There is a limit to that claim, and it should be written down.** The policies
+keep staff out of the panel and out of the API. They do not stop anyone who can
+reset a sign-in's PIN. A password reset through Auth opens the account, and once
+inside, every policy allows access, because the person asking _is_ the account
+owner. The ledger has the same gap, and no policy could close it. Opening the
+portfolio to everybody makes the gap matter more: self-made accounts have no
+counter visit behind them, and when someone forgets their PIN, the shop will be
+the one asked to reset it. What is true is that the shop cannot read a portfolio
+in the ordinary course of its work, not that it never could.
 
 ---
 
@@ -683,10 +746,13 @@ should be a later decision.
 ## 9. Database changes this feature needs
 
 Sketched here; specified in the technical plan. Roughly the spec's three tables,
-adjusted to what is already present.
+adjusted to what is already present. The migration in #268 now exists and is the
+authoritative version: where this sketch differs from it, follow the migration.
 
-- **`gold_portfolios`** — one per customer.
-  `customer_id uuid NOT NULL UNIQUE REFERENCES customers(id) ON DELETE CASCADE`.
+- **`gold_portfolios`** — one per sign-in.
+  `auth_user_id uuid NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE`.
+  This was `customer_id` until the owner opened the feature to everybody
+  (§2.3).
   It earns its place for two reasons: it is the row to lock in order to serialise
   writes (§6.2), and it is where per-portfolio settings live (alert thresholds,
   preferred weight unit). **It holds no balances.**
@@ -726,7 +792,9 @@ adjusted to what is already present.
   the arithmetic lives.
 - `src/lib/portfolio.test.ts`
 - `src/lib/portfolio-valuation.ts` (or folded into the above) — holdings ×
-  `sellingRateFor`, with the derived flag carried through.
+  `sellingRateFor`, with the derived flag carried through. (Folded in: #268.)
+- `src/lib/portfolio-account.ts` and its test — the sign-up and sign-in for a
+  person without a ledger account, in its own address space (#269).
 
 **New, app side (screens only):**
 
@@ -819,26 +887,30 @@ state. Nothing below starts until both this document and the technical plan are
 approved.
 
 **Stage 0 — decisions.** The four questions in §0. Nothing is built first.
+_Done: answered 17 December._
 
 **Stage 1 — the migration, written and reviewed, not applied.** Tables,
 constraints, generated columns, RLS, the guard trigger, the audit trigger, the
 aggregate function. Reviewed against the two-account RLS test plan in the
 technical plan. The owner applies it, following
-`docs/migration-rollout-checklist.md`.
+`docs/migration-rollout-checklist.md`. _Written in #268; not applied yet._
 
 **Stage 2 — `src/lib/portfolio.ts` and its tests, with no UI at all.**
 Conversions both ways, purity-adjusted valuation, acquisition cost,
 weighted-average basis, partial sales, realized and unrealized P/L, several
 purchases, several purities, invalid input, missing rate. This is the stage that
 can be got wrong silently, so it ships alone and fully tested before a screen
-exists.
+exists. _Done in #268, 17 tests._
 
 **Stage 3 — the dashboard, read-only.** Holdings, cost, value, unrealized P/L,
 the 24K rate with its timestamp, the chart from `src/lib/rate-trend.ts`. No
-writes. Verifiable against test rows filed by hand.
+writes. Verifiable against test rows filed by hand. **This stage also needs the
+sign-up screen**, because a person without a ledger account cannot reach the
+dashboard any other way. Its library is #269.
 
-**Stage 4 — add purchase and record sale.** The RPC, the forms, the
-sell-more-than-you-hold refusal, and the two-tap race test.
+**Stage 4 — add purchase and record sale.** The forms and the two-tap race test.
+The refusal to sell more than the customer holds already exists, as a trigger in
+#268, so it works whichever form or request the write comes through.
 
 **Stage 5 — transactions list, edit, delete, audit trail, PDF export.**
 

@@ -5,20 +5,64 @@ already in this repository and this database, and this document assumes all of
 it. Where the two disagree, the audit is the one that was checked against real
 rows.
 
-Nothing here has been implemented. No table exists, no migration has been
-applied, and the SQL below is a specification to review, not a file to run.
+Stages 1 and 2 have since been built: the migration and the arithmetic are in
+#268, and the sign-up library is in #269. The migration has **not** been applied
+yet. The SQL below is the specification that was reviewed. **Where it differs
+from the migration, follow the migration** — the next section lists every
+difference.
 
-The plan is written against the recommendations in §0 of the audit:
+The plan was written against the recommendations in §0 of the audit:
 
-- the portfolio belongs to a **ledger customer** (`customers.id`), not to a new
-  kind of user;
+- ~~the portfolio belongs to a **ledger customer** (`customers.id`), not to a
+  new kind of user~~ — **superseded on 17 December.** The owner opened it to
+  everybody, so a portfolio belongs to a sign-in (`auth.users.id`);
 - a holding is valued at **the rate the shop would quote for that purity**, via
   `sellingRateFor`, not at `24K × k/24`;
 - **no `is_admin()` branch** on the portfolio's read policies;
 - charts offer **only the windows `gold_rates` can support**.
 
-If the owner decides differently on any of those, say so before stage 1 of the
-build, because each one reaches into the schema.
+Each of those affects the schema, which is why changing the first one after
+review mattered. The changes are listed next.
+
+---
+
+## What changed after review
+
+Everything here was decided, or found while building, after this plan was
+reviewed. Each change is now in the migration in #268 or the library in #269,
+and the sections below have been updated to match.
+
+- **A portfolio belongs to a sign-in, not to a ledger customer.** The owner
+  decided the feature is for everybody. `gold_portfolios.auth_user_id`
+  references `auth.users`. `current_portfolio_id()` and `portfolio_ensure()`
+  read `auth.uid()` and never call `current_customer_id()`. Two consequences,
+  both intended: an administrator who uses the feature gets a portfolio like
+  anyone else, and a customer whose **ledger** is archived keeps their portfolio.
+- **There is a sign-up now, in its own address space (#269).** Addresses are
+  `<number>@portfolio.<the shop's domain>` and can never land on the ledger's
+  `<number>@customers.…`. Audit §2.3 explains why, and records the two costs
+  that were accepted: numbers are not verified, and one person can end up with
+  two accounts. §8's "No self-registration" no longer holds.
+- **The oversell check is a trigger, not `portfolio_record_sale`.** It runs
+  `AFTER INSERT OR UPDATE OR DELETE` on the transactions table, locks the parent
+  portfolio row, and refuses with `portfolio.oversell:<purity>:<grams>`. It
+  holds no matter how a write arrives, so writes are ordinary table writes
+  under RLS. **None of §3.2's write RPCs were built**, because the trigger made
+  them unnecessary. `portfolio_value_series` is the exception: it is still to
+  come, at Stage 6.
+- **One thing §4.2 asked for that the trigger does not do: check order.** It
+  re-checks the total held of each purity, so an edit that cuts an early
+  purchase until a later sale is more than was held **is** refused. A sale dated
+  before the purchase that covers it is **not** refused, because the totals
+  still balance. `src/lib/portfolio.ts` reports that case as `inconsistent`,
+  so a screen can show it. The database does not stop it.
+- **`portfolio_ensure()` moved to Stage 1**, so the migration works on its own
+  and the policies can be tested with two accounts before any screen exists.
+- **Every policy wraps its lookup in `(SELECT …)`**, so it runs once per
+  statement instead of once per row, as Supabase's `auth_rls_initplan`
+  advisory asks. The policies are now named "A signed-in person may …".
+- **The privacy claim has a written limit.** The policies keep staff out of the
+  panel and the API, but not out of a PIN reset. See audit §6.3.
 
 ---
 
@@ -27,7 +71,7 @@ build, because each one reaches into the schema.
 ### 1.1 Three tables, and one that is deliberately absent
 
 ```
-customers  (exists)
+auth.users  (exists — a sign-in, ledger customer or not)
     │ 1:1
     ▼
 gold_portfolios ──────────────┐
@@ -56,12 +100,14 @@ trust — is not reversible.
 CREATE TABLE public.gold_portfolios (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 
-  /* One portfolio per customer. UNIQUE and not the primary key, so a second
+  /* One portfolio per sign-in. UNIQUE and not the primary key, so a second
    * portfolio for one person is a schema change rather than an accident.
-   * CASCADE because a deleted customer (the duplicate-number case the
-   * customer-accounts function handles) should not leave an orphan book. */
-  customer_id uuid NOT NULL UNIQUE
-    REFERENCES public.customers (id) ON DELETE CASCADE,
+   * CASCADE, where customers.auth_user_id is SET NULL: the sign-in is the
+   * only thing that identifies a portfolio, so a row whose auth user is gone
+   * can never be reached again. The cost is stated in the migration --
+   * deleting an auth user destroys that person's whole history. */
+  auth_user_id uuid NOT NULL UNIQUE
+    REFERENCES auth.users (id) ON DELETE CASCADE,
 
   /* Per-portfolio settings. Grams or tola is how the customer thinks, and
    * every form should open in the unit they last used. */
@@ -79,8 +125,8 @@ stored total is a second source of truth about money, and the day it disagrees
 with the entries that made it nobody can tell which one is wrong."_
 
 The row exists so that a write can take `SELECT … FOR UPDATE` on it and
-serialise every change to one customer's holdings (§4.2). That is the whole
-reason this is a table and not a column on `customers`.
+serialise every change to one person's holdings (§4.2). That is the whole
+reason this is a table.
 
 ### 1.3 `gold_portfolio_transactions`
 
@@ -537,7 +583,7 @@ which must not be hand-edited.
 
 | RPC                                 | why it cannot be a plain insert                                                                                   |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `portfolio_ensure()`                | creates the caller's portfolio row on first use; must not let a caller name a `customer_id`                       |
+| `portfolio_ensure()`                | creates the caller's portfolio row on first use; must not let a caller name a user id                             |
 | `portfolio_add_purchase(...)`       | nothing to serialise, but goes through an RPC for symmetry and to return the recomputed summary in one round trip |
 | `portfolio_record_sale(...)`        | **must** lock the portfolio and re-check "not more than you hold" inside the transaction (§4.2)                   |
 | `portfolio_edit_transaction(...)`   | an edit can turn a valid book into one where a sale exceeds its holding; the whole book must be re-validated      |
@@ -546,9 +592,16 @@ which must not be hand-edited.
 | `portfolio_usage_summary()`         | the admin aggregate (§5.4)                                                                                        |
 
 Every one is `SECURITY INVOKER` except `portfolio_usage_summary`, and every one
-derives the portfolio from `current_customer_id()` rather than taking it as an
+derives the portfolio from the caller's own sign-in rather than taking it as an
 argument. **No write RPC accepts a `portfolio_id`.** A function that takes one
 is a function somebody will eventually call with somebody else's.
+
+**As built, only two of these exist: `portfolio_ensure()` and
+`portfolio_usage_summary()`.** The purchase, sale, edit and delete RPCs were
+replaced by ordinary table writes under the policies in §5.3. The
+"not more than you hold" rule moved into a trigger (§4.2), which enforces it
+whichever path a write takes. A new screen therefore cannot skip it.
+`portfolio_value_series` is still to be built, at Stage 6.
 
 Returning the recomputed summary from each write means the screen never has to
 guess what changed, and never shows a figure it computed optimistically before
@@ -559,9 +612,10 @@ the server agreed.
 Each refusal is a named error the UI can translate, not a Postgres message shown
 raw:
 
-- `portfolio.no_session` — not signed in, or signed in without a ledger
-- `portfolio.oversell` — selling more of that purity than is held, with the held
-  figure in the message so the form can show it
+- `portfolio.no_session` — not signed in (a ledger is no longer required)
+- `portfolio.oversell:<purity>:<grams>` — selling more of that purity than is
+  held; the message names the purity and how far over the sale went, so the
+  form can show both
 - `portfolio.future_date`
 - `portfolio.bad_purity` — not a gold purity the shop can price
 - `portfolio.no_rate` — the board could not be read
@@ -597,42 +651,49 @@ There is no stored balance to race on — holdings are derived — but the
 check against the same starting holding. Postgres' default `READ COMMITTED` does
 not prevent it: neither transaction sees the other's uncommitted insert.
 
-So `portfolio_record_sale` is, in order:
+This plan first put the check inside a `portfolio_record_sale` RPC. **As built
+in #268 it is a trigger** that runs `AFTER INSERT OR UPDATE OR DELETE` on
+`gold_portfolio_transactions`, so the rule holds whichever way a write arrives.
+For every purity the statement touched, in order:
 
 ```sql
 -- 1. Serialise every write to this portfolio on one row.
-SELECT id INTO v_portfolio
-FROM public.gold_portfolios
-WHERE customer_id = public.current_customer_id()
-FOR UPDATE;
+PERFORM 1 FROM public.gold_portfolios WHERE id = v_portfolio FOR UPDATE;
 
-IF v_portfolio IS NULL THEN
-  RAISE EXCEPTION 'portfolio.no_session';
+-- 2. Re-derive the holding as the table now stands. AFTER, so the new row
+--    is already counted and NEW needs no arithmetic of its own.
+SELECT COALESCE(SUM(t.signed_weight_g), 0) INTO v_grams
+FROM public.gold_portfolio_transactions t
+WHERE t.portfolio_id = v_portfolio AND t.purity = v_purity;
+
+-- 3. Refuse, naming the purity and the shortfall. Raising rolls the whole
+--    statement back, so nothing is left half-written.
+IF v_grams < -0.0005 THEN
+  RAISE EXCEPTION 'portfolio.oversell:%:%', v_purity, -v_grams;
 END IF;
-
--- 2. Re-derive the holding for this purity, inside the lock.
-SELECT COALESCE(SUM(signed_weight_g), 0) INTO v_held
-FROM public.gold_portfolio_transactions
-WHERE portfolio_id = v_portfolio AND purity = p_purity;
-
--- 3. Refuse, with the figure, so the form can say what is actually held.
-IF p_weight_g > v_held THEN
-  RAISE EXCEPTION 'portfolio.oversell:%', v_held;
-END IF;
-
--- 4. Insert.
 ```
+
+`AFTER` is what keeps it short. A `BEFORE` trigger would have to add the new
+row's own weight on insert and leave out the old row on update. But an updated
+row keeps its id, so leaving out "the old row" would leave out the new one too,
+and a `BEFORE` trigger cannot see a `DELETE` at all.
 
 `FOR UPDATE` on the parent row is what makes steps 2–4 atomic with respect to
 every other write to the same portfolio, without touching anyone else's. A
 second tap blocks until the first commits, then re-derives and is refused. This
 is why `gold_portfolios` is a table.
 
-The same lock wraps `portfolio_edit_transaction` and
-`portfolio_delete_transaction`, which additionally **re-validate the whole book**
-after the change: an edit that lowers an early purchase can make a later sale
-oversell, and that must be refused with the sale named, not silently stored as a
-negative holding.
+Edits and deletes go through the same trigger. When an update moves an entry to
+a different purity, both purities are re-checked. So an edit that cuts an early
+purchase until a later sale is more than was held **is** refused.
+
+**What it does not check is order.** It re-checks the total of each purity, not
+its history. A sale dated before the purchase that covers it is accepted,
+because the totals still balance. `src/lib/portfolio.ts` reads the book in date
+order and reports that case as `inconsistent`, so a screen can show it rather
+than silently drawing a negative balance. Refusing it in the database would
+mean replaying the whole book on every write, and the date check alone does not
+justify that cost.
 
 ### 4.3 The audit trigger
 
@@ -653,11 +714,16 @@ audit trail must not, for the reason `log_gold_rate_change` gives at length.
 
 ### 5.1 Identity
 
-`current_customer_id()` — the existing `SECURITY DEFINER` function, which returns
-the signed-in customer's id or `NULL` for anonymous, admin, or archived. No new
-identity function, no new sign-in, no self-registration. The portfolio is reached
-by the same mobile-number-and-PIN sign-in the ledger already has, and the shop
-creates the account at the counter as it does today.
+**As built: the sign-in itself, `auth.uid()`.** This section originally named
+`current_customer_id()`, which would have made a ledger row a requirement for
+having a portfolio. The owner opened the feature to everybody, so the identity
+is now one new `SECURITY DEFINER` function, `current_portfolio_id()`. It returns
+the caller's portfolio, or `NULL` if there is no session or no portfolio has
+been opened yet, and it never goes through the ledger.
+
+A ledger customer still signs in with the mobile number and PIN the shop gave
+them. Anybody else signs up with a number and PIN of their own, in a separate
+address space (#269; audit §2.3).
 
 ### 5.2 Grants
 
@@ -684,60 +750,46 @@ write privilege to any API role** — only the trigger writes it.
 
 ### 5.3 Policies
 
+As built in #268. Each lookup is wrapped in `(SELECT …)`, so it runs once per
+statement instead of once per row.
+
 ```sql
--- gold_portfolios: your own row, and only yours.
-CREATE POLICY "A customer may read their own portfolio"
+-- gold_portfolios: your own row, and only yours. Compared against auth.uid()
+-- directly; current_portfolio_id() would recurse into this same table.
+CREATE POLICY "A signed-in person may read their own portfolio"
   ON public.gold_portfolios FOR SELECT TO authenticated
-  USING (customer_id = public.current_customer_id());
+  USING (auth_user_id = (SELECT auth.uid()));
 
-CREATE POLICY "A customer may change their own portfolio settings"
+CREATE POLICY "A signed-in person may change their own portfolio settings"
   ON public.gold_portfolios FOR UPDATE TO authenticated
-  USING (customer_id = public.current_customer_id())
-  WITH CHECK (customer_id = public.current_customer_id());
+  USING (auth_user_id = (SELECT auth.uid()))
+  WITH CHECK (auth_user_id = (SELECT auth.uid()));
 
--- No INSERT policy: portfolio_ensure() creates the row, so a customer cannot
--- create one for somebody else. No DELETE policy: a portfolio goes when the
--- customer does, through CASCADE.
+-- No INSERT policy: portfolio_ensure() creates the row, so nobody can create
+-- one for somebody else. No DELETE policy: a portfolio goes when its sign-in
+-- does, through CASCADE.
 
 -- gold_portfolio_transactions: the rows under your own portfolio.
-CREATE POLICY "A customer may read their own portfolio entries"
+CREATE POLICY "A signed-in person may read their own portfolio entries"
   ON public.gold_portfolio_transactions FOR SELECT TO authenticated
-  USING (portfolio_id IN (
-    SELECT id FROM public.gold_portfolios
-    WHERE customer_id = public.current_customer_id()
-  ));
+  USING (portfolio_id = (SELECT public.current_portfolio_id()));
 
-CREATE POLICY "A customer may file their own portfolio entries"
+CREATE POLICY "A signed-in person may file their own portfolio entries"
   ON public.gold_portfolio_transactions FOR INSERT TO authenticated
-  WITH CHECK (portfolio_id IN (
-    SELECT id FROM public.gold_portfolios
-    WHERE customer_id = public.current_customer_id()
-  ));
+  WITH CHECK (portfolio_id = (SELECT public.current_portfolio_id()));
 
-CREATE POLICY "A customer may correct their own portfolio entries"
+CREATE POLICY "A signed-in person may correct their own portfolio entries"
   ON public.gold_portfolio_transactions FOR UPDATE TO authenticated
-  USING (portfolio_id IN (
-    SELECT id FROM public.gold_portfolios
-    WHERE customer_id = public.current_customer_id()
-  ))
-  WITH CHECK (portfolio_id IN (
-    SELECT id FROM public.gold_portfolios
-    WHERE customer_id = public.current_customer_id()
-  ));
+  USING (portfolio_id = (SELECT public.current_portfolio_id()))
+  WITH CHECK (portfolio_id = (SELECT public.current_portfolio_id()));
 
-CREATE POLICY "A customer may remove their own portfolio entries"
+CREATE POLICY "A signed-in person may remove their own portfolio entries"
   ON public.gold_portfolio_transactions FOR DELETE TO authenticated
-  USING (portfolio_id IN (
-    SELECT id FROM public.gold_portfolios
-    WHERE customer_id = public.current_customer_id()
-  ));
+  USING (portfolio_id = (SELECT public.current_portfolio_id()));
 
-CREATE POLICY "A customer may read their own portfolio audit"
+CREATE POLICY "A signed-in person may read their own portfolio audit"
   ON public.gold_portfolio_audit FOR SELECT TO authenticated
-  USING (portfolio_id IN (
-    SELECT id FROM public.gold_portfolios
-    WHERE customer_id = public.current_customer_id()
-  ));
+  USING (portfolio_id = (SELECT public.current_portfolio_id()));
 ```
 
 Two things to notice, both deliberate:
@@ -773,13 +825,13 @@ GRANT EXECUTE ON FUNCTION public.portfolio_usage_summary() TO authenticated;
 
 Its first statement is `IF NOT public.is_admin() THEN RAISE EXCEPTION … END IF;`
 (so it is a plpgsql function rather than the `sql` sketched above). It returns
-**no `customer_id`, no name, no phone, and no per-person figure** — counts and
+**no identifier of any kind, no name, no phone, and no per-person figure** — counts and
 sums only. This is the one place in this schema where `SECURITY DEFINER` is the
 privacy-preserving choice: the definer rights exist precisely so that the
 underlying rows stay unreachable while a total is not.
 
 `total_grams` is deliberately a single number across every portfolio. A
-per-customer grams column would be a per-customer portfolio with extra steps.
+per-person grams column would be a per-person portfolio with extra steps.
 
 ---
 
@@ -876,8 +928,11 @@ these is a case the audit or §2 identified as a way to be silently wrong.
 
 Not a unit test — a script run against a Supabase branch or a scratch project,
 checked in under `scripts/`, in the shape of the existing checks there. Two
-customers created through `customer-accounts` (`create`), plus one admin, plus
-one anonymous client.
+accounts of **different kinds**: one ledger customer created through
+`customer-accounts` (`create`), and one person who signed up through
+`signUpPortfolio` (#269). Plus one admin and one anonymous client. Using the two
+kinds is deliberate: a test with two ledger customers would never exercise the
+path that most new users will take.
 
 | as                | action                                      | expected                                                                                  |
 | ----------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -894,26 +949,33 @@ one anonymous client.
 | customer A        | select own audit                            | A's changes                                                                               |
 | customer A        | select B's audit                            | 0 rows                                                                                    |
 | customer A        | `portfolio_usage_summary()`                 | **refused** (not an admin)                                                                |
-| admin             | select `gold_portfolio_transactions`        | **0 rows** — the departure from the house pattern, asserted                               |
-| admin             | `portfolio_usage_summary()`                 | totals, and **no `customer_id` column in the result**                                     |
-| archived customer | select own transactions                     | 0 rows (`current_customer_id()` excludes archived)                                        |
+| admin             | select `gold_portfolio_transactions`        | **none of A's or B's rows** — the departure from the house pattern, asserted              |
+| admin             | `portfolio_usage_summary()`                 | totals, and **no identifier column in the result**                                        |
+| self-made account | select `customers`                          | **0 rows** — a portfolio sign-in reaches no ledger                                        |
+| archived customer | select own transactions                     | **their own rows** — archiving the ledger does not close the portfolio                    |
 
-The archived case matters: `current_customer_id()` already filters
-`archived_at IS NULL`, so closing an account closes the portfolio too, and that
-should be proved rather than assumed.
+The archived case reverses what this plan first said. `current_customer_id()`
+filters `archived_at IS NULL`, but the portfolio no longer goes through it, so a
+customer whose ledger the shop has closed keeps their own gold record. That is
+intended: their gold is not the shop's to close. It should be proved rather than
+assumed, like everything else in this table.
+
+The admin row says "none of A's or B's rows", not "0 rows", because an admin who
+uses the feature now has a portfolio of their own.
 
 ### 6.3 Concurrency
 
 A script, not a unit test, because it needs two sessions:
 
-- Open two clients as the same customer holding 10 g of 22K. Fire
-  `portfolio_record_sale(10 g)` from both at once. **Exactly one succeeds**; the
-  other fails with `portfolio.oversell:0`.
+- Open two clients as the same person holding 10 g of 22K. Insert a 10 g sale
+  from both at once. **Exactly one succeeds**; the other fails with
+  `portfolio.oversell:22K:10`.
 - The same with 6 g and 6 g: one succeeds, one is refused.
 - Two concurrent _purchases_ both succeed (the lock serialises them; it does not
   reject them).
-- A sale in one session and an edit of the matching purchase in the other: the
-  second blocks, then re-validates the whole book.
+- A sale in one session and an edit lowering the matching purchase in the
+  other: the second blocks, then re-checks and is refused if the total would
+  go below zero.
 
 Run it 50 times in a loop. A race that fails one time in twenty is a race.
 
@@ -1018,8 +1080,10 @@ much gold is tracked in total, the purity spread. No names, no links, no drill-i
 
 Stated so the owner is not surprised by an absence:
 
-- **No self-registration.** Only customers the shop has written down can open a
-  portfolio.
+- ~~**No self-registration.**~~ **Superseded.** The owner opened the feature to
+  everybody, and #269 adds a sign-up in its own address space. What this plan
+  still does **not** do is verify a number: there is no one-time code. Audit
+  §2.3 covers that, and the chance of one person ending up with two accounts.
 - **No silver.** The spec asks for a gold portfolio. The schema above would
   extend to silver the way the ledger did, but 999's rate history has the same
   four-month limit and the valuation ladder is different (silver is quoted per
