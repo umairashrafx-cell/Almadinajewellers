@@ -33,8 +33,9 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         /*
          * Play takes an update only if versionCode is higher than the live one.
-         * Release 16 (2.9) was built on 6 December 2026 and the owner uploaded
-         * it the same day, so this is 17.
+         * Release 17 (2.10) was built on 8 December 2026, so this is 18. Play
+         * takes 18 whether or not 17 was ever uploaded; it only has to be
+         * higher than the live one.
          *
          * Read the live number off the Console before every release — what is
          * written here is a note of what was true once, not a source of truth.
@@ -42,7 +43,12 @@ android {
          * already gone out, and a bundle built against it would have been
          * rejected at upload.
          *
-         * versionName is what a customer sees. 2.10 lifts the tab bar off the
+         * versionName is what a customer sees. 2.11 gives every tab its own
+         * gem colour, slides each screen in, and rolls the rate's digits into
+         * place; adds My Gold Portfolio (a customer's own record of the gold
+         * they buy and sell, valued at today's board, with an account they
+         * make and can delete themselves); and opens a Shop piece with its
+         * description and a way into the order. 2.10 lifts the tab bar off the
          * page: a frosted rail clear of all three edges, with the screen
          * showing softly behind it, and a champagne lozenge that travels to
          * the tab you asked for rather than five backgrounds switching on and
@@ -83,8 +89,8 @@ android {
          * prices and a TradingView gold chart and added tola
          * weights; 2.1.1 added the one-time Play review prompt.
          */
-        versionCode 17
-        versionName "2.10"
+        versionCode 18
+        versionName "2.11"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
