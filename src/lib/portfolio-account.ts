@@ -250,9 +250,11 @@ export type DeletedScope = "account" | "portfolio";
  * from inside it. The portfolio-delete function does the work with the
  * caller's own session -- no request can name anybody else's account.
  *
- * When the sign-in itself has gone, the session on this phone is dropped
- * locally: asking the server to end the session of a user who no longer
- * exists can only fail, and the phone must not keep acting as them.
+ * When the sign-in itself has gone, this phone's session is dropped too, so
+ * the phone stops acting as somebody who no longer exists. Auth answers the
+ * sign-out with 403 "user not found" (seen live on 17 December), which
+ * supabase-js accepts as signed out and clears the session regardless.
+ * "local" keeps the request to this phone's session alone.
  */
 export async function deletePortfolioAccount(): Promise<DeletedScope> {
   const { data, error } = await supabase.functions.invoke("portfolio-delete", { body: {} });
