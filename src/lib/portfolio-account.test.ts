@@ -117,6 +117,14 @@ describe("the address space", () => {
 });
 
 describe("signUpPortfolio", () => {
+  const LEDGER = "923217759959@customers.almadinajeweller.com";
+  const WRONG = { error: { message: "Invalid login credentials" } };
+
+  /* Not a shop customer, or not with this PIN: the ledger does not open. */
+  beforeEach(() => {
+    auth.signInWithPassword.mockResolvedValueOnce(WRONG);
+  });
+
   it("asks the function, with the number normalised the way the ledger does it", async () => {
     functions.invoke.mockResolvedValue(CREATED);
     auth.signInWithPassword.mockResolvedValue({ error: null });
@@ -141,9 +149,9 @@ describe("signUpPortfolio", () => {
     functions.invoke.mockResolvedValue(CREATED);
     auth.signInWithPassword.mockResolvedValue({ error: null });
 
-    await expect(signUpPortfolio("03217759959", "482913")).resolves.toBeUndefined();
+    await expect(signUpPortfolio("03217759959", "482913")).resolves.toBe("created");
 
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+    expect(auth.signInWithPassword).toHaveBeenLastCalledWith({
       email: `923217759959@${PORTFOLIO_EMAIL_DOMAIN}`,
       password: "482913",
     });
@@ -152,18 +160,21 @@ describe("signUpPortfolio", () => {
   it("refuses a number the function would only reject, without spending a call", async () => {
     await expect(signUpPortfolio("hello", "482913")).rejects.toBeInstanceOf(SignInError);
     expect(functions.invoke).not.toHaveBeenCalled();
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
   it("refuses a PIN that is not six digits, without spending a call", async () => {
     await expect(signUpPortfolio("03217759959", "4829")).rejects.toBeInstanceOf(SignInError);
     expect(functions.invoke).not.toHaveBeenCalled();
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
-  it("says the number is taken, and does not try to sign in", async () => {
+  it("says the number is taken, and does not try the portfolio sign-in", async () => {
     functions.invoke.mockResolvedValue(refused("exists"));
 
     await expect(signUpPortfolio("03217759959", "482913")).rejects.toThrow(/pehle se hai/);
-    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    expect(auth.signInWithPassword).toHaveBeenCalledTimes(1);
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: LEDGER, password: "482913" });
   });
 
   it("says to wait when this address has asked too often", async () => {
@@ -190,6 +201,29 @@ describe("signUpPortfolio", () => {
     auth.signInWithPassword.mockResolvedValue({ error: { message: "Network error" } });
 
     await expect(signUpPortfolio("03217759959", "482913")).rejects.toThrow(/sign in karein/);
+  });
+
+  /*
+   * A shop customer who pressed "create an account". Their number and PIN open
+   * Mera hisaab, and that is where their gold belongs: no second account.
+   */
+  it("signs a shop customer in to Mera hisaab's account and makes no new one", async () => {
+    auth.signInWithPassword.mockReset();
+    auth.signInWithPassword.mockResolvedValue({ error: null });
+
+    await expect(signUpPortfolio("0321 7759959", "482913")).resolves.toBe("ledger");
+
+    expect(auth.signInWithPassword).toHaveBeenCalledTimes(1);
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: LEDGER, password: "482913" });
+    expect(functions.invoke).not.toHaveBeenCalled();
+  });
+
+  it("stops at a rate limit on the ledger, and makes nothing", async () => {
+    auth.signInWithPassword.mockReset();
+    auth.signInWithPassword.mockResolvedValue({ error: { message: "Too many requests" } });
+
+    await expect(signUpPortfolio("03217759959", "482913")).rejects.toThrow(/koshishein/);
+    expect(functions.invoke).not.toHaveBeenCalled();
   });
 });
 
