@@ -384,6 +384,17 @@ export const APP = defineStrings({
     "Nothing else is ever sent — no offers. The shop keeps this phone’s notification address and nothing about you.",
     "اس کے علاوہ کبھی کچھ نہیں بھیجا جاتا — کوئی آفر نہیں۔ دکان کے پاس صرف اس فون کا اطلاع والا پتہ ہوتا ہے، آپ کی کوئی معلومات نہیں۔",
   ],
+  "settings.security": ["Security", "حفاظت"],
+  "settings.lock": ["Fingerprint lock", "فنگر پرنٹ لاک"],
+  "settings.lockDetail": [
+    "Mera hisaab opens only with your fingerprint or your PIN.",
+    "میرا حساب صرف آپ کے فنگر پرنٹ یا PIN سے کھلے گا۔",
+  ],
+  "settings.lockOffPrompt": ["Turn the fingerprint lock off", "فنگر پرنٹ لاک بند کریں"],
+  "settings.lockKept": [
+    "Fingerprint not confirmed, so the lock stays on.",
+    "فنگر پرنٹ کی تصدیق نہیں ہوئی، اس لیے لاک لگا رہے گا۔",
+  ],
   "settings.start": ["Start screen", "پہلی سکرین"],
   "settings.startLabel": ["When the app opens, show", "ایپ کھلنے پر دکھائیں"],
   "settings.startHome": ["Home", "ہوم"],
@@ -711,6 +722,31 @@ export const APP = defineStrings({
   "acct.again": ["Dobara", "دوبارہ"],
   "acct.save": ["Save", "محفوظ کریں"],
   "acct.close": ["Band", "بند"],
+
+  // The fingerprint lock (lib/fingerprint-lock.ts), in the ledger's Roman Urdu.
+  "lock.switch": ["Fingerprint lock", "فنگر پرنٹ لاک"],
+  "lock.switchDetail": [
+    "Mera hisaab sirf aap ki fingerprint ya PIN se khulay ga.",
+    "میرا حساب صرف آپ کے فنگر پرنٹ یا PIN سے کھلے گا۔",
+  ],
+  "lock.title": ["Mera hisaab lock hai", "میرا حساب لاک ہے"],
+  "lock.prompt": ["Mera hisaab kholein", "میرا حساب کھولیں"],
+  "lock.usePin": ["PIN se kholein", "PIN سے کھولیں"],
+  "lock.fingerprint": ["Fingerprint se kholein", "فنگر پرنٹ سے کھولیں"],
+  "lock.orPin": ["Ya apna PIN likhein", "یا اپنا PIN لکھیں"],
+  "lock.open": ["Kholein", "کھولیں"],
+  "lock.opening": ["Khol rahe hain…", "کھول رہے ہیں…"],
+  "lock.notRecognised": ["Fingerprint nahi pehchani gayi.", "فنگر پرنٹ نہیں پہچانا گیا۔"],
+  "lock.lockedOut": ["Bohat zyada koshishein. PIN se kholein.", "بہت زیادہ کوششیں۔ PIN سے کھولیں۔"],
+  "lock.unavailable": [
+    "Is phone par fingerprint set nahi. PIN se kholein.",
+    "اس فون پر فنگر پرنٹ سیٹ نہیں۔ PIN سے کھولیں۔",
+  ],
+  "lock.wrongPin": ["PIN theek nahi.", "PIN ٹھیک نہیں۔"],
+  "lock.tooMany": [
+    "Bohat zyada koshishein. Thori dair baad dobara try karein.",
+    "بہت زیادہ کوششیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+  ],
 
   // My Gold Portfolio. Plain English, like the calculators: it is for anybody,
   // not only the shop's customers. The library's own failures arrive in the

@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   DoorOpen,
+  Fingerprint,
   Languages,
   Palette,
   Target,
@@ -34,6 +35,13 @@ import { rateFor, type RateSnapshot } from "@/lib/rates";
 import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
+import { Switch } from "../components/Switch";
+import {
+  checkFingerprint,
+  fingerprintReady,
+  setLockWanted,
+  useLedgerLock,
+} from "../lib/fingerprint-lock";
 import { useRate } from "../components/Money";
 import type { Cached } from "../lib/cache";
 import type { Foreign } from "../lib/money";
@@ -75,6 +83,7 @@ export function SettingsScreen({ rates }: { rates: Cached<RateSnapshot> }) {
       <div className="stagger gem-list mt-7 grid gap-6">
         <Language />
         <Notifications board={rates.data} />
+        <Security />
         <StartScreen />
         <Appearance />
         <Money />
@@ -259,54 +268,6 @@ function Dropdown<T extends string>({
           className="pointer-events-none absolute end-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gold-deep"
         />
       </div>
-    </div>
-  );
-}
-
-/** On or off, for the one setting that is not a choice between several. */
-function Switch({
-  label,
-  detail,
-  on,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  detail: string;
-  on: boolean;
-  disabled?: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <div className="px-2.5 py-2">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        disabled={disabled}
-        onClick={() => onChange(!on)}
-        className="flex min-h-14 w-full items-center gap-3.5 rounded-xl px-2.5 py-3 text-start transition-colors active:bg-champagne/40 disabled:opacity-60"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-ink">{label}</span>
-          <span className="mt-0.5 block text-xs leading-relaxed text-warmgrey">{detail}</span>
-        </span>
-
-        <span
-          aria-hidden
-          className={cn(
-            "relative h-7 w-12 shrink-0 rounded-full border transition-colors",
-            on ? "border-gold bg-gold" : "border-warmgrey/40 bg-warmgrey/15",
-          )}
-        >
-          <span
-            className={cn(
-              "switch-thumb absolute top-0.5 start-0.5 h-[22px] w-[22px] rounded-full transition-transform",
-              on && "translate-x-5 rtl:-translate-x-5",
-            )}
-          />
-        </span>
-      </button>
     </div>
   );
 }
@@ -715,6 +676,72 @@ function RateTargetRows({
 
 // ---------------------------------------------------------------------------
 // Start screen
+// ---------------------------------------------------------------------------
+// Security
+// ---------------------------------------------------------------------------
+
+/**
+ * The fingerprint lock on Mera hisaab (lib/fingerprint-lock.ts).
+ *
+ * Shown where the phone can check a fingerprint, and wherever the lock is
+ * already on, so it can always be found again to turn off. On takes a tap.
+ * Off takes the fingerprint, or anybody holding the phone could undo it here;
+ * a phone that can no longer check one lets it go, since Mera hisaab then asks
+ * for the PIN anyway.
+ */
+function Security() {
+  const { wanted } = useLedgerLock();
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [kept, setKept] = useState(false);
+  const t = useT();
+
+  useEffect(() => {
+    let live = true;
+    void fingerprintReady().then((can) => {
+      if (live) setReady(can);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (!ready && !wanted) return null;
+
+  async function change(next: boolean) {
+    setKept(false);
+    if (next) {
+      setLockWanted(true);
+      return;
+    }
+    if (!ready) {
+      setLockWanted(false);
+      return;
+    }
+    setBusy(true);
+    const answer = await checkFingerprint({
+      title: t("settings.lockOffPrompt"),
+      cancel: t("pf.cancel"),
+    });
+    setBusy(false);
+    if (answer === "ok") setLockWanted(false);
+    else setKept(true);
+  }
+
+  return (
+    <Section icon={Fingerprint} title={t("settings.security")}>
+      <Switch
+        label={t("settings.lock")}
+        detail={t("settings.lockDetail")}
+        on={wanted}
+        disabled={busy}
+        onChange={(next) => void change(next)}
+      />
+      {kept ? <Note tone="problem">{t("settings.lockKept")}</Note> : null}
+    </Section>
+  );
+}
+
 // ---------------------------------------------------------------------------
 
 function startChoices(t: Translate<AppKey>): ReadonlyArray<Choice<Start>> {
