@@ -13,10 +13,18 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import {
   aimTarget,
+  GAIN_MARKS,
+  NO_PORTFOLIO_ALERTS,
   NO_PUSH,
+  portfolioAlertStatus,
+  portfolioWants,
   pushStatus,
   RATE_TARGET_KARATS,
+  setPortfolioAlerts,
   setPushPreferences,
+  watchSignedIn,
+  type GainMark,
+  type PortfolioAlerts,
   type PushPrefs,
   type PushStatus,
   type RateAlertMode,
@@ -218,11 +226,13 @@ function Dropdown<T extends string>({
   labelledBy,
   choices,
   value,
+  disabled,
   onChange,
 }: {
   labelledBy: string;
   choices: ReadonlyArray<Choice<T>>;
   value: T;
+  disabled?: boolean;
   onChange: (next: T) => void;
 }) {
   return (
@@ -231,11 +241,12 @@ function Dropdown<T extends string>({
         <select
           aria-labelledby={labelledBy}
           value={value}
+          disabled={disabled}
           onChange={(e) => {
             const next = choices.find((choice) => choice.id === e.target.value);
             if (next) onChange(next.id);
           }}
-          className="h-12 w-full appearance-none rounded-xl border border-gold/25 bg-white ps-4 pe-11 text-sm font-medium text-ink transition-colors outline-none focus:border-gold"
+          className="h-12 w-full appearance-none rounded-xl border border-gold/25 bg-white ps-4 pe-11 text-sm font-medium text-ink transition-colors outline-none focus:border-gold disabled:opacity-60"
         >
           {choices.map((choice) => (
             <option key={choice.id} value={choice.id}>
@@ -364,6 +375,60 @@ function Notifications({ board }: { board: RateSnapshot | undefined }) {
   const [failed, setFailed] = useState(false);
   const t = useT();
 
+  /*
+   * The two about the customer's own gold. Offered only to somebody signed
+   * in, since they tie this phone to that person's gold record, and kept
+   * apart from the board's choices above: a phone can have either without
+   * the other.
+   */
+  const [signedIn, setSignedIn] = useState(false);
+  const [gold, setGold] = useState<PortfolioAlerts>(NO_PORTFOLIO_ALERTS);
+  const [goldBusy, setGoldBusy] = useState(false);
+  const [goldFailed, setGoldFailed] = useState(false);
+
+  useEffect(() => watchSignedIn(setSignedIn), []);
+
+  useEffect(() => {
+    if (!signedIn) {
+      setGold(NO_PORTFOLIO_ALERTS);
+      return;
+    }
+
+    let cancelled = false;
+    void portfolioAlertStatus()
+      .then(({ alerts, lang }) => {
+        if (cancelled) return;
+        setGold(alerts);
+        // Asked for in the other language: said again in this one, quietly.
+        if (lang && lang !== t.lang && portfolioWants(alerts)) {
+          void setPortfolioAlerts(alerts, t.lang).catch(() => {});
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, t.lang]);
+
+  const changeGold = async (next: PortfolioAlerts) => {
+    setGoldBusy(true);
+    setGoldFailed(false);
+
+    try {
+      const result = await setPortfolioAlerts(next, t.lang);
+      setGold(result.alerts);
+      if (result.state === "blocked") setStatus({ state: "blocked", prefs: NO_PUSH });
+      setGoldFailed(result.state === "ready" && !result.saved);
+    } catch {
+      setGoldFailed(true);
+    } finally {
+      setGoldBusy(false);
+    }
+  };
+
+  const tied = signedIn && portfolioWants(gold);
+
   const check = () => {
     void pushStatus()
       .then(setStatus)
@@ -452,15 +517,68 @@ function Notifications({ board }: { board: RateSnapshot | undefined }) {
             onChange={(next) => void change(next)}
           />
 
-          {failed ? (
+          {signedIn ? (
+            <>
+              <div className="mx-5 border-t border-gold/15" />
+
+              <GroupLabel id="settings-your-gold">{t("settings.yourGold")}</GroupLabel>
+              <Switch
+                label={t("settings.weekly")}
+                detail={t("settings.weeklyDetail")}
+                on={gold.weekly}
+                disabled={busy || goldBusy}
+                onChange={(weekly) => void changeGold({ ...gold, weekly })}
+              />
+
+              <p id="settings-gain" className="px-5 pt-2 text-sm font-medium text-ink">
+                {t("settings.gainMark")}
+              </p>
+              <Dropdown
+                labelledBy="settings-gain"
+                choices={gainChoices(t)}
+                value={gold.gainMark === null ? "off" : (String(gold.gainMark) as GainChoice)}
+                disabled={busy || goldBusy}
+                onChange={(id) =>
+                  void changeGold({
+                    ...gold,
+                    gainMark: id === "off" ? null : (Number(id) as GainMark),
+                  })
+                }
+              />
+              {gold.gainMark !== null ? (
+                <p className="-mt-2 px-5 pb-2 text-xs text-warmgrey">{t("settings.gainEach")}</p>
+              ) : null}
+            </>
+          ) : null}
+
+          {failed || goldFailed ? (
             <Note tone="problem">{t("settings.saveFailed")}</Note>
           ) : (
-            <Note>{busy ? t("settings.telling") : t("settings.nothingElse")}</Note>
+            <Note>
+              {busy || goldBusy
+                ? t("settings.telling")
+                : tied
+                  ? t("settings.tied")
+                  : t("settings.nothingElse")}
+            </Note>
           )}
         </>
       )}
     </Section>
   );
+}
+
+type GainChoice = "off" | `${GainMark}`;
+
+/** Off, or one of the marks: what was paid, or so far over it. */
+function gainChoices(t: Translate<AppKey>): ReadonlyArray<Choice<GainChoice>> {
+  return [
+    { id: "off", label: t("settings.gainOff") },
+    ...GAIN_MARKS.map((mark): Choice<GainChoice> => ({
+      id: `${mark}`,
+      label: mark === 0 ? t("settings.gainCost") : t("settings.gainOver", { pct: String(mark) }),
+    })),
+  ];
 }
 
 /** Whole rupees, grouped the way the board writes them. */

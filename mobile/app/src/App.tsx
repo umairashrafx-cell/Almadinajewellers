@@ -327,7 +327,11 @@ export function App() {
         shell because the app opens here, on its own screens, and never on the
         website where the same work was already being done.
       */}
-      <PushHousekeeping showRates={() => go("rate")} showPieces={showAllPieces} />
+      <PushHousekeeping
+        showRates={() => go("rate")}
+        showPieces={showAllPieces}
+        showPortfolio={() => go("portfolio")}
+      />
 
       {/*
         The long-press shortcuts on the app's icon. With the drawer open the

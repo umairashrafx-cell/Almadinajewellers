@@ -362,6 +362,24 @@ export const APP = defineStrings({
     "ابھی محفوظ نہیں ہو سکا، اس لیے کچھ نہیں بدلا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔",
   ],
   "settings.telling": ["Telling the shop…", "دکان کو بتایا جا رہا ہے…"],
+  "settings.yourGold": ["Your gold", "آپ کا سونا"],
+  "settings.weekly": ["Weekly summary", "ہفتہ وار خلاصہ"],
+  "settings.weeklyDetail": [
+    "With the first rate of each week: how your gold moved, in percent.",
+    "ہر ہفتے کے پہلے ریٹ کے ساتھ: آپ کا سونا کتنا بدلا، فیصد میں۔",
+  ],
+  "settings.gainMark": ["Tell me when my gold passes", "بتائیں جب میرا سونا یہ حد پار کرے"],
+  "settings.gainOff": ["Off", "بند"],
+  "settings.gainCost": ["What I paid", "میری لاگت"],
+  "settings.gainOver": ["{pct}% over what I paid", "لاگت سے \u2066{pct}%\u2069 اوپر"],
+  "settings.gainEach": [
+    "Told each time it crosses, up or down.",
+    "ہر بار جب یہ پار ہو، اوپر یا نیچے، اطلاع ملے گی۔",
+  ],
+  "settings.tied": [
+    "This phone is tied to your gold record until you sign out. Percentages only, never amounts.",
+    "سائن آؤٹ تک یہ فون آپ کے سونے کے ریکارڈ سے جڑا ہے۔ صرف فیصد، کبھی رقم نہیں۔",
+  ],
   "settings.nothingElse": [
     "Nothing else is ever sent — no offers. The shop keeps this phone’s notification address and nothing about you.",
     "اس کے علاوہ کبھی کچھ نہیں بھیجا جاتا — کوئی آفر نہیں۔ دکان کے پاس صرف اس فون کا اطلاع والا پتہ ہوتا ہے، آپ کی کوئی معلومات نہیں۔",

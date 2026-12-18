@@ -46,6 +46,16 @@ export const RATE_ALERT_PATH = "/gold-rate-in-mandi-bahauddin-today";
  */
 export const NEW_PIECES_PATH = "/new-arrivals";
 
+/** Agreed with PORTFOLIO_CHANNEL in the Edge Function. */
+const PORTFOLIO_CHANNEL = "portfolio";
+
+/**
+ * Where a notification about the customer's own gold points. Agreed with
+ * PORTFOLIO_PATH in the Edge Function. The website's account page, for the
+ * same reason as NEW_PIECES_PATH; the app answers it with My Gold Portfolio.
+ */
+export const PORTFOLIO_ALERT_PATH = "/account";
+
 /**
  * Remembered on the phone, so a screen knows what to show before asking.
  *
@@ -56,6 +66,13 @@ export const NEW_PIECES_PATH = "/new-arrivals";
 const WANTED_KEY = "amj:rate-alerts";
 const TOKEN_KEY = "amj:push-token";
 const PREFS_KEY = "amj:push-prefs";
+/**
+ * What this phone asked to be told about the signed-in customer's own gold,
+ * and for whom: the sign-in's user id is stored with it, so a choice made by
+ * one person is never carried over to somebody else who signs in on the same
+ * phone. See 20261219090000_portfolio_notifications.sql.
+ */
+const PORTFOLIO_KEY = "amj:portfolio-alerts";
 
 export type AlertState =
   /** Not in the app. The card renders nothing at all. */
@@ -169,6 +186,99 @@ export function readPushPrefs(stored: string | null, legacyWanted: string | null
 /** Whether there is anything at all for the shop to send. */
 function wantsAnything(prefs: PushPrefs): boolean {
   return prefs.rate !== "off" || prefs.pieces || prefs.target !== null;
+}
+
+// ---------------------------------------------------------------------------
+// The customer's own gold
+// ---------------------------------------------------------------------------
+
+/**
+ * The marks a gain alert can be set at, in percent over what was paid. 0 is
+ * "back to what I paid". Agreed with GAIN_MARKS in the Edge Function and with
+ * the CHECK on portfolio_push_links.gain_mark_pct.
+ */
+export const GAIN_MARKS = [0, 5, 10, 20] as const;
+export type GainMark = (typeof GAIN_MARKS)[number];
+
+/**
+ * The two notifications about a customer's own gold: a weekly summary, and
+ * word when a board carries their gain across a mark, either way. Unlike
+ * everything in PushPrefs these tie this phone to a person, so they are kept
+ * apart from it, and only ever set from a signed-in session.
+ */
+export type PortfolioAlerts = { weekly: boolean; gainMark: GainMark | null };
+export const NO_PORTFOLIO_ALERTS: PortfolioAlerts = { weekly: false, gainMark: null };
+
+/** What was stored: the choice, whose gold it is about, and its language. */
+type PortfolioTie = PortfolioAlerts & { user: string; lang: "en" | "ur" };
+
+/** A stored tie, if it is one this build can stand behind. */
+export function readPortfolioTie(stored: string | null): PortfolioTie | null {
+  if (!stored) return null;
+  try {
+    const fields = JSON.parse(stored) as {
+      weekly?: unknown;
+      gainMark?: unknown;
+      user?: unknown;
+      lang?: unknown;
+    } | null;
+    if (typeof fields !== "object" || fields === null) return null;
+    if (typeof fields.user !== "string" || fields.user === "") return null;
+
+    const gainMark = (GAIN_MARKS as readonly unknown[]).includes(fields.gainMark)
+      ? (fields.gainMark as GainMark)
+      : null;
+    const tie: PortfolioTie = {
+      weekly: fields.weekly === true,
+      gainMark,
+      user: fields.user,
+      lang: fields.lang === "ur" ? "ur" : "en",
+    };
+    return portfolioWants(tie) ? tie : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether either of the two is switched on. */
+export function portfolioWants(alerts: PortfolioAlerts): boolean {
+  return alerts.weekly || alerts.gainMark !== null;
+}
+
+/**
+ * Whether anybody is signed in, now and whenever that changes, for the screen
+ * that offers the two choices only to somebody with gold to be told about.
+ * Returns the function that stops listening.
+ */
+export function watchSignedIn(callback: (signedIn: boolean) => void): () => void {
+  let stopped = false;
+  void supabase.auth
+    .getSession()
+    .then(({ data }) => {
+      if (!stopped) callback(Boolean(data.session));
+    })
+    .catch(() => {
+      if (!stopped) callback(false);
+    });
+
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (!stopped) callback(Boolean(session));
+  });
+
+  return () => {
+    stopped = true;
+    data.subscription.unsubscribe();
+  };
+}
+
+/** The signed-in user's id, read from this phone's own session. */
+async function sessionUser(): Promise<string | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.user.id ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -420,7 +530,7 @@ export async function alertState(): Promise<AlertState> {
  * customer who wants the rate but has had enough of new pieces can silence one
  * there without losing the other, even if they never find this app's screen.
  */
-async function ensureChannels(prefs: PushPrefs): Promise<void> {
+async function ensureChannels(prefs: PushPrefs, portfolio = false): Promise<void> {
   const { plugin: PushNotifications } = await pushNotifications();
 
   try {
@@ -444,6 +554,18 @@ async function ensureChannels(prefs: PushPrefs): Promise<void> {
         // waiting on. It arrives without a heads-up banner.
         importance: 3,
         visibility: 1,
+      });
+    }
+
+    if (portfolio) {
+      await PushNotifications.createChannel({
+        id: PORTFOLIO_CHANNEL,
+        name: "Your gold",
+        description: "Your weekly summary, and when your gold passes the mark you chose.",
+        importance: 3,
+        // Private: a lock screen set to hide sensitive content says only that
+        // something arrived. It is about this person's own gold.
+        visibility: 0,
       });
     }
   } catch (error) {
@@ -565,7 +687,13 @@ export async function setPushPreferences(next: PushPrefs): Promise<PushChange> {
 
   const before = await storedPrefs();
 
-  if (!wantsAnything(next)) {
+  /*
+   * Nothing left to send, so the shop forgets the phone -- unless it is tied
+   * to somebody's gold, which arrives through the same row. Then the row stays
+   * and is told to want nothing of the board, and goes when the tie does.
+   */
+  const tied = readPortfolioTie(await recalled(PORTFOLIO_KEY)) !== null;
+  if (!wantsAnything(next) && !tied) {
     const forgotten = await forgetThisPhone();
     return { state: "ready", prefs: forgotten ? NO_PUSH : before, saved: forgotten };
   }
@@ -578,7 +706,7 @@ export async function setPushPreferences(next: PushPrefs): Promise<PushChange> {
   }
   if (receive !== "granted") return { state: "blocked", prefs: NO_PUSH, saved: false };
 
-  await ensureChannels(next);
+  await ensureChannels(next, tied);
 
   const token = await registrationToken();
   if (!token) return { state: "ready", prefs: before, saved: false };
@@ -649,12 +777,176 @@ export async function refreshRegistration(): Promise<void> {
   if ((await recalled(WANTED_KEY)) !== "yes") return;
 
   const { state, prefs } = await pushStatus();
-  if (state !== "ready" || !wantsAnything(prefs)) return;
+  if (state !== "ready") return;
+
+  /*
+   * The tie to somebody's gold travels too, with today's token: a reissued
+   * token is a new row on the shop's side, and the tie belongs to the row. It
+   * is renewed only for the person who made it. Somebody else signed in on
+   * this phone is never tied by a choice they did not make, and the old tie
+   * goes, so they are not told about gold that is not theirs.
+   */
+  const tie = readPortfolioTie(await recalled(PORTFOLIO_KEY));
+  const user = tie ? await sessionUser() : null;
+  if (tie && user !== null && user !== tie.user) {
+    await untie();
+    return;
+  }
+
+  const general = wantsAnything(prefs);
+  if (!general && !tie) return;
+
+  // pushStatus answers "ready" before permission is asked for. Only a phone
+  // that has said yes has a token worth sending.
+  if (!general) {
+    const { plugin: PushNotifications } = await pushNotifications();
+    const { receive } = await PushNotifications.checkPermissions();
+    if (receive !== "granted") return;
+  }
 
   const token = await registrationToken();
   if (!token) return;
 
-  if (await sendPreferences(token, prefs)) await remember(TOKEN_KEY, token);
+  if (general && (await sendPreferences(token, prefs))) await remember(TOKEN_KEY, token);
+  if (tie && user === tie.user && (await sendTie(token, tie, tie.lang))) {
+    await remember(TOKEN_KEY, token);
+  }
+}
+
+/** Ties this phone to the signed-in customer's gold, with what they asked for. */
+async function sendTie(
+  token: string,
+  alerts: PortfolioAlerts,
+  lang: "en" | "ur",
+): Promise<boolean> {
+  const { error } = await untyped.rpc("link_portfolio_device", {
+    p_token: token,
+    p_weekly: alerts.weekly,
+    p_gain_mark_pct: alerts.gainMark,
+    p_lang: lang,
+  });
+  if (!error) return true;
+  console.error("push: could not tie this phone to the gold record", error);
+  return false;
+}
+
+/**
+ * Unties this phone, on the shop's side and then on its own.
+ *
+ * The shop's function needs no session, because this is what signing out
+ * does and a session may already be gone. When the phone then wants nothing
+ * of the board either, it is forgotten altogether, as turning the last
+ * notification off has always done.
+ */
+async function untie(): Promise<boolean> {
+  const token = await recalled(TOKEN_KEY);
+  if (token) {
+    const { error } = await untyped.rpc("unlink_portfolio_device", { p_token: token });
+    // PGRST202: a database without the function has no tie to undo.
+    if (error && (error as { code?: string }).code !== "PGRST202") {
+      console.error("push: could not untie this phone from the gold record", error);
+      return false;
+    }
+  }
+
+  await remember(PORTFOLIO_KEY, null);
+  if (!wantsAnything(await storedPrefs())) await forgetThisPhone();
+  return true;
+}
+
+/**
+ * What this phone is told about the signed-in customer's own gold.
+ *
+ * Nothing for anybody but the person who chose it, which also covers nobody
+ * signed in at all. `lang` is the language the notifications were last asked
+ * for in, so the screen can say again when the app's language has changed.
+ */
+export async function portfolioAlertStatus(): Promise<{
+  alerts: PortfolioAlerts;
+  lang: "en" | "ur" | null;
+}> {
+  if (!(await inApp())) return { alerts: NO_PORTFOLIO_ALERTS, lang: null };
+
+  const tie = readPortfolioTie(await recalled(PORTFOLIO_KEY));
+  if (!tie || tie.user !== (await sessionUser())) {
+    return { alerts: NO_PORTFOLIO_ALERTS, lang: null };
+  }
+  return { alerts: { weekly: tie.weekly, gainMark: tie.gainMark }, lang: tie.lang };
+}
+
+export type PortfolioAlertChange = {
+  state: PushStatus["state"];
+  alerts: PortfolioAlerts;
+  saved: boolean;
+};
+
+/**
+ * Sets what this phone is told about the signed-in customer's own gold, asking
+ * Android for permission as it goes. Only ever from a tap, for the reason
+ * setPushPreferences gives.
+ */
+export async function setPortfolioAlerts(
+  next: PortfolioAlerts,
+  lang: "en" | "ur",
+): Promise<PortfolioAlertChange> {
+  if (!(await inApp())) {
+    return { state: "unsupported", alerts: NO_PORTFOLIO_ALERTS, saved: false };
+  }
+
+  const { alerts: before } = await portfolioAlertStatus();
+  const user = await sessionUser();
+  if (!user) return { state: "ready", alerts: NO_PORTFOLIO_ALERTS, saved: false };
+
+  if (!portfolioWants(next)) {
+    const untied = await untie();
+    return { state: "ready", alerts: untied ? NO_PORTFOLIO_ALERTS : before, saved: untied };
+  }
+
+  const { plugin: PushNotifications } = await pushNotifications();
+  let { receive } = await PushNotifications.checkPermissions();
+  if (receive === "prompt" || receive === "prompt-with-rationale") {
+    ({ receive } = await PushNotifications.requestPermissions());
+  }
+  if (receive !== "granted") return { state: "blocked", alerts: NO_PORTFOLIO_ALERTS, saved: false };
+
+  await ensureChannels(await storedPrefs(), true);
+
+  const token = await registrationToken();
+  if (!token || !(await sendTie(token, next, lang))) {
+    return { state: "ready", alerts: before, saved: false };
+  }
+
+  /*
+   * The board's choices are written out before WANTED_KEY is set. A phone
+   * that has never stored any would otherwise read "yes" with no preferences
+   * beside it the way an older build's phone does -- as the daily rate -- and
+   * would be subscribed at the next launch to a notification nobody chose.
+   */
+  const board = await storedPrefs();
+  const tie: PortfolioTie = { ...next, user, lang };
+  await remember(PREFS_KEY, JSON.stringify(board));
+  await remember(TOKEN_KEY, token);
+  await remember(WANTED_KEY, "yes");
+  await remember(PORTFOLIO_KEY, JSON.stringify(tie));
+  return { state: "ready", alerts: next, saved: true };
+}
+
+/**
+ * Before signing out, or once the gold record is deleted: this phone stops
+ * hearing about that person's gold.
+ *
+ * Never throws. Signing out must work whatever happens here, and a tie left
+ * behind still holds only percentages about the person who made it, and is
+ * undone at the next launch when somebody else signs in.
+ */
+export async function forgetPortfolioLink(): Promise<void> {
+  try {
+    if (!(await inApp())) return;
+    if ((await recalled(PORTFOLIO_KEY)) === null) return;
+    await untie();
+  } catch (error) {
+    console.error("push: could not untie this phone from the gold record", error);
+  }
 }
 
 /**

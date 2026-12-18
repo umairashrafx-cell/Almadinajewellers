@@ -52,6 +52,18 @@
 declare const Deno: { env: { get(key: string): string | undefined } };
 
 import { type Notification, readServiceAccount, send as sendToPhone } from "./fcm.ts";
+import {
+  GAIN_MARKS,
+  gainCrossing,
+  type GoldPosition,
+  goldPosition,
+  type Lang,
+  type PortfolioEntry,
+  type PostedRates,
+  snapshotFrom,
+  summariseGain,
+  summariseWeekly,
+} from "./portfolio.ts";
 
 /** Which table the row came from. Absent when an older trigger posts the bare row. */
 export type Source =
@@ -259,12 +271,17 @@ export function summarise(
 
 /**
  * What the gold_rates trigger posts: the day, the figures as published, and,
- * since 20261218090000, where 24K and 22K stood just before this save.
+ * since 20261218090000, where the gold stood just before this save (24K and
+ * 22K then; pathor and per gram as well since 20261219090000). Since
+ * 20261219090000 also `weekly`, true on the first board of a week, and with it
+ * `week_ago`, the board a week back.
  */
 type RateRecord = {
   rate_date?: string;
-  rates?: Array<{ karat?: string; per_tola_pkr?: number; per_gram_pkr?: number }>;
-  previous?: Array<{ karat?: string; per_tola_pkr?: number }>;
+  rates?: PostedRates;
+  previous?: PostedRates;
+  weekly?: boolean;
+  week_ago?: PostedRates;
 };
 
 /** What the products trigger posts: how many arrived, and the first of them. */
@@ -284,6 +301,15 @@ const RATE_CHANNEL = "rates";
 const RATE_PATH = "/gold-rate-in-mandi-bahauddin-today";
 const PIECES_CHANNEL = "pieces";
 const PIECES_PATH = "/new-arrivals";
+
+/**
+ * The two notifications about a customer's own gold. Agreed with
+ * PORTFOLIO_CHANNEL and PORTFOLIO_ALERT_PATH in src/lib/push.ts. The path is a
+ * page of the website, the account page, so a tap still lands somewhere that
+ * makes sense in a build that does not answer it with its own screen.
+ */
+const PORTFOLIO_CHANNEL = "portfolio";
+const PORTFOLIO_PATH = "/account";
 
 /**
  * What the rate notification says.
@@ -529,6 +555,24 @@ async function readDevices<Row>(
   select: string,
   filter: string,
 ): Promise<Row[] | "no columns"> {
+  return readPages<Row>(url, key, "push_devices", select, filter, "id");
+}
+
+/**
+ * Rows of any table, a page at a time, for the reasons readDevices gives.
+ *
+ * A table the database does not have yet -- portfolio_push_links before
+ * 20261219090000 -- comes back as a 404, and is "no columns" too: the caller
+ * decides, and for a missing table the answer is always nobody.
+ */
+async function readPages<Row>(
+  url: string,
+  key: string,
+  table: string,
+  select: string,
+  filter: string,
+  order: string,
+): Promise<Row[] | "no columns"> {
   const PAGE = 1000;
   // A hundred pages is a hundred thousand phones. Past that something is
   // wrong, and a loop that cannot end is worse than a short list.
@@ -539,14 +583,16 @@ async function readDevices<Row>(
 
   for (let page = 0; page < LIMIT; page += 1) {
     const response = await fetch(
-      `${url}/rest/v1/push_devices?select=${select}&order=id&limit=${PAGE}&offset=${page * PAGE}${where}`,
+      `${url}/rest/v1/${table}?select=${select}&order=${order}&limit=${PAGE}&offset=${page * PAGE}${where}`,
       { headers: { apikey: key, Authorization: `Bearer ${key}` } },
     );
 
-    if (response.status === 400 && where && page === 0) return "no columns";
+    if (page === 0 && ((response.status === 400 && where) || response.status === 404)) {
+      return "no columns";
+    }
 
     if (!response.ok) {
-      throw new Error(`could not read push_devices: ${response.status} ${await response.text()}`);
+      throw new Error(`could not read ${table}: ${response.status} ${await response.text()}`);
     }
 
     const batch = (await response.json()) as Row[];
@@ -557,7 +603,7 @@ async function readDevices<Row>(
     if (batch.length < PAGE) return rows;
   }
 
-  console.error("notify-enquiry: stopped reading push_devices after 100 pages.");
+  console.error(`notify-enquiry: stopped reading ${table} after 100 pages.`);
   return rows;
 }
 
@@ -589,6 +635,181 @@ async function forgetDeviceTokens(url: string, key: string, tokens: string[]) {
       console.error(`notify-enquiry: could not forget dead tokens: ${response.status}`);
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// A customer's own gold, out to the phones tied to it
+// ---------------------------------------------------------------------------
+
+/** A phone tied to a gold record, as portfolio_push_links holds it. */
+type LinkRow = {
+  portfolio_id?: string;
+  weekly?: boolean;
+  gain_mark_pct?: number | null;
+  lang?: string;
+  push_devices?: { token?: string } | null;
+};
+
+/** The columns the valuation reads, and nothing it does not. */
+const BOOK_COLUMNS =
+  "portfolio_id,id,kind,happened_on,weight_g,purity,karat,amount_paid_pkr,other_charges_pkr,total_cost_pkr,is_adjustment,created_at";
+
+/**
+ * The books of these portfolios, entry by entry, grouped by portfolio.
+ *
+ * In chunks, because the ids go in the query string, for forgetDeviceTokens'
+ * reason. Fifty ids is about two kilobytes.
+ */
+async function readBooks(
+  url: string,
+  key: string,
+  ids: string[],
+): Promise<Map<string, PortfolioEntry[]>> {
+  const CHUNK = 50;
+  const books = new Map<string, PortfolioEntry[]>();
+
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const list = ids.slice(i, i + CHUNK).join(",");
+    const rows = await readPages<PortfolioEntry & { portfolio_id: string }>(
+      url,
+      key,
+      "gold_portfolio_transactions",
+      BOOK_COLUMNS,
+      `portfolio_id=in.(${list})`,
+      "id",
+    );
+    if (rows === "no columns") return books;
+
+    for (const row of rows) {
+      const book = books.get(row.portfolio_id) ?? [];
+      book.push(row);
+      books.set(row.portfolio_id, book);
+    }
+  }
+
+  return books;
+}
+
+/**
+ * What one tied phone is owed for this save, if anything.
+ *
+ * A mark crossed comes first: it is the news, and on the week's first board
+ * its body is the weekly line anyway, so the phone gets one notification and
+ * not two. Otherwise the weekly summary, when it is due and was asked for.
+ */
+export function personalNotification(
+  link: { weekly: boolean; mark: number | null; lang: Lang },
+  position: GoldPosition,
+  weeklyDue: boolean,
+): (Pick<Notification, "title" | "body"> & { tag: string }) | null {
+  const week = weeklyDue && link.weekly;
+  const shown: GoldPosition = week ? position : { ...position, week: null };
+
+  if (link.mark !== null) {
+    const direction = gainCrossing(position.before, position.now, link.mark);
+    if (direction) {
+      return { ...summariseGain(link.mark, direction, shown, link.lang), tag: "portfolio-gain" };
+    }
+  }
+
+  if (week) return { ...summariseWeekly(shown, link.lang), tag: "portfolio-weekly" };
+  return null;
+}
+
+/**
+ * The weekly summaries and gain alerts this save sets off.
+ *
+ * Nothing at all unless a phone is tied to a gold record: the links table is
+ * read first, and an empty table (or none, before 20261219090000) ends it.
+ * Only then are the books of the linked portfolios read -- never anybody
+ * else's -- and each valued at this board, at the board just before this
+ * save, and, on the week's first board, at the board a week back.
+ */
+async function pushPortfolios(
+  account: NonNullable<ReturnType<typeof readServiceAccount>>,
+  url: string,
+  key: string,
+  record: RateRecord,
+  audience: Audience,
+): Promise<{ results: Record<string, string>; dead: string[] }> {
+  const none = { results: {}, dead: [] };
+
+  const now = snapshotFrom(record.rate_date, record.rates);
+  if (!now) return none;
+
+  const weeklyDue = audience === "gold_rates" && record.weekly === true;
+  const before =
+    Array.isArray(record.previous) && record.previous.length > 0
+      ? snapshotFrom(record.rate_date, record.rates, record.previous)
+      : null;
+  if (!weeklyDue && !before) return none;
+
+  const filter = weeklyDue
+    ? "or=(weekly.is.true,gain_mark_pct.not.is.null)"
+    : "gain_mark_pct=not.is.null";
+  const rows = await readPages<LinkRow>(
+    url,
+    key,
+    "portfolio_push_links",
+    "portfolio_id,weekly,gain_mark_pct,lang,push_devices(token)",
+    filter,
+    "device_id",
+  );
+  if (rows === "no columns" || rows.length === 0) return none;
+
+  const weekAgo = weeklyDue ? snapshotFrom(record.rate_date, record.week_ago) : null;
+  const books = await readBooks(url, key, [
+    ...new Set(rows.flatMap((row) => row.portfolio_id ?? [])),
+  ]);
+
+  const positions = new Map<string, GoldPosition | null>();
+  const items: Array<{ token: string; notification: Notification }> = [];
+
+  for (const row of rows) {
+    const token = row.push_devices?.token;
+    if (!token || !row.portfolio_id) continue;
+
+    let position = positions.get(row.portfolio_id);
+    if (position === undefined) {
+      const book = books.get(row.portfolio_id) ?? [];
+      position = book.length > 0 ? goldPosition(book, { now, before, weekAgo }) : null;
+      positions.set(row.portfolio_id, position);
+    }
+    if (!position) continue;
+
+    const mark = (GAIN_MARKS as readonly number[]).includes(Number(row.gain_mark_pct))
+      ? Number(row.gain_mark_pct)
+      : null;
+    const said = personalNotification(
+      { weekly: row.weekly === true, mark, lang: row.lang === "ur" ? "ur" : "en" },
+      position,
+      weeklyDue,
+    );
+    if (!said) continue;
+
+    items.push({
+      token,
+      notification: {
+        ...said,
+        path: PORTFOLIO_PATH,
+        channelId: PORTFOLIO_CHANNEL,
+        // A figure about somebody's own gold: hidden on a lock screen set to
+        // hide private content. The text is percentages only either way.
+        private: true,
+      },
+    });
+  }
+
+  if (items.length === 0) return none;
+
+  const outcome = await sendAll(account, audience, items);
+  return {
+    results: {
+      portfolio: `sent ${outcome.sent} of ${items.length}`,
+      ...(outcome.failed > 0 ? { portfolioFailed: String(outcome.failed) } : {}),
+    },
+    dead: outcome.dead,
+  };
 }
 
 /** The notification for one of the three things a phone can be told. */
@@ -652,10 +873,28 @@ async function pushToPhones(
       console.error("notify-enquiry: could not read the rate targets:", error);
     }
   }
+  /*
+   * The phones tied to somebody's gold, which hear about that gold. Separate
+   * from the rate: a customer can want one and not the other, and a figure
+   * about their own gold is not the board's figure.
+   */
+  let personal: Awaited<ReturnType<typeof pushPortfolios>> = { results: {}, dead: [] };
+  if (audience !== "new_pieces") {
+    try {
+      personal = await pushPortfolios(account, url, key, record as RateRecord, audience);
+    } catch (error) {
+      console.error("notify-enquiry: could not send the portfolio notifications:", error);
+      personal = { results: { portfolio: `failed: ${(error as Error).message}` }, dead: [] };
+    }
+  }
+
   const told = new Set(hits.map((hit) => hit.token));
   const tokens = (await listDeviceTokens(url, key, audience)).filter((token) => !told.has(token));
 
-  if (tokens.length === 0 && hits.length === 0) return { push: "nobody is subscribed" };
+  if (tokens.length === 0 && hits.length === 0) {
+    await forgetDeviceTokens(url, key, personal.dead);
+    return { push: "nobody is subscribed", ...personal.results };
+  }
 
   const usual = notificationFor(audience, record);
   const targeted = await sendAll(
@@ -679,7 +918,7 @@ async function pushToPhones(
     tokens.map((token) => ({ token, notification: usual })),
   );
 
-  const dead = [...targeted.dead, ...rest.dead];
+  const dead = [...new Set([...targeted.dead, ...rest.dead, ...personal.dead])];
   await forgetDeviceTokens(url, key, dead);
 
   const failed = targeted.failed + rest.failed;
@@ -688,6 +927,7 @@ async function pushToPhones(
     ...(hits.length > 0 ? { targets: `sent ${targeted.sent} of ${hits.length}` } : {}),
     ...(failed > 0 ? { failed: String(failed) } : {}),
     ...(dead.length > 0 ? { forgotten: String(dead.length) } : {}),
+    ...personal.results,
   };
 }
 

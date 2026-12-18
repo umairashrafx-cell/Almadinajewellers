@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import {
   NEW_PIECES_PATH,
+  PORTFOLIO_ALERT_PATH,
   RATE_ALERT_PATH,
   onNotificationTap,
   refreshRegistration,
@@ -26,9 +27,11 @@ import { openShop } from "../lib/shop";
 export function PushHousekeeping({
   showRates,
   showPieces,
+  showPortfolio,
 }: {
   showRates: () => void;
   showPieces: () => void;
+  showPortfolio: () => void;
 }) {
   /*
    * Held in a ref, and read only when a notification is actually tapped.
@@ -39,8 +42,8 @@ export function PushHousekeeping({
    * so the handler cannot be the one that was passed at launch — it has to be
    * the current one.
    */
-  const show = useRef({ showRates, showPieces });
-  show.current = { showRates, showPieces };
+  const show = useRef({ showRates, showPieces, showPortfolio });
+  show.current = { showRates, showPieces, showPortfolio };
 
   useEffect(() => {
     let stop: (() => void) | undefined;
@@ -57,11 +60,15 @@ export function PushHousekeeping({
        * app's own catalogue, which asks the shop for what is new as it opens
        * and shows what it last had if the answer does not come.
        *
+       * A summary of the customer's own gold opens My Gold Portfolio, which
+       * shows the amounts the notification left out.
+       *
        * Anything else the shop may send one day is a page on the website, and
        * goes there.
        */
       if (path === RATE_ALERT_PATH) show.current.showRates();
       else if (path === NEW_PIECES_PATH) show.current.showPieces();
+      else if (path === PORTFOLIO_ALERT_PATH) show.current.showPortfolio();
       else openShop(path);
     }).then((remove) => {
       if (cancelled) remove();

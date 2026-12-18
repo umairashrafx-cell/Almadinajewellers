@@ -51,6 +51,9 @@ const calls: Array<{ name: string; args: unknown }> = [];
 /** Calls the shop refuses, by function name, and what it says when it does. */
 const failing = new Map<string, { code: string; message: string }>();
 
+/** Whose session this phone holds, if anybody's. */
+let signedInAs: string | null = null;
+
 /** The notification channels the code under test asked Android to make. */
 const channels: string[] = [];
 
@@ -136,6 +139,11 @@ vi.mock("@/integrations/supabase/client", () => ({
       calls.push({ name, args });
       return { error: failing.get(name) ?? null };
     },
+    auth: {
+      getSession: async () => ({
+        data: { session: signedInAs ? { user: { id: signedInAs } } : null },
+      }),
+    },
   },
 }));
 
@@ -144,10 +152,14 @@ const {
   alertState,
   disableRateAlerts,
   enableRateAlerts,
+  forgetPortfolioLink,
   inApp,
+  portfolioAlertStatus,
   pushStatus,
+  readPortfolioTie,
   readPushPrefs,
   refreshRegistration,
+  setPortfolioAlerts,
   setPushPreferences,
 } = await import("@/lib/push");
 
@@ -159,6 +171,7 @@ beforeEach(() => {
   failing.clear();
   channels.length = 0;
   onRegistration = undefined;
+  signedInAs = null;
   origin();
   // The module logs what it could not do, which is the behaviour under test
   // in half of these and noise in the test output.
@@ -566,5 +579,142 @@ describe("a rate target", () => {
       // and call it saved.
       expect(calls.map((call) => call.name)).toEqual(["set_push_preferences"]);
     });
+  });
+});
+
+/*
+ * The two notifications about a customer's own gold. These tie the phone to a
+ * person, so the rules are about who: only the person who chose them is ever
+ * tied, the tie goes on sign-out, and nobody else who signs in on the same
+ * phone inherits it.
+ */
+
+const PORTFOLIO_KEY = "amj:portfolio-alerts";
+const names = () => calls.map((call) => call.name);
+
+describe("a stored tie to a gold record", () => {
+  it("is nothing when nothing, or nothing usable, was stored", () => {
+    expect(readPortfolioTie(null)).toBeNull();
+    expect(readPortfolioTie("not json")).toBeNull();
+    expect(readPortfolioTie(JSON.stringify({ weekly: true }))).toBeNull();
+    expect(
+      readPortfolioTie(JSON.stringify({ weekly: false, gainMark: null, user: "u1" })),
+    ).toBeNull();
+  });
+
+  it("keeps only the marks the shop offers", () => {
+    expect(
+      readPortfolioTie(JSON.stringify({ weekly: true, gainMark: 7, user: "u1", lang: "ur" })),
+    ).toEqual({ weekly: true, gainMark: null, user: "u1", lang: "ur" });
+    expect(readPortfolioTie(JSON.stringify({ gainMark: 10, user: "u1" }))).toEqual({
+      weekly: false,
+      gainMark: 10,
+      user: "u1",
+      lang: "en",
+    });
+  });
+});
+
+describe("telling a phone about its owner's gold", () => {
+  beforeEach(() => {
+    native = true;
+  });
+
+  it("needs somebody signed in, and asks the shop nothing without one", async () => {
+    const result = await setPortfolioAlerts({ weekly: true, gainMark: null }, "en");
+    expect(result.saved).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("ties the phone to the signed-in customer, in their language", async () => {
+    signedInAs = "u1";
+    const result = await setPortfolioAlerts({ weekly: true, gainMark: 10 }, "ur");
+
+    expect(result).toEqual({ state: "ready", alerts: { weekly: true, gainMark: 10 }, saved: true });
+    expect(calls).toEqual([
+      {
+        name: "link_portfolio_device",
+        args: { p_token: TOKEN, p_weekly: true, p_gain_mark_pct: 10, p_lang: "ur" },
+      },
+    ]);
+    expect(channels).toContain("portfolio");
+    await expect(portfolioAlertStatus()).resolves.toEqual({
+      alerts: { weekly: true, gainMark: 10 },
+      lang: "ur",
+    });
+  });
+
+  it("is not shown to, or renewed for, somebody else signed in on the same phone", async () => {
+    signedInAs = "u1";
+    await setPortfolioAlerts({ weekly: true, gainMark: null }, "en");
+    calls.length = 0;
+
+    signedInAs = "u2";
+    await expect(portfolioAlertStatus()).resolves.toEqual({
+      alerts: { weekly: false, gainMark: null },
+      lang: null,
+    });
+
+    // At launch the old tie goes, and with nothing else wanted, the phone too.
+    await refreshRegistration();
+    expect(names()).toEqual(["unlink_portfolio_device", "forget_push_device"]);
+    expect(preferences.has(PORTFOLIO_KEY)).toBe(false);
+  });
+
+  it("does not subscribe a fresh phone to the daily rate along the way", async () => {
+    signedInAs = "u1";
+    await setPortfolioAlerts({ weekly: true, gainMark: null }, "en");
+    await expect(alertState()).resolves.toBe("off");
+  });
+
+  it("is renewed at launch for the person who chose it, with today's token", async () => {
+    signedInAs = "u1";
+    await setPortfolioAlerts({ weekly: false, gainMark: 0 }, "en");
+    calls.length = 0;
+
+    await refreshRegistration();
+    // Nothing of the board was asked for, so only the tie is sent.
+    expect(names()).toEqual(["link_portfolio_device"]);
+  });
+
+  it("keeps the phone when the board's notifications are all turned off", async () => {
+    signedInAs = "u1";
+    await setPushPreferences({ rate: "daily", pieces: false, target: null });
+    await setPortfolioAlerts({ weekly: true, gainMark: null }, "en");
+    calls.length = 0;
+
+    const result = await setPushPreferences({ rate: "off", pieces: false, target: null });
+    expect(result.saved).toBe(true);
+    expect(names()).toEqual(["set_push_preferences"]);
+  });
+
+  it("unties the phone when both are turned off", async () => {
+    signedInAs = "u1";
+    await setPortfolioAlerts({ weekly: true, gainMark: null }, "en");
+    calls.length = 0;
+
+    const result = await setPortfolioAlerts({ weekly: false, gainMark: null }, "en");
+    expect(result.saved).toBe(true);
+    expect(names()).toEqual(["unlink_portfolio_device", "forget_push_device"]);
+  });
+
+  it("unties on sign-out, and leaves the board's notifications as they were", async () => {
+    signedInAs = "u1";
+    await setPushPreferences({ rate: "daily", pieces: false, target: null });
+    await setPortfolioAlerts({ weekly: true, gainMark: 5 }, "en");
+    calls.length = 0;
+
+    await forgetPortfolioLink();
+    expect(names()).toEqual(["unlink_portfolio_device"]);
+    expect(preferences.has(PORTFOLIO_KEY)).toBe(false);
+    await expect(alertState()).resolves.toBe("on");
+  });
+
+  it("never stops a sign-out, even when the shop cannot be reached", async () => {
+    signedInAs = "u1";
+    await setPortfolioAlerts({ weekly: true, gainMark: null }, "en");
+    failing.set("unlink_portfolio_device", { code: "500", message: "down" });
+
+    await expect(forgetPortfolioLink()).resolves.toBeUndefined();
   });
 });
