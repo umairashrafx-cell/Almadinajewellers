@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { SHEET_TOLA_GRAMS } from "@/lib/counter-calc";
 import { PHONE, whatsappNumber } from "@/lib/phone";
+import { forgetPortfolioLink } from "@/lib/push";
 
 /**
  * A customer's own page of the shop's book.
@@ -615,7 +616,13 @@ export async function signInCustomer(phone: string, pin: string): Promise<void> 
   throw new SignInError("Number ya PIN theek nahi. Dukaan se tasdeeq karwa lein.");
 }
 
+/**
+ * Signing out, which also unties this phone from the gold record first: the
+ * next person to sign in here must not be told about this person's gold.
+ * forgetPortfolioLink never throws, and is nothing outside the app.
+ */
 export async function signOutCustomer(): Promise<void> {
+  await forgetPortfolioLink();
   await supabase.auth.signOut();
 }
 

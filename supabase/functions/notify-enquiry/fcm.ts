@@ -149,6 +149,12 @@ export type Notification = {
    * for both would only ever see whichever arrived last.
    */
   tag: string;
+  /**
+   * About somebody's own gold rather than the board. Marked private, so a
+   * lock screen set to hide sensitive content shows only that something
+   * arrived. A second layer, not the first: the text is percentages either way.
+   */
+  private?: boolean;
 };
 
 /**
@@ -186,6 +192,7 @@ export async function send(
               // Replaces the last one of its own kind rather than stacking
               // beneath it. See Notification.tag.
               tag: notification.tag,
+              ...(notification.private ? { visibility: "PRIVATE" } : {}),
             },
           },
         },

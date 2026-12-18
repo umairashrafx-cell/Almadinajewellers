@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
+import { forgetPortfolioLink } from "@/lib/push";
 
 import {
   customerEmail,
@@ -439,6 +440,10 @@ export async function deletePortfolioAccount(): Promise<DeletedScope> {
     }
     throw new SignInError("Delete nahi ho saka. Thori dair baad dobara try karein.");
   }
+
+  // The shop's side went with the portfolio (ON DELETE CASCADE). This is the
+  // phone's side, so a fresh, empty record is not quietly tied again at launch.
+  await forgetPortfolioLink();
 
   if ((data as { scope?: unknown } | null)?.scope === "account") {
     await supabase.auth.signOut({ scope: "local" });

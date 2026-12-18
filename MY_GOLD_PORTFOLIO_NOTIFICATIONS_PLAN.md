@@ -1,8 +1,11 @@
 # My Gold Portfolio — the two personal notifications
 
-A plan, for the owner to approve or turn down before any of it is built.
-**Nothing here is built and nothing here is to be applied.** No migration, no
-function, no change to the app.
+Written as a plan for the owner to approve. **The owner said build it now (18
+December), and it is built in the same pull request**: the migration
+`20261219090000_portfolio_notifications.sql`, the notifier's
+`portfolio.ts`, and the two rows in Settings. Where the build differs from the
+plan below, §13 says how. The migration is applied and the function deployed by
+hand, only after the owner says so.
 
 Read `MY_GOLD_PORTFOLIO_AUDIT.md` §8 first. The spec asked for four
 notifications. Stage 7 built the one that needs no identity, the rate target.
@@ -24,7 +27,8 @@ customers screen (Stage 7), and come back to this when people are using it.
 When it is built, it is about the size of Stage 7: one migration, one change to
 the notifier, two switches in Settings, and a release.
 
-The decisions it needs from the owner are listed in §12.
+The decisions it needs from the owner are listed in §12. **The owner chose to
+build now**; the rest went with the recommendations.
 
 ---
 
@@ -103,6 +107,7 @@ separate table that the customer creates, knowingly, from their own session.
 | `portfolio_id`  | the `gold_portfolios` row. `ON DELETE CASCADE`.                                      |
 | `weekly`        | wants the weekly summary                                                             |
 | `gain_mark_pct` | the mark for the gain alert, or null for none                                        |
+| `lang`          | `en` or `ur`: the language the app was in when the choice was made                   |
 | `created_at`    | when it was linked                                                                   |
 
 RLS is on, with no policies, and everything is revoked from `anon` and
@@ -117,13 +122,16 @@ exists not to keep.
 
 - **`link_portfolio_device(p_token, p_weekly, p_gain_mark_pct)`**: definer
   rights. It requires a signed-in session and finds the portfolio with the
-  existing `current_portfolio_id()`. The token must already be registered. It
-  upserts on `device_id`, so a phone is linked to whoever switched it on last.
-  With both choices off it deletes the link.
+  existing `current_portfolio_id()`. A phone the shop does not hold yet is
+  registered wanting nothing of the board, since somebody can want news of their
+  own gold and not the daily rate. It upserts on `device_id`, so a phone is
+  linked to whoever switched it on last. With both choices off it deletes the
+  link.
 - **`unlink_portfolio_device(p_token)`**: definer rights, and it **needs no
   session**. Knowing the token means being that phone, and removing a link
   cannot harm anybody. It has to work without a session because sign-out is
-  exactly when the session may already have expired.
+  exactly when the session may already have expired. A phone row left wanting
+  nothing at all goes with the link.
 
 ### 3.3 The life of a link
 
@@ -135,6 +143,7 @@ exists not to keep.
 | Sign-out                                                  | `unlink_portfolio_device` first, then sign-out                                                      |
 | Account deleted (`portfolio-delete`)                      | the portfolio row goes; the cascade takes the link                                                  |
 | Token dead or app uninstalled                             | the notifier deletes the `push_devices` row; the cascade takes the link                             |
+| Somebody else signs in on the same phone                  | untied at the next launch; their Settings shows both off                                            |
 
 A shared family phone has one link, held by whoever switched it on last.
 Signing out removes it.
@@ -172,9 +181,9 @@ The default is percentages only (see §6). The wording is a draft for the owner:
 | Body  | +1.2% this week · +12.9% over cost | اس ہفتے +1.2% · لاگت سے +12.9% |
 
 - "This week" is the customer's present holdings valued at this board against
-  the same holdings at the first board of last week. The notifier reads that
-  older board from `gold_rates`. A purchase made during the week therefore
-  does not count as a gain.
+  the same holdings at the first board on or after the same day last week. The
+  trigger posts that older board with the week's first one. A purchase made
+  during the week therefore does not count as a gain.
 - "Over cost" is the dashboard's unrealised figure, in Stage 8's words: لاگت سے
   فرق, never وصول.
 - **Not sent** when nothing is held, or when any held purity cannot be priced.
@@ -325,6 +334,12 @@ Console.
 
 ## 12. Decisions for the owner
 
+**Answered 18 December: build now.** The other five were not answered, so the
+build follows the recommendations: both alerts; percentages only; the marks 0%,
++5%, +10%, +20%, told both ways; the weekly summary with the week's first board;
+no anonymous "moved X% today" alert. Any of them can still be changed before
+the migration is applied.
+
 1. **Now, or once people use the portfolio?** Recommended: once they do, after
    release 19.
 2. **Which alerts:** the weekly summary, the gain alert, or both?
@@ -334,3 +349,29 @@ Console.
    through `pg_cron`? Recommended: the board (§4.1).
 6. **Separately:** an anonymous "the rate moved more than X% today" choice
    beside the rate target (§2). Wanted?
+
+---
+
+## 13. What was built, and where it differs from the plan
+
+- **The language travels with the link.** The notifier does not know a phone's
+  language, so the link stores the one the app was in, and Settings ties the
+  phone again quietly when the app's language changes. Urdu notifications use
+  the §4.2 and §5.1 wording.
+- **One notification per save, per phone.** On the week's first board a phone
+  owed both a crossed mark and its weekly summary gets the gain alert, with the
+  weekly line as its body.
+- **Who chose it is kept on the phone.** The phone stores the sign-in's user id
+  with the choice. A different person signed in never sees it as on, and the old
+  tie is undone at the next launch.
+- **Deleting the gold record clears the phone's choice too**, so a fresh, empty
+  record is not tied again at launch.
+- **Private on the lock screen.** The notifier marks these two `PRIVATE`, and
+  the app's "Your gold" channel is private as well.
+- **The notifier's arithmetic is a copy held by a test.** `portfolio.test.ts`
+  prices every purity on five kinds of board and summarises four hundred
+  generated books through both the library and the copy, and requires the same
+  answers.
+- **Turning off every notification about the board keeps the phone** while it
+  is tied, because the tie belongs to the phone's row.
+- **Deploy order is the plan's:** the function first, then the migration.
