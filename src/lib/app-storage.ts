@@ -12,6 +12,15 @@
  * lib/cart.ts follows it.
  */
 
+import { bareBridge, bridgedPreferences, type KeyValueStore } from "./bridge-preferences";
+
+/**
+ * What a store gets back. `bridged` is true on the website's half of the app,
+ * where Preferences is reached by hand (lib/bridge-preferences.ts) -- and
+ * where, until that was so, nothing this origin wrote ever reached it.
+ */
+export type AppPreferences = { plugin: KeyValueStore; bridged: boolean };
+
 /**
  * Preferences, but only inside the app, and only looked up once.
  *
@@ -20,10 +29,18 @@
  * failed — because they come to the same thing to a caller: localStorage is
  * all there is.
  */
-async function resolvePreferences() {
+async function resolvePreferences(): Promise<AppPreferences | null> {
   try {
     const { Capacitor } = await import("@capacitor/core");
     if (!Capacitor.isNativePlatform()) return null;
+
+    /*
+     * The website inside the app: native, but without Capacitor's bridge
+     * script, so the plugin below could only ever reject. Talk to the native
+     * side directly instead. lib/bridge-preferences.ts has the whole story.
+     */
+    const bridge = bareBridge(window);
+    if (bridge) return { plugin: bridgedPreferences(bridge, Capacitor), bridged: true };
 
     const { Preferences } = await import("@capacitor/preferences");
 
@@ -47,7 +64,7 @@ async function resolvePreferences() {
      *
      * A plain object is not thenable, so the plugin travels inside one.
      */
-    return { plugin: Preferences };
+    return { plugin: Preferences, bridged: false };
   } catch {
     return null;
   }
