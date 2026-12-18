@@ -25,9 +25,11 @@ import { heldByPurity } from "@/lib/portfolio-entry";
 import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
+import { Locked } from "../components/Locked";
 import { Kept } from "../components/Kept";
 import { RollingFigure } from "../components/RollingFigure";
 import type { Cached } from "../lib/cache";
+import { openBook, useLedgerLock } from "../lib/fingerprint-lock";
 import { useT } from "../lib/strings";
 
 /*
@@ -75,6 +77,7 @@ const PortfolioAnalyticsScreen = lazy(() =>
  */
 export function PortfolioScreen({ rates }: { rates: Cached<RateSnapshot> }) {
   const { status, refresh } = useCustomerSession();
+  const lock = useLedgerLock();
   const [notice, setNotice] = useState<string | null>(null);
   const t = useT();
 
@@ -95,9 +98,13 @@ export function PortfolioScreen({ rates }: { rates: Cached<RateSnapshot> }) {
           notice={notice}
           onSignedIn={(viaLedger) => {
             setNotice(viaLedger ? t("pf.ledgerUsed") : null);
+            // The PIN was just given, so whatever is behind the lock opens.
+            openBook();
             refresh();
           }}
         />
+      ) : lock.wanted && !lock.open ? (
+        <Locked screen="portfolio" />
       ) : (
         <Dashboard
           rates={rates}

@@ -387,8 +387,8 @@ export const APP = defineStrings({
   "settings.security": ["Security", "حفاظت"],
   "settings.lock": ["Fingerprint lock", "فنگر پرنٹ لاک"],
   "settings.lockDetail": [
-    "Mera hisaab opens only with your fingerprint or your PIN.",
-    "میرا حساب صرف آپ کے فنگر پرنٹ یا PIN سے کھلے گا۔",
+    "Mera hisaab and My Gold Portfolio open only with your fingerprint or your PIN.",
+    "میرا حساب اور میرا سونا صرف آپ کے فنگر پرنٹ یا PIN سے کھلیں گے۔",
   ],
   "settings.lockOn": ["On", "لگا ہوا ہے"],
   "settings.lockOff": ["Off", "بند ہے"],
@@ -728,8 +728,8 @@ export const APP = defineStrings({
   // The fingerprint lock (lib/fingerprint-lock.ts), in the ledger's Roman Urdu.
   "lock.switch": ["Fingerprint lock", "فنگر پرنٹ لاک"],
   "lock.switchDetail": [
-    "Mera hisaab sirf aap ki fingerprint ya PIN se khulay ga.",
-    "میرا حساب صرف آپ کے فنگر پرنٹ یا PIN سے کھلے گا۔",
+    "Mera hisaab aur My Gold Portfolio sirf aap ki fingerprint ya PIN se khulenge.",
+    "میرا حساب اور میرا سونا صرف آپ کے فنگر پرنٹ یا PIN سے کھلیں گے۔",
   ],
   "lock.title": ["Mera hisaab lock hai", "میرا حساب لاک ہے"],
   "lock.prompt": ["Mera hisaab kholein", "میرا حساب کھولیں"],
@@ -759,6 +759,27 @@ export const APP = defineStrings({
   // so a realised or unrealised gain is a فرق, from cost or on a sale. حساب is
   // the shop's book, so the portfolio is the customer's ریکارڈ of their gold.
   "pf.title": ["My Gold Portfolio", "میرا سونا"],
+  // Its fingerprint lock (components/Locked.tsx): the same lock as Mera
+  // hisaab's, in this screen's plain English.
+  "pfl.title": ["My Gold Portfolio is locked", "میرا سونا لاک ہے"],
+  "pfl.prompt": ["Open My Gold Portfolio", "میرا سونا کھولیں"],
+  "pfl.usePin": ["Use PIN", "PIN استعمال کریں"],
+  "pfl.fingerprint": ["Open with fingerprint", "فنگر پرنٹ سے کھولیں"],
+  "pfl.orPin": ["Or type your PIN", "یا اپنا PIN لکھیں"],
+  "pfl.open": ["Open", "کھولیں"],
+  "pfl.opening": ["Opening…", "کھول رہے ہیں…"],
+  "pfl.notRecognised": ["Fingerprint not recognised.", "فنگر پرنٹ نہیں پہچانا گیا۔"],
+  "pfl.lockedOut": ["Too many tries. Use your PIN.", "بہت زیادہ کوششیں۔ PIN سے کھولیں۔"],
+  "pfl.unavailable": [
+    "No fingerprint is set on this phone. Use your PIN.",
+    "اس فون پر فنگر پرنٹ سیٹ نہیں۔ PIN سے کھولیں۔",
+  ],
+  "pfl.wrongPin": ["Wrong PIN.", "PIN ٹھیک نہیں۔"],
+  "pfl.tooMany": [
+    "Too many tries. Try again a little later.",
+    "بہت زیادہ کوششیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+  ],
+  "pfl.failed": ["Could not check. Try again.", "تصدیق نہیں ہو سکی۔ دوبارہ کوشش کریں۔"],
   "pf.lead": ["Your gold, at today’s board.", "آپ کا سونا، آج کے ریٹ پر۔"],
   "pf.signUp": ["Create an account", "اکاؤنٹ بنائیں"],
   "pf.creating": ["Creating…", "بن رہا ہے…"],
