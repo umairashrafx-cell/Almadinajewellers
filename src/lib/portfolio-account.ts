@@ -124,9 +124,23 @@ async function outcomeOf(error: unknown): Promise<string | null> {
  * Two steps, because the function only makes the account: it never holds a
  * session to hand back. The sign-in afterwards is the ordinary one, with the
  * same number and PIN, so what works here is exactly what will work next time.
+ *
+ * Before either, the number and PIN are tried at the ledger address. A shop
+ * customer who presses "create an account" already has one -- Mera hisaab's
+ * -- and their gold belongs on that same sign-in: a second account under the
+ * same number would split the two. If the ledger opens, that is the whole of
+ * the sign-up, and "ledger" says so. This tells nobody anything the sign-in
+ * does not, since it takes the right PIN to open.
  */
-export async function signUpPortfolio(phone: string, pin: string): Promise<void> {
+export async function signUpPortfolio(phone: string, pin: string): Promise<"ledger" | "created"> {
   const { phone: normalised, email, password } = credentials(phone, pin);
+
+  const ledger = await supabase.auth.signInWithPassword({
+    email: customerEmail(normalised),
+    password,
+  });
+  if (!ledger.error) return "ledger";
+  if (/rate limit|too many/i.test(ledger.error.message)) throw new SignInError(TOO_MANY);
 
   const { error } = await supabase.functions.invoke("portfolio-signup", {
     body: { phone: normalised, pin: password },
@@ -151,6 +165,8 @@ export async function signUpPortfolio(phone: string, pin: string): Promise<void>
   if (signInError) {
     throw new SignInError("Account ban gaya hai. Apne number aur PIN se sign in karein.");
   }
+
+  return "created";
 }
 
 /**

@@ -726,6 +726,14 @@ export const APP = defineStrings({
   "pf.creating": ["Creating…", "بن رہا ہے…"],
   "pf.toSignUp": ["New here? Create an account", "نئے ہیں؟ اکاؤنٹ بنائیں"],
   "pf.toSignIn": ["Have an account? Sign in", "اکاؤنٹ ہے؟ سائن ان کریں"],
+  "pf.ledgerWorks": [
+    "Your Mera hisaab number and PIN work here too.",
+    "میرا حساب والا نمبر اور PIN یہاں بھی چلتا ہے۔",
+  ],
+  "pf.ledgerUsed": [
+    "Signed in with your Mera hisaab account. No new account was made.",
+    "آپ کے میرا حساب والے اکاؤنٹ سے سائن ان ہو گیا۔ نیا اکاؤنٹ نہیں بنا۔",
+  ],
   "pf.shopPin": [
     "Have a PIN from the shop? Sign in with it.",
     "دکان کا PIN ہے؟ اسی سے سائن ان کریں۔",

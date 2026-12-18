@@ -93,8 +93,8 @@ export function PortfolioScreen({ rates }: { rates: Cached<RateSnapshot> }) {
       ) : status === "signed-out" ? (
         <Door
           notice={notice}
-          onSignedIn={() => {
-            setNotice(null);
+          onSignedIn={(viaLedger) => {
+            setNotice(viaLedger ? t("pf.ledgerUsed") : null);
             refresh();
           }}
         />
@@ -117,7 +117,14 @@ export function PortfolioScreen({ rates }: { rates: Cached<RateSnapshot> }) {
 const FIELD =
   "nums mt-1.5 h-12 w-full rounded-xl border border-gold/30 bg-white px-4 text-base text-ink focus-visible:border-gold focus-visible:outline-none";
 
-function Door({ notice, onSignedIn }: { notice: string | null; onSignedIn: () => void }) {
+function Door({
+  notice,
+  onSignedIn,
+}: {
+  notice: string | null;
+  /** viaLedger: "create an account" found Mera hisaab's sign-in and used it. */
+  onSignedIn: (viaLedger: boolean) => void;
+}) {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
@@ -143,8 +150,12 @@ function Door({ notice, onSignedIn }: { notice: string | null; onSignedIn: () =>
 
     setBusy(true);
     try {
-      await (mode === "up" ? signUpPortfolio(phone, pin) : signInPortfolio(phone, pin));
-      onSignedIn();
+      if (mode === "up") {
+        onSignedIn((await signUpPortfolio(phone, pin)) === "ledger");
+      } else {
+        await signInPortfolio(phone, pin);
+        onSignedIn(false);
+      }
     } catch (e) {
       setFault(e instanceof Error ? ledgerProblem(e.message, t.lang) : t("acct.signInFailed"));
     } finally {
@@ -164,6 +175,10 @@ function Door({ notice, onSignedIn }: { notice: string | null; onSignedIn: () =>
         {t("pf.title")}
       </h1>
       <p className="mt-1.5 text-sm text-warmgrey">{t("pf.lead")}</p>
+      {/* A shop customer needs no second account: the same number and PIN. */}
+      {mode === "in" ? (
+        <p className="mt-1 text-sm font-medium text-ink">{t("pf.ledgerWorks")}</p>
+      ) : null}
 
       {notice ? (
         <p role="status" className="mt-5 text-sm font-medium text-settled">
