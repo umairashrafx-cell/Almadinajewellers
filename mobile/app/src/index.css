@@ -1675,3 +1675,206 @@ main h1 + .hairline {
     transition: none;
   }
 }
+
+/*
+ * Settings, a section at a time.
+ *
+ * Each section of the settings screen folds down to its header, and opens in
+ * its own gem colour (the gem-list above gives each one its --gem).
+ *
+ * The height is a grid row going from 0fr to 1fr, which a browser can animate
+ * where it cannot animate `height: auto`, so no section has to be measured.
+ * The rows inside drift down into place a beat after one another, the chevron
+ * turns with a little give at the end, a band of light crosses the header
+ * once, and the card's edge takes on the gem. Closing is quicker than
+ * opening, because nobody waits to watch a thing go away.
+ *
+ * Nothing scales, so no text is ever drawn at a size it was not set at. With
+ * reduced motion asked for, a section is simply open or shut.
+ */
+.fold-card {
+  --fold-ms: 460ms;
+  --fold-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    border-color 400ms ease,
+    box-shadow 400ms ease;
+}
+
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms var(--fold-ease);
+}
+
+.fold-card[data-open="true"] .fold {
+  grid-template-rows: 1fr;
+  transition-duration: var(--fold-ms);
+}
+
+.fold-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fold-inner > div > * {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition:
+    opacity 160ms ease,
+    transform 200ms ease;
+}
+
+.fold-card[data-open="true"] .fold-inner > div > * {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 420ms ease,
+    transform 560ms var(--fold-ease);
+}
+
+.fold-card[data-open="true"] .fold-inner > div > :nth-child(1) {
+  transition-delay: 80ms;
+}
+
+.fold-card[data-open="true"] .fold-inner > div > :nth-child(2) {
+  transition-delay: 140ms;
+}
+
+.fold-card[data-open="true"] .fold-inner > div > :nth-child(3) {
+  transition-delay: 200ms;
+}
+
+.fold-card[data-open="true"] .fold-inner > div > :nth-child(n + 4) {
+  transition-delay: 260ms;
+}
+
+/* The card's edge, in its gem, and a glow of the same under it. */
+.fold-card[data-open="true"] {
+  border-color: color-mix(in oklab, var(--gem, var(--gold)) 45%, transparent);
+  box-shadow:
+    0 1px 2px oklch(0.16 0.035 160 / 0.05),
+    0 0 0 3px color-mix(in oklab, var(--gem, var(--gold)) 10%, transparent),
+    0 14px 30px -14px color-mix(in oklab, var(--gem, var(--gold)) 45%, transparent);
+}
+
+.dark .fold-card[data-open="true"] {
+  box-shadow:
+    0 0 0 1px oklch(1 0 0 / 0.06),
+    0 0 0 3px color-mix(in oklab, var(--gem, var(--gold)) 16%, transparent),
+    0 14px 30px -12px oklch(0 0 0 / 0.5);
+}
+
+/* The chip lights up a little. */
+.fold-chip {
+  transition:
+    background-color 400ms ease,
+    box-shadow 400ms ease;
+}
+
+.fold-card[data-open="true"] .fold-chip {
+  background: color-mix(in oklab, var(--gem, var(--gold)) 26%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--gem, var(--gold)) 40%, transparent),
+    0 0 0 4px color-mix(in oklab, var(--gem, var(--gold)) 10%, transparent);
+}
+
+/* The chevron, in a small disc, turning with a touch of overshoot. */
+.fold-turn {
+  color: var(--gem, var(--gold-deep));
+  background: color-mix(in oklab, var(--gem, var(--gold)) 10%, transparent);
+  transition:
+    transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 400ms ease;
+}
+
+.fold-card[data-open="true"] .fold-turn {
+  transform: rotate(180deg);
+  background: color-mix(in oklab, var(--gem, var(--gold)) 20%, transparent);
+}
+
+/* One band of light across the header as it opens. */
+.fold-sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.fold-sheen::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: -45%;
+  width: 45%;
+  opacity: 0;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in oklab, var(--gem, var(--gold)) 22%, transparent) 40%,
+    oklch(1 0 0 / 0.45) 50%,
+    color-mix(in oklab, var(--gem, var(--gold)) 22%, transparent) 60%,
+    transparent
+  );
+}
+
+.fold-card[data-open="true"] .fold-sheen::before {
+  animation: fold-sheen 1000ms var(--fold-ease) 60ms;
+}
+
+@keyframes fold-sheen {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(330%);
+  }
+}
+
+/* In Urdu the light crosses from the right, the way the line is read. */
+[dir="rtl"] .fold-sheen::before {
+  left: auto;
+  right: -45%;
+}
+
+[dir="rtl"] .fold-card[data-open="true"] .fold-sheen::before {
+  animation-name: fold-sheen-rtl;
+}
+
+@keyframes fold-sheen-rtl {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-330%);
+  }
+}
+
+/* Once open, the summary line has said its piece: the choices are showing. */
+.fold-summary {
+  transition: opacity 300ms ease;
+}
+
+.fold-card[data-open="true"] .fold-summary {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold-card,
+  .fold,
+  .fold-card .fold,
+  .fold-inner > div > *,
+  .fold-card[data-open="true"] .fold-inner > div > *,
+  .fold-chip,
+  .fold-turn,
+  .fold-summary {
+    transition: none;
+  }
+
+  .fold-card[data-open="true"] .fold-sheen::before {
+    animation: none;
+  }
+}

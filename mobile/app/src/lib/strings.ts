@@ -390,6 +390,8 @@ export const APP = defineStrings({
     "Mera hisaab opens only with your fingerprint or your PIN.",
     "میرا حساب صرف آپ کے فنگر پرنٹ یا PIN سے کھلے گا۔",
   ],
+  "settings.lockOn": ["On", "لگا ہوا ہے"],
+  "settings.lockOff": ["Off", "بند ہے"],
   "settings.lockOffPrompt": ["Turn the fingerprint lock off", "فنگر پرنٹ لاک بند کریں"],
   "settings.lockKept": [
     "Fingerprint not confirmed, so the lock stays on.",
