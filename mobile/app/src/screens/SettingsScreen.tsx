@@ -2,6 +2,7 @@ import {
   Banknote,
   Bell,
   Check,
+  ChevronDown,
   DoorOpen,
   Languages,
   Palette,
@@ -200,6 +201,53 @@ function Choices<T extends string>({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * One of many, as a single field.
+ *
+ * For the currency, whose eleven rows made the longest card on the screen for
+ * a choice a customer makes once. The phone's own picker, like every other
+ * dropdown in the app, so it scrolls and reads right to left without help.
+ * A choice's sentence has nowhere to go in a picker; the caller says it
+ * underneath instead.
+ */
+function Dropdown<T extends string>({
+  labelledBy,
+  choices,
+  value,
+  onChange,
+}: {
+  labelledBy: string;
+  choices: ReadonlyArray<Choice<T>>;
+  value: T;
+  onChange: (next: T) => void;
+}) {
+  return (
+    <div className="px-5 pt-2 pb-4">
+      <div className="relative">
+        <select
+          aria-labelledby={labelledBy}
+          value={value}
+          onChange={(e) => {
+            const next = choices.find((choice) => choice.id === e.target.value);
+            if (next) onChange(next.id);
+          }}
+          className="h-12 w-full appearance-none rounded-xl border border-gold/25 bg-white ps-4 pe-11 text-sm font-medium text-ink transition-colors outline-none focus:border-gold"
+        >
+          {choices.map((choice) => (
+            <option key={choice.id} value={choice.id}>
+              {choice.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden
+          className="pointer-events-none absolute end-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gold-deep"
+        />
+      </div>
     </div>
   );
 }
@@ -675,15 +723,16 @@ function Money() {
   return (
     <Section icon={Banknote} title={t("settings.currency")}>
       <GroupLabel id="settings-currency">{t("settings.showIn")}</GroupLabel>
-      <Choices
+      <Dropdown
         labelledBy="settings-currency"
         choices={currencyChoices(t)}
         value={currency}
-        compact
         onChange={(next) => updateSettings({ currency: next })}
       />
 
-      {currency === "PKR" ? null : rate ? (
+      {currency === "PKR" ? (
+        <Note>{t("settings.pkrDetail")}</Note>
+      ) : rate ? (
         <Note>
           {rate.code === "USD"
             ? t.rich("settings.usdNote", {

@@ -697,6 +697,11 @@ export const APP = defineStrings({
   // My Gold Portfolio. Plain English, like the calculators: it is for anybody,
   // not only the shop's customers. The library's own failures arrive in the
   // ledger's Roman Urdu and are put into Urdu script by ledgerProblem.
+  //
+  // Two words the Urdu keeps away from, because Mera hisaab is two screens
+  // off and means something else by them. وصول is money owed and collected,
+  // so a realised or unrealised gain is a فرق, from cost or on a sale. حساب is
+  // the shop's book, so the portfolio is the customer's ریکارڈ of their gold.
   "pf.title": ["My Gold Portfolio", "میرا سونا"],
   "pf.lead": ["Your gold, at today’s board.", "آپ کا سونا، آج کے ریٹ پر۔"],
   "pf.signUp": ["Create an account", "اکاؤنٹ بنائیں"],
@@ -720,11 +725,11 @@ export const APP = defineStrings({
     "These entries do not add up. Please ask the shop.",
     "یہ اندراجات آپس میں نہیں ملتے۔ دکان سے پوچھیں۔",
   ],
-  "pf.unrealised": ["Unrealised", "غیر وصول شدہ"],
+  "pf.unrealised": ["Unrealised", "لاگت سے فرق"],
   "pf.valuedAt": ["Board of {stamp}", "{stamp} کا ریٹ"],
   "pf.holdings": ["Holdings", "موجود سونا"],
   "pf.cost": ["Total cost", "کل لاگت"],
-  "pf.realised": ["Realised", "وصول شدہ"],
+  "pf.realised": ["Realised", "فروخت پر فرق"],
   "pf.byPurity": ["By purity", "قیراط وار"],
   "pf.costPerTola": ["Cost {amount} / tola", "لاگت {amount} فی تولہ"],
   "pf.recent": ["Recent entries", "حالیہ اندراجات"],
@@ -735,7 +740,7 @@ export const APP = defineStrings({
   "pf.delete": ["Delete my account", "میرا اکاؤنٹ ختم کریں"],
   "pf.deleteWarning": [
     "Your portfolio and every entry in it will be deleted for good.",
-    "آپ کا پورٹ فولیو اور اس کے سارے اندراجات ہمیشہ کے لیے مٹ جائیں گے۔",
+    "آپ کے سونے کا ریکارڈ اور اس کے سارے اندراجات ہمیشہ کے لیے مٹ جائیں گے۔",
   ],
   "pf.deleteKeepsLedger": [
     "Your account with the shop stays as it is.",
@@ -745,7 +750,10 @@ export const APP = defineStrings({
   "pf.deleting": ["Deleting…", "ختم ہو رہا ہے…"],
   "pf.cancel": ["Cancel", "منسوخ"],
   "pf.deletedAccount": ["Your account has been deleted.", "آپ کا اکاؤنٹ ختم کر دیا گیا۔"],
-  "pf.deletedPortfolio": ["Your portfolio has been deleted.", "آپ کا پورٹ فولیو ختم کر دیا گیا۔"],
+  "pf.deletedPortfolio": [
+    "Your portfolio has been deleted.",
+    "آپ کے سونے کا ریکارڈ ختم کر دیا گیا۔",
+  ],
   "pf.addPurchase": ["Add purchase", "خریداری درج کریں"],
   "pf.recordSale": ["Record sale", "فروخت درج کریں"],
   "pf.savedPurchase": ["Purchase saved.", "خریداری محفوظ ہو گئی۔"],
@@ -782,7 +790,7 @@ export const APP = defineStrings({
     "Gold from this purchase has been sold. Correct that sale first.",
     "اس خریداری میں سے سونا بیچا جا چکا ہے۔ پہلے وہ فروخت درست کریں۔",
   ],
-  "pfd.missing": ["This entry is no longer in your book.", "یہ اندراج اب آپ کے حساب میں نہیں۔"],
+  "pfd.missing": ["This entry is no longer in your book.", "یہ اندراج اب آپ کے ریکارڈ میں نہیں۔"],
 
   "pfc.title": ["Changes", "تبدیلیاں"],
   "pfc.insert": ["Added", "درج کیا"],
@@ -843,8 +851,8 @@ export const APP = defineStrings({
   "pfe.board": ["Board {rate} {unit}", "بورڈ {rate} {unit}"],
   "pfe.boardEstimate": ["Worked out {rate} {unit}", "حساب سے {rate} {unit}"],
   "pfe.useBoard": ["Use board rate", "بورڈ ریٹ لگائیں"],
-  "pfe.amountPaid": ["Amount paid for the gold", "سونے کی ادا کی گئی رقم"],
-  "pfe.amountReceived": ["Amount received", "ملنے والی رقم"],
+  "pfe.amountPaid": ["Amount paid for the gold", "سونے کی قیمت"],
+  "pfe.amountReceived": ["Amount received", "ملی ہوئی رقم"],
   "pfe.worth": ["Gold at this rate: {amount}", "اس ریٹ پر سونا: {amount}"],
   "pfe.difference": ["Difference {amount}", "فرق {amount}"],
   "pfe.making": ["Making charges", "بنوائی"],

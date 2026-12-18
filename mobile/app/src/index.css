@@ -372,6 +372,15 @@ body,
 }
 
 /*
+ * A red button carrying white words (AppButton's danger). --rose lightens in
+ * the dark so red words can be read on the page, and white on that pink
+ * cannot; the button keeps a deep red instead.
+ */
+.dark .bg-destructive.text-white {
+  background-color: oklch(0.5 0.16 15);
+}
+
+/*
  * The rate board. It is a pale certificate with an emerald crown on the
  * website, and that crown is already dark and already right. The certificate
  * under it becomes a card like any other; the ivory text on the crown is
