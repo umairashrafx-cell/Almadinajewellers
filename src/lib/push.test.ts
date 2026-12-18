@@ -140,6 +140,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 const {
+  aimTarget,
   alertState,
   disableRateAlerts,
   enableRateAlerts,
@@ -232,23 +233,25 @@ describe("inside the app", () => {
 
 describe("what a phone is subscribed to, read back from storage", () => {
   it("is nothing when nothing was ever stored", () => {
-    expect(readPushPrefs(null, null)).toEqual({ rate: "off", pieces: false });
+    expect(readPushPrefs(null, null)).toEqual({ rate: "off", pieces: false, target: null });
   });
 
   it("is the daily rate for somebody who said yes before there was a choice", () => {
     // A build before the Settings screen wrote only the flag. An update must
     // not change what those customers are sent.
-    expect(readPushPrefs(null, "yes")).toEqual({ rate: "daily", pieces: false });
+    expect(readPushPrefs(null, "yes")).toEqual({ rate: "daily", pieces: false, target: null });
   });
 
   it("is what was stored, whatever the older flag says", () => {
     expect(readPushPrefs('{"rate":"every","pieces":true}', "yes")).toEqual({
       rate: "every",
       pieces: true,
+      target: null,
     });
     expect(readPushPrefs('{"rate":"off","pieces":true}', "yes")).toEqual({
       rate: "off",
       pieces: true,
+      target: null,
     });
   });
 
@@ -257,12 +260,13 @@ describe("what a phone is subscribed to, read back from storage", () => {
     expect(readPushPrefs('{"rate":"hourly","pieces":"yes"}', null)).toEqual({
       rate: "off",
       pieces: false,
+      target: null,
     });
   });
 
   it("falls back to the flag when what was stored cannot be read", () => {
-    expect(readPushPrefs("{", "yes")).toEqual({ rate: "daily", pieces: false });
-    expect(readPushPrefs("null", null)).toEqual({ rate: "off", pieces: false });
+    expect(readPushPrefs("{", "yes")).toEqual({ rate: "daily", pieces: false, target: null });
+    expect(readPushPrefs("null", null)).toEqual({ rate: "off", pieces: false, target: null });
   });
 });
 
@@ -274,14 +278,18 @@ describe("choosing what to be told", () => {
   it("reports nothing switched on for a phone that has never been asked", async () => {
     await expect(pushStatus()).resolves.toEqual({
       state: "ready",
-      prefs: { rate: "off", pieces: false },
+      prefs: { rate: "off", pieces: false, target: null },
     });
   });
 
   it("tells the shop, and then remembers", async () => {
-    const result = await setPushPreferences({ rate: "every", pieces: true });
+    const result = await setPushPreferences({ rate: "every", pieces: true, target: null });
 
-    expect(result).toEqual({ state: "ready", prefs: { rate: "every", pieces: true }, saved: true });
+    expect(result).toEqual({
+      state: "ready",
+      prefs: { rate: "every", pieces: true, target: null },
+      saved: true,
+    });
     expect(calls).toEqual([
       {
         name: "set_push_preferences",
@@ -298,46 +306,55 @@ describe("choosing what to be told", () => {
     expect(preferences.get(WANTED_KEY)).toBe("yes");
     await expect(pushStatus()).resolves.toEqual({
       state: "ready",
-      prefs: { rate: "every", pieces: true },
+      prefs: { rate: "every", pieces: true, target: null },
     });
     // And the rate card, which only asks about the rate, says on.
     await expect(alertState()).resolves.toBe("on");
   });
 
   it("makes a channel only for what was asked for", async () => {
-    await setPushPreferences({ rate: "off", pieces: true });
+    await setPushPreferences({ rate: "off", pieces: true, target: null });
     expect(channels).toEqual(["pieces"]);
 
     channels.length = 0;
-    await setPushPreferences({ rate: "daily", pieces: false });
+    await setPushPreferences({ rate: "daily", pieces: false, target: null });
     expect(channels).toEqual(["rates"]);
   });
 
   it("keeps new pieces on when the rate card turns the rate off", async () => {
-    await setPushPreferences({ rate: "daily", pieces: true });
+    await setPushPreferences({ rate: "daily", pieces: true, target: null });
     calls.length = 0;
 
     await expect(disableRateAlerts()).resolves.toBe("off");
 
     // Still a subscriber, so the shop is told the new choice, not to forget.
     expect(calls.map((call) => call.name)).toEqual(["set_push_preferences"]);
-    expect(calls[0]?.args).toMatchObject({ p_rate_alerts: "off", p_new_pieces: true });
-    await expect(pushStatus()).resolves.toMatchObject({ prefs: { rate: "off", pieces: true } });
+    expect(calls[0]?.args).toMatchObject({
+      p_rate_alerts: "off",
+      p_new_pieces: true,
+    });
+    await expect(pushStatus()).resolves.toMatchObject({
+      prefs: { rate: "off", pieces: true, target: null },
+    });
   });
 
   it("has the shop forget the phone once nothing is left to send", async () => {
-    await setPushPreferences({ rate: "daily", pieces: false });
+    await setPushPreferences({ rate: "daily", pieces: false, target: null });
     calls.length = 0;
 
-    const result = await setPushPreferences({ rate: "off", pieces: false });
+    const result = await setPushPreferences({ rate: "off", pieces: false, target: null });
 
-    expect(result).toEqual({ state: "ready", prefs: { rate: "off", pieces: false }, saved: true });
+    expect(result).toEqual({
+      state: "ready",
+      prefs: { rate: "off", pieces: false, target: null },
+      saved: true,
+    });
     expect(calls).toEqual([{ name: "forget_push_device", args: { p_token: TOKEN } }]);
     expect(preferences.has(WANTED_KEY)).toBe(false);
   });
 
   it("does not turn every-change back into daily when the rate card says yes", async () => {
-    await setPushPreferences({ rate: "every", pieces: false });
+    await setPushPreferences({ rate: "every", pieces: false, target: null });
     calls.length = 0;
 
     await expect(enableRateAlerts()).resolves.toBe("on");
@@ -345,28 +362,30 @@ describe("choosing what to be told", () => {
   });
 
   it("says so, and changes nothing, when the shop cannot be told", async () => {
-    await setPushPreferences({ rate: "daily", pieces: false });
+    await setPushPreferences({ rate: "daily", pieces: false, target: null });
     failing.set("set_push_preferences", { code: "XX000", message: "boom" });
 
-    const result = await setPushPreferences({ rate: "every", pieces: true });
+    const result = await setPushPreferences({ rate: "every", pieces: true, target: null });
 
     // What is still in force, not what was asked for.
     expect(result).toEqual({
       state: "ready",
-      prefs: { rate: "daily", pieces: false },
+      prefs: { rate: "daily", pieces: false, target: null },
       saved: false,
     });
-    await expect(pushStatus()).resolves.toMatchObject({ prefs: { rate: "daily", pieces: false } });
+    await expect(pushStatus()).resolves.toMatchObject({
+      prefs: { rate: "daily", pieces: false, target: null },
+    });
   });
 
   it("reports blocked, and asks the shop nothing, when Android says no", async () => {
     permission = "denied";
 
-    const result = await setPushPreferences({ rate: "daily", pieces: false });
+    const result = await setPushPreferences({ rate: "daily", pieces: false, target: null });
 
     expect(result).toEqual({
       state: "blocked",
-      prefs: { rate: "off", pieces: false },
+      prefs: { rate: "off", pieces: false, target: null },
       saved: false,
     });
     expect(calls).toEqual([]);
@@ -374,7 +393,7 @@ describe("choosing what to be told", () => {
 
   it("sends the preferences again on launch, not just the token", async () => {
     // A row made again from nothing must come back as what this phone chose.
-    await setPushPreferences({ rate: "every", pieces: true });
+    await setPushPreferences({ rate: "every", pieces: true, target: null });
     calls.length = 0;
 
     await refreshRegistration();
@@ -382,7 +401,12 @@ describe("choosing what to be told", () => {
     expect(calls).toEqual([
       {
         name: "set_push_preferences",
-        args: { p_token: TOKEN, p_platform: "android", p_rate_alerts: "every", p_new_pieces: true },
+        args: {
+          p_token: TOKEN,
+          p_platform: "android",
+          p_rate_alerts: "every",
+          p_new_pieces: true,
+        },
       },
     ]);
   });
@@ -406,10 +430,141 @@ describe("against a database that has not been migrated yet", () => {
   });
 
   it("does not pretend to have saved a choice the database cannot hold", async () => {
-    const result = await setPushPreferences({ rate: "every", pieces: false });
+    const result = await setPushPreferences({ rate: "every", pieces: false, target: null });
 
     expect(result.saved).toBe(false);
     expect(calls.map((call) => call.name)).toEqual(["set_push_preferences"]);
     await expect(alertState()).resolves.toBe("off");
+  });
+});
+
+describe("a rate target", () => {
+  const target = { karat: "22K", pkr: 350000, direction: "below" } as const;
+
+  it("is aimed from today's board: under it waits for a fall, over it for a rise", () => {
+    expect(aimTarget("22K", 350000, 363000)).toEqual(target);
+    expect(aimTarget("24K", 410000.4, 402000)).toEqual({
+      karat: "24K",
+      pkr: 410000,
+      direction: "above",
+    });
+  });
+
+  it("refuses a figure the board is already at, or one that is not a rate", () => {
+    expect(aimTarget("22K", 363000, 363000)).toBeNull();
+    expect(aimTarget("22K", 0, 363000)).toBeNull();
+    expect(aimTarget("22K", 999, 363000)).toBeNull();
+    expect(aimTarget("22K", Number.NaN, 363000)).toBeNull();
+    expect(aimTarget("22K", 350000, Number.NaN)).toBeNull();
+  });
+
+  it("is read back from storage, and only when it is whole", () => {
+    const stored = (value: unknown) =>
+      readPushPrefs(JSON.stringify({ rate: "off", pieces: false, target: value }), null).target;
+
+    expect(stored(target)).toEqual(target);
+    expect(stored({ ...target, karat: "21K" })).toBeNull();
+    expect(stored({ ...target, pkr: 350000.5 })).toBeNull();
+    expect(stored({ ...target, pkr: 500 })).toBeNull();
+    expect(stored({ ...target, direction: "sideways" })).toBeNull();
+    expect(stored({ karat: "22K", pkr: 350000 })).toBeNull();
+  });
+
+  describe("inside the app", () => {
+    beforeEach(() => {
+      native = true;
+    });
+
+    it("keeps a phone subscribed for a target alone, on the rate's channel", async () => {
+      const result = await setPushPreferences({ rate: "off", pieces: false, target });
+
+      expect(result).toEqual({
+        state: "ready",
+        prefs: { rate: "off", pieces: false, target },
+        saved: true,
+      });
+      expect(channels).toEqual(["rates"]);
+      expect(calls).toEqual([
+        {
+          name: "set_push_preferences",
+          args: {
+            p_token: TOKEN,
+            p_platform: "android",
+            p_rate_alerts: "off",
+            p_new_pieces: false,
+            p_target_karat: "22K",
+            p_target_pkr: 350000,
+            p_target_direction: "below",
+          },
+        },
+      ]);
+    });
+
+    it("sends the four-argument call once the target is taken away", async () => {
+      await setPushPreferences({ rate: "daily", pieces: false, target });
+      calls.length = 0;
+
+      await setPushPreferences({ rate: "daily", pieces: false, target: null });
+
+      expect(calls).toEqual([
+        {
+          name: "set_push_preferences",
+          args: {
+            p_token: TOKEN,
+            p_platform: "android",
+            p_rate_alerts: "daily",
+            p_new_pieces: false,
+          },
+        },
+      ]);
+    });
+
+    it("has the shop forget the phone when the target was the last thing left", async () => {
+      await setPushPreferences({ rate: "off", pieces: false, target });
+      calls.length = 0;
+
+      await setPushPreferences({ rate: "off", pieces: false, target: null });
+
+      expect(calls).toEqual([{ name: "forget_push_device", args: { p_token: TOKEN } }]);
+    });
+
+    it("keeps the target when the rate card turns the daily rate on or off", async () => {
+      await setPushPreferences({ rate: "off", pieces: false, target });
+      calls.length = 0;
+
+      await expect(enableRateAlerts()).resolves.toBe("on");
+      expect(calls[0]?.args).toMatchObject({ p_rate_alerts: "daily", p_target_pkr: 350000 });
+
+      calls.length = 0;
+      await expect(disableRateAlerts()).resolves.toBe("off");
+      expect(calls[0]).toMatchObject({
+        name: "set_push_preferences",
+        args: { p_rate_alerts: "off", p_target_pkr: 350000 },
+      });
+    });
+
+    it("sends the target again on launch", async () => {
+      await setPushPreferences({ rate: "daily", pieces: false, target });
+      calls.length = 0;
+
+      await refreshRegistration();
+
+      expect(calls[0]?.args).toMatchObject({
+        p_target_karat: "22K",
+        p_target_pkr: 350000,
+        p_target_direction: "below",
+      });
+    });
+
+    it("does not claim a target the database has nowhere to keep", async () => {
+      failing.set("set_push_preferences", { code: "PGRST202", message: "not found" });
+
+      const result = await setPushPreferences({ rate: "daily", pieces: false, target });
+
+      expect(result.saved).toBe(false);
+      // No falling back to the daily-only function: that would drop the target
+      // and call it saved.
+      expect(calls.map((call) => call.name)).toEqual(["set_push_preferences"]);
+    });
   });
 });

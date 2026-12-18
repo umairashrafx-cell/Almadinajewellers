@@ -1,17 +1,32 @@
-import { Banknote, Bell, Check, DoorOpen, Languages, Palette, type LucideIcon } from "lucide-react";
+import {
+  Banknote,
+  Bell,
+  Check,
+  DoorOpen,
+  Languages,
+  Palette,
+  Target,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import {
+  aimTarget,
+  NO_PUSH,
   pushStatus,
+  RATE_TARGET_KARATS,
   setPushPreferences,
   type PushPrefs,
   type PushStatus,
   type RateAlertMode,
+  type RateTargetKarat,
 } from "@/lib/push";
+import { rateFor, type RateSnapshot } from "@/lib/rates";
 import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
 import { useRate } from "../components/Money";
+import type { Cached } from "../lib/cache";
 import type { Foreign } from "../lib/money";
 import {
   updateSettings,
@@ -38,7 +53,7 @@ import { useT, type AppKey } from "../lib/strings";
  * a settings screen with a Save button is a settings screen where half the
  * changes are lost to the back button.
  */
-export function SettingsScreen() {
+export function SettingsScreen({ rates }: { rates: Cached<RateSnapshot> }) {
   const t = useT();
   return (
     <div className="px-4 pt-6 pb-10">
@@ -50,7 +65,7 @@ export function SettingsScreen() {
       {/* Each section rises in turn, and wears its own gem on its icon (index.css). */}
       <div className="stagger gem-list mt-7 grid gap-6">
         <Language />
-        <Notifications />
+        <Notifications board={rates.data} />
         <StartScreen />
         <Appearance />
         <Money />
@@ -295,7 +310,7 @@ function Language() {
  * notification ever arrives. A setting that lies about being on is worse than
  * one that is off.
  */
-function Notifications() {
+function Notifications({ board }: { board: RateSnapshot | undefined }) {
   const [status, setStatus] = useState<PushStatus>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -304,7 +319,7 @@ function Notifications() {
   const check = () => {
     void pushStatus()
       .then(setStatus)
-      .catch(() => setStatus({ state: "unsupported", prefs: { rate: "off", pieces: false } }));
+      .catch(() => setStatus({ state: "unsupported", prefs: NO_PUSH }));
   };
 
   useEffect(() => {
@@ -315,7 +330,7 @@ function Notifications() {
         if (!cancelled) setStatus(next);
       })
       .catch(() => {
-        if (!cancelled) setStatus({ state: "unsupported", prefs: { rate: "off", pieces: false } });
+        if (!cancelled) setStatus({ state: "unsupported", prefs: NO_PUSH });
       });
 
     return () => {
@@ -379,6 +394,16 @@ function Notifications() {
             onChange={(pieces) => void change({ ...status.prefs, pieces })}
           />
 
+          <div className="mx-5 border-t border-gold/15" />
+
+          <GroupLabel id="settings-target">{t("settings.target")}</GroupLabel>
+          <RateTargetRows
+            prefs={status.prefs}
+            board={board}
+            busy={busy}
+            onChange={(next) => void change(next)}
+          />
+
           {failed ? (
             <Note tone="problem">{t("settings.saveFailed")}</Note>
           ) : (
@@ -387,6 +412,138 @@ function Notifications() {
         </>
       )}
     </Section>
+  );
+}
+
+/** Whole rupees, grouped the way the board writes them. */
+function rupees(pkr: number): string {
+  return Math.round(pkr).toLocaleString("en-US");
+}
+
+/**
+ * One figure this phone is waiting for, or the way to set it.
+ *
+ * Which way the rate has to go is not asked: a figure under today's board is
+ * "tell me when it falls to this", one over it "when it rises to this", and
+ * the line under the field says which before anything is set. A figure the
+ * board is already at has nothing to wait for and cannot be set.
+ */
+function RateTargetRows({
+  prefs,
+  board,
+  busy,
+  onChange,
+}: {
+  prefs: PushPrefs;
+  board: RateSnapshot | undefined;
+  busy: boolean;
+  onChange: (next: PushPrefs) => void;
+}) {
+  const t = useT();
+  const [karat, setKarat] = useState<RateTargetKarat>(prefs.target?.karat ?? "22K");
+  const [typed, setTyped] = useState("");
+
+  const { target } = prefs;
+  if (target) {
+    return (
+      <div className="px-5 pt-2 pb-4">
+        <div className="flex items-center gap-3">
+          <Target className="h-4 w-4 shrink-0 text-gold-deep" aria-hidden />
+          <p className="nums min-w-0 flex-1 text-sm font-medium text-ink">
+            {t(target.direction === "below" ? "settings.targetBelow" : "settings.targetAbove", {
+              karat: target.karat,
+              amount: rupees(target.pkr),
+            })}
+          </p>
+          <AppButton
+            variant="quiet"
+            className="w-auto shrink-0 px-4 py-2"
+            disabled={busy}
+            onClick={() => {
+              setTyped("");
+              onChange({ ...prefs, target: null });
+            }}
+          >
+            {t("settings.targetRemove")}
+          </AppButton>
+        </div>
+        <p className="mt-1.5 text-xs text-warmgrey">{t("settings.targetEach")}</p>
+      </div>
+    );
+  }
+
+  const today = rateFor(board, karat)?.perTola;
+  const digits = typed.replace(/\D/g, "");
+  const figure = Number(digits);
+  const aim = digits && today ? aimTarget(karat, figure, today) : null;
+
+  const said =
+    !digits || !today
+      ? null
+      : aim
+        ? t(aim.direction === "below" ? "settings.targetFalls" : "settings.targetRises", { karat })
+        : figure === Math.round(today)
+          ? t("settings.targetSame")
+          : t("settings.targetInvalid");
+
+  return (
+    <>
+      <Choices
+        labelledBy="settings-target"
+        choices={RATE_TARGET_KARATS.map((id) => ({ id, label: id }))}
+        value={karat}
+        disabled={busy}
+        compact
+        onChange={setKarat}
+      />
+      <div className="px-5 pb-4">
+        <label htmlFor="settings-target-pkr" className="block text-xs text-warmgrey">
+          {t("settings.targetAmount")}
+          {" · "}
+          <span className="nums">
+            {today
+              ? t("settings.targetToday", { amount: rupees(today) })
+              : t("settings.targetNoBoard")}
+          </span>
+        </label>
+        <div className="mt-2 flex gap-2">
+          <div className="relative min-w-0 flex-1" dir="ltr">
+            <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-sm text-ink/60">
+              Rs.
+            </span>
+            <input
+              id="settings-target-pkr"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder="0"
+              disabled={busy || !today}
+              aria-describedby={said ? "settings-target-said" : undefined}
+              className="nums h-12 w-full rounded-xl border border-gold/25 bg-white pr-4 pl-12 text-base text-ink outline-none transition-colors focus:border-gold disabled:opacity-60"
+            />
+          </div>
+          <AppButton
+            className="h-12 w-auto shrink-0"
+            disabled={busy || !aim}
+            onClick={() => {
+              if (aim) onChange({ ...prefs, target: aim });
+            }}
+          >
+            {t("settings.targetSet")}
+          </AppButton>
+        </div>
+        {said ? (
+          <p
+            id="settings-target-said"
+            className={cn("mt-1.5 text-xs", aim ? "text-warmgrey" : "text-destructive")}
+          >
+            {said}
+          </p>
+        ) : null}
+      </div>
+    </>
   );
 }
 

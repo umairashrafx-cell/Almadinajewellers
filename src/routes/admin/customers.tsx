@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
+  Gem,
   KeyRound,
   Loader2,
   Trash2,
@@ -83,7 +84,8 @@ import {
   type Metal,
 } from "@/lib/customers";
 import { dayName } from "@/lib/pkt";
-import { BUY_KARAT, fetchRateSnapshot, formatRateStamp } from "@/lib/rates";
+import { fetchPortfolioUsage } from "@/lib/portfolio-usage";
+import { BUY_KARAT, fetchRateSnapshot, formatRateStamp, TOLA_IN_GRAMS } from "@/lib/rates";
 import { statementFileName, statementShareMessage } from "@/lib/share";
 import { renderStatementCard, renderStatementPdf } from "@/lib/share-card";
 import { SITE } from "@/lib/site";
@@ -271,7 +273,99 @@ function CustomersScreen() {
           ))}
         </div>
       )}
+
+      <PortfolioUsageTile />
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// My Gold Portfolio, as totals
+// ---------------------------------------------------------------------------
+
+/**
+ * How the app's gold portfolio is being used, and nothing about by whom.
+ *
+ * Counts and one sum, from portfolio_usage_summary(): no names, no numbers, no
+ * link into anybody's book. There is nothing to open, by design. The portfolio
+ * tables refuse administrators the way they refuse everybody else, so a
+ * customer's holdings are not the shop's business even from this page.
+ */
+function PortfolioUsageTile() {
+  const { data, isPending, error } = useQuery({
+    queryKey: ["admin", "portfolio-usage"],
+    queryFn: fetchPortfolioUsage,
+  });
+
+  const grams = (value: number) =>
+    value.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const tola = (value: number) =>
+    (value / TOLA_IN_GRAMS).toLocaleString("en-US", {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3,
+    });
+
+  return (
+    <section className="mt-12" aria-labelledby="portfolio-usage">
+      <h2 id="portfolio-usage" className="font-display text-xl text-ink">
+        My Gold Portfolio
+      </h2>
+      <p className="mt-1 text-sm text-warmgrey">Totals across the app. No one's book opens here.</p>
+
+      {error ? (
+        <Banner tone="error" className="mt-4">
+          {(error as Error).message}
+        </Banner>
+      ) : isPending ? (
+        <Skeleton className="mt-4 h-40 w-full" />
+      ) : (
+        <Card className="mt-4 p-5">
+          <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-warmgrey">
+                Signed up
+              </dt>
+              <dd className="nums mt-1 text-2xl text-ink">{data.portfolios}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-warmgrey">
+                Keeping a book
+              </dt>
+              <dd className="nums mt-1 text-2xl text-ink">{data.active}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-warmgrey">
+                Entries
+              </dt>
+              <dd className="nums mt-1 text-2xl text-ink">
+                {data.entries}
+                <span className="ml-2 text-sm text-warmgrey">{data.recentEntries} in 30 days</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-warmgrey">
+                Gold held, all together
+              </dt>
+              <dd className="nums mt-1 text-2xl text-ink">
+                {grams(data.heldGrams)} g
+                <span className="ml-2 text-sm text-warmgrey">{tola(data.heldGrams)} tola</span>
+              </dd>
+            </div>
+          </dl>
+
+          {data.purities.length > 0 ? (
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-gold/15 pt-4">
+              <Gem className="h-4 w-4 text-warmgrey" aria-hidden="true" />
+              {data.purities.map((row) => (
+                <Chip key={row.purity} tone="gold">
+                  {row.purity} · {row.entries} {row.entries === 1 ? "entry" : "entries"}
+                </Chip>
+              ))}
+            </div>
+          ) : null}
+        </Card>
+      )}
+    </section>
   );
 }
 
