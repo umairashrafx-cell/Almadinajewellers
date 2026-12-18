@@ -33,6 +33,12 @@ import { preferences } from "./app-storage";
 
 const KEY = "amj:wishlist";
 
+/**
+ * Set on the website's half of the app once its list has been joined to the
+ * app's. See the `bridged` branch in hydrate.
+ */
+const JOINED = "amj:wishlist:joined";
+
 export type Wishlist = {
   skus: string[];
   /**
@@ -77,6 +83,28 @@ function parse(raw: string | null): string[] | null {
   } catch {
     return null;
   }
+}
+
+function joinedBefore(): boolean {
+  try {
+    return localStorage.getItem(JOINED) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markJoined() {
+  try {
+    localStorage.setItem(JOINED, "1");
+  } catch {
+    // Then it is joined again next time, which adds nothing: the two agree.
+  }
+}
+
+/** The app's list first, then anything this origin kept that it lacks. */
+export function joinSkus(stored: string[], local: string[]): string[] {
+  const have = new Set(stored);
+  return [...stored, ...local.filter((sku) => !have.has(sku))];
 }
 
 function readLocal(): string[] {
@@ -176,9 +204,25 @@ function hydrate() {
            * from what this origin kept instead.
            */
           queueWrite(local);
+        } else if (prefs.bridged && !joinedBefore()) {
+          /*
+           * The first time the website's half of the app has reached
+           * Preferences at all: until lib/bridge-preferences.ts it never
+           * could, so a heart tapped on the website inside the app is only
+           * here. Preferences wins from now on, but on this one read it would
+           * quietly drop those hearts. Join the two, once. It is the one union
+           * the note at the top of this file puts up with: at worst a piece
+           * taken off the list on the app's own screens comes back this once,
+           * if the website had kept it as well, and that is better than hearts
+           * vanishing without a word.
+           */
+          settled = joinSkus(stored, local);
+          if (!same(settled, stored)) queueWrite(settled);
         } else {
           settled = stored;
         }
+
+        if (prefs.bridged) markJoined();
       }
     } catch {
       // Nothing readable. localStorage was the whole answer anyway, which is

@@ -27,6 +27,12 @@ let preferences = new Map<string, string>();
 /** Held open to keep a Preferences read in flight while a test adds a piece. */
 let gate: Promise<void> | null = null;
 
+/**
+ * True on the website's half of the app, where the plugin cannot reach the
+ * native side and rejects every call, as it did on the emulator.
+ */
+let unreachable = false;
+
 vi.mock("@capacitor/core", () => ({
   Capacitor: { isNativePlatform: () => native },
 }));
@@ -40,10 +46,12 @@ vi.mock("@capacitor/core", () => ({
 vi.mock("@capacitor/preferences", () => {
   const implemented = {
     get: async ({ key }: { key: string }) => {
+      if (unreachable) throw new Error('"Preferences" plugin is not implemented on android');
       if (gate) await gate;
       return { value: preferences.has(key) ? preferences.get(key) : null };
     },
     set: async ({ key, value }: { key: string; value: string }) => {
+      if (unreachable) throw new Error('"Preferences" plugin is not implemented on android');
       preferences.set(key, value);
     },
   };
@@ -89,10 +97,43 @@ async function load() {
   return store;
 }
 
+/**
+ * The website's half of the app: Capacitor's native side is reachable through
+ * `androidBridge`, but its bridge script never ran here, so there is no
+ * nativePromise and the plugin itself would only reject. The fake answers from
+ * the same `preferences` map the app's half uses, as the real native side does.
+ */
+function websiteHalf() {
+  const bridge = {
+    onmessage: null as null | ((event: { data: unknown }) => void),
+    postMessage(message: string) {
+      const call = JSON.parse(message) as {
+        callbackId: string;
+        methodName: string;
+        options: { key: string; value?: string };
+      };
+      setTimeout(() => {
+        const { key, value } = call.options;
+        let data: unknown = {};
+        if (call.methodName === "get")
+          data = { value: preferences.has(key) ? preferences.get(key) : null };
+        if (call.methodName === "set") preferences.set(key, value ?? "");
+        bridge.onmessage?.({
+          data: JSON.stringify({ callbackId: call.callbackId, success: true, data }),
+        });
+      }, 0);
+    },
+  };
+
+  Object.assign(globalThis.window, { androidBridge: bridge, Capacitor: {} });
+  unreachable = true;
+}
+
 beforeEach(() => {
   native = false;
   preferences = new Map();
   gate = null;
+  unreachable = false;
   origin();
 
   globalThis.window = {
@@ -314,5 +355,73 @@ describe("inside the app", () => {
     await vi.waitFor(() =>
       expect(preferences.get(KEY)).toBe(JSON.stringify([{ sku: "AMJ-1", quantity: 1 }])),
     );
+  });
+});
+
+describe("on the website's half of the app", () => {
+  const JOINED = "amj:cart:joined";
+
+  beforeEach(() => {
+    native = true;
+    websiteHalf();
+  });
+
+  it("shows a piece added on the app's own piece sheet", async () => {
+    // What the owner saw: "In your order" on the app, an empty cart here.
+    preferences.set(KEY, JSON.stringify([{ sku: "AMJ-1", quantity: 1 }]));
+    const store = await load();
+
+    expect(store.snapshot()).toEqual({ lines: [], ready: false });
+    await vi.waitFor(() => expect(store.snapshot().ready).toBe(true));
+    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 1 }]);
+  });
+
+  it("puts a piece added here where the app's half will read it", async () => {
+    const store = await load();
+    await vi.waitFor(() => expect(store.snapshot().ready).toBe(true));
+
+    store.add("AMJ-7");
+
+    await vi.waitFor(() =>
+      expect(preferences.get(KEY)).toBe(JSON.stringify([{ sku: "AMJ-7", quantity: 1 }])),
+    );
+  });
+
+  it("keeps the pieces this half held on its own, the first time it joins", async () => {
+    // Added on the website inside the app before it could reach Preferences.
+    const kept = origin([{ sku: "AMJ-2", quantity: 1 }]);
+    preferences.set(KEY, JSON.stringify([{ sku: "AMJ-1", quantity: 1 }]));
+    const store = await load();
+
+    const both = [
+      { sku: "AMJ-1", quantity: 1 },
+      { sku: "AMJ-2", quantity: 1 },
+    ];
+    await vi.waitFor(() => expect(store.snapshot().ready).toBe(true));
+    expect(store.snapshot().lines).toEqual(both);
+    await vi.waitFor(() => expect(preferences.get(KEY)).toBe(JSON.stringify(both)));
+    expect(kept.get(JOINED)).toBe("1");
+  });
+
+  it("lets Preferences win once the two have been joined", async () => {
+    // A line removed on the other half must stay removed.
+    const kept = origin([{ sku: "AMJ-2", quantity: 1 }]);
+    kept.set(JOINED, "1");
+    preferences.set(KEY, JSON.stringify([{ sku: "AMJ-1", quantity: 1 }]));
+    const store = await load();
+
+    await vi.waitFor(() => expect(store.snapshot().ready).toBe(true));
+    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 1 }]);
+  });
+
+  it("seeds Preferences from this half when the app never wrote a cart", async () => {
+    const kept = origin([{ sku: "AMJ-2", quantity: 1 }]);
+    const store = await load();
+
+    await vi.waitFor(() =>
+      expect(preferences.get(KEY)).toBe(JSON.stringify([{ sku: "AMJ-2", quantity: 1 }])),
+    );
+    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-2", quantity: 1 }]);
+    expect(kept.get(JOINED)).toBe("1");
   });
 });

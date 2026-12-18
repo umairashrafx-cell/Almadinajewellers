@@ -27,6 +27,12 @@ import { preferences } from "./app-storage";
  */
 const KEY = "amj:cart";
 
+/**
+ * Set on the website's half of the app once its cart has been joined to the
+ * app's. See the `bridged` branch in hydrate.
+ */
+const JOINED = "amj:cart:joined";
+
 export type CartLine = { sku: string; quantity: number };
 
 export type Cart = {
@@ -89,6 +95,28 @@ function parse(raw: string | null): CartLine[] | null {
   } catch {
     return null;
   }
+}
+
+function joinedBefore(): boolean {
+  try {
+    return localStorage.getItem(JOINED) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markJoined() {
+  try {
+    localStorage.setItem(JOINED, "1");
+  } catch {
+    // Then it is joined again next time, which adds nothing: the two agree.
+  }
+}
+
+/** The app's lines first, then any this origin has that the app does not. */
+export function joinLines(stored: CartLine[], local: CartLine[]): CartLine[] {
+  const have = new Set(stored.map((line) => line.sku));
+  return [...stored, ...local.filter((line) => !have.has(line.sku))];
 }
 
 function readLocal(): CartLine[] {
@@ -192,9 +220,21 @@ function hydrate() {
            * origin kept instead.
            */
           queueWrite(local);
+        } else if (prefs.bridged && !joinedBefore()) {
+          /*
+           * The first time the website's half of the app has reached
+           * Preferences at all. Until lib/bridge-preferences.ts it never
+           * could, so a piece added on the website's own pages inside the app
+           * is only here. Preferences wins from now on, but not on this one
+           * read, or those pieces would quietly vanish: join the two, once.
+           */
+          settled = joinLines(stored, local);
+          if (!same(settled, stored)) queueWrite(settled);
         } else {
           settled = stored;
         }
+
+        if (prefs.bridged) markJoined();
       }
     } catch {
       // Nothing readable. localStorage was the whole answer anyway.

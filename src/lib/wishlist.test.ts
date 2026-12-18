@@ -25,6 +25,12 @@ let preferences = new Map<string, string>();
 /** Held open to keep a Preferences read in flight while a test taps a heart. */
 let gate: Promise<void> | null = null;
 
+/**
+ * True on the website's half of the app, where the plugin cannot reach the
+ * native side and rejects every call, as it did on the emulator.
+ */
+let unreachable = false;
+
 vi.mock("@capacitor/core", () => ({
   Capacitor: { isNativePlatform: () => native },
 }));
@@ -46,10 +52,12 @@ vi.mock("@capacitor/core", () => ({
 vi.mock("@capacitor/preferences", () => {
   const implemented = {
     get: async ({ key }: { key: string }) => {
+      if (unreachable) throw new Error('"Preferences" plugin is not implemented on android');
       if (gate) await gate;
       return { value: preferences.has(key) ? preferences.get(key) : null };
     },
     set: async ({ key, value }: { key: string; value: string }) => {
+      if (unreachable) throw new Error('"Preferences" plugin is not implemented on android');
       preferences.set(key, value);
     },
   };
@@ -100,10 +108,43 @@ async function load() {
   return store;
 }
 
+/**
+ * The website's half of the app: Capacitor's native side is reachable through
+ * `androidBridge`, but its bridge script never ran here, so there is no
+ * nativePromise and the plugin itself would only reject. The fake answers from
+ * the same `preferences` map the app's half uses, as the real native side does.
+ */
+function websiteHalf() {
+  const bridge = {
+    onmessage: null as null | ((event: { data: unknown }) => void),
+    postMessage(message: string) {
+      const call = JSON.parse(message) as {
+        callbackId: string;
+        methodName: string;
+        options: { key: string; value?: string };
+      };
+      setTimeout(() => {
+        const { key, value } = call.options;
+        let data: unknown = {};
+        if (call.methodName === "get")
+          data = { value: preferences.has(key) ? preferences.get(key) : null };
+        if (call.methodName === "set") preferences.set(key, value ?? "");
+        bridge.onmessage?.({
+          data: JSON.stringify({ callbackId: call.callbackId, success: true, data }),
+        });
+      }, 0);
+    },
+  };
+
+  Object.assign(globalThis.window, { androidBridge: bridge, Capacitor: {} });
+  unreachable = true;
+}
+
 beforeEach(() => {
   native = false;
   preferences = new Map();
   gate = null;
+  unreachable = false;
   origin();
 
   globalThis.window = {
@@ -269,5 +310,43 @@ describe("inside the app", () => {
 
     // The read answered with the list as it was before the tap. The tap wins.
     expect(store.snapshot().skus).toEqual([]);
+  });
+});
+
+describe("on the website's half of the app", () => {
+  const JOINED = "amj:wishlist:joined";
+
+  beforeEach(() => {
+    native = true;
+    websiteHalf();
+  });
+
+  it("shows a heart tapped on the app's own screens", async () => {
+    preferences.set(KEY, JSON.stringify(["AMJ-1"]));
+    const store = await load();
+
+    await vi.waitFor(() => expect(store.snapshot().ready).toBe(true));
+    expect(store.snapshot().skus).toEqual(["AMJ-1"]);
+  });
+
+  it("keeps the hearts this half held on its own, the first time it joins", async () => {
+    const kept = origin(["AMJ-2"]);
+    preferences.set(KEY, JSON.stringify(["AMJ-1"]));
+    const store = await load();
+
+    await vi.waitFor(() => expect(store.snapshot().ready).toBe(true));
+    expect(store.snapshot().skus).toEqual(["AMJ-1", "AMJ-2"]);
+    await vi.waitFor(() => expect(preferences.get(KEY)).toBe(JSON.stringify(["AMJ-1", "AMJ-2"])));
+    expect(kept.get(JOINED)).toBe("1");
+  });
+
+  it("lets Preferences win once the two have been joined", async () => {
+    const kept = origin(["AMJ-2"]);
+    kept.set(JOINED, "1");
+    preferences.set(KEY, JSON.stringify(["AMJ-1"]));
+    const store = await load();
+
+    await vi.waitFor(() => expect(store.snapshot().ready).toBe(true));
+    expect(store.snapshot().skus).toEqual(["AMJ-1"]);
   });
 });

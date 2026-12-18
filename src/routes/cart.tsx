@@ -107,7 +107,13 @@ function CartPage() {
 
   const total = orderTotal(orderLines);
   const count = orderLines.reduce((n, l) => n + l.quantity, 0);
-  const loading = skus.length > 0 && isPending;
+  /*
+   * Not `ready` counts as loading too. Inside the app the list is this
+   * origin's guess until Preferences answers, and a piece added on the app's
+   * own screens is not in that guess: "your order is empty" would flash up
+   * and then be taken back.
+   */
+  const loading = !ready || (skus.length > 0 && isPending);
 
   if (placed) {
     return (
@@ -138,7 +144,7 @@ function CartPage() {
         <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {loading ? (
             <div className="space-y-4">
-              {Array.from({ length: Math.min(skus.length, 4) }).map((_, i) => (
+              {Array.from({ length: Math.max(1, Math.min(skus.length, 4)) }).map((_, i) => (
                 <Skeleton key={i} className="h-32 w-full" />
               ))}
             </div>
