@@ -1,5 +1,15 @@
-import { FileText, ImageDown, KeyRound, Loader2, LogOut, Share2, Wallet } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  FileText,
+  Fingerprint,
+  ImageDown,
+  KeyRound,
+  Loader2,
+  LockKeyhole,
+  LogOut,
+  Share2,
+  Wallet,
+} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 
 import { LedgerIcon } from "@/components/account/LedgerIcon";
 import { useCustomerSession } from "@/hooks/use-customer-session";
@@ -37,6 +47,15 @@ import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import { AppButton } from "../components/AppButton";
+import { Switch } from "../components/Switch";
+import {
+  checkFingerprint,
+  confirmPin,
+  fingerprintReady,
+  openBook,
+  setLockWanted,
+  useLedgerLock,
+} from "../lib/fingerprint-lock";
 import { shareImage, shareText } from "../lib/share";
 import {
   ledgerDayUrdu,
@@ -67,6 +86,7 @@ import { useT } from "../lib/strings";
  */
 export function AccountScreen() {
   const { status, customer, error, refresh } = useCustomerSession();
+  const lock = useLedgerLock();
   const t = useT();
 
   return (
@@ -80,7 +100,11 @@ export function AccountScreen() {
       ) : status === "no-ledger" ? (
         <NoLedger message={error} />
       ) : customer ? (
-        <Ledger customer={customer} />
+        lock.wanted && !lock.open ? (
+          <Locked />
+        ) : (
+          <Ledger customer={customer} />
+        )
       ) : null}
     </div>
   );
@@ -95,7 +119,22 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [fault, setFault] = useState<string | null>(null);
+  const wanted = useLedgerLock().wanted;
+  const [lockIt, setLockIt] = useState(wanted);
+  const [canLock, setCanLock] = useState(false);
   const t = useT();
+
+  // Offered only where the phone can check a fingerprint, so a browser or a
+  // phone with none enrolled never sees a switch that cannot work.
+  useEffect(() => {
+    let live = true;
+    void fingerprintReady().then((ready) => {
+      if (live) setCanLock(ready);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -103,6 +142,9 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     setFault(null);
     try {
       await signInCustomer(phone, pin);
+      // The PIN was just given, so this is the customer, and the book opens.
+      if (canLock && lockIt !== wanted) setLockWanted(lockIt);
+      openBook();
       onSignedIn();
     } catch (e) {
       setFault(e instanceof Error ? ledgerProblem(e.message, t.lang) : t("acct.signInFailed"));
@@ -151,6 +193,17 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
           />
         </div>
 
+        {canLock ? (
+          <div className="-mx-5">
+            <Switch
+              label={t("lock.switch")}
+              detail={t("lock.switchDetail")}
+              on={lockIt}
+              onChange={setLockIt}
+            />
+          </div>
+        ) : null}
+
         {fault ? (
           <p role="alert" className="text-sm font-medium text-destructive">
             {fault}
@@ -189,6 +242,111 @@ function NoLedger({ message }: { message: string | null }) {
       <AppButton variant="quiet" className="mt-6" onClick={() => void signOutCustomer()}>
         {t("acct.signOut")}
       </AppButton>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The fingerprint lock
+// ---------------------------------------------------------------------------
+
+/**
+ * The book, shut. Android's prompt comes up by itself on arrival; the button
+ * brings it back, and the PIN opens the book without it.
+ */
+function Locked() {
+  const [ready, setReady] = useState(false);
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [fault, setFault] = useState<string | null>(null);
+  const t = useT();
+
+  const askFinger = useCallback(async () => {
+    setFault(null);
+    const answer = await checkFingerprint({ title: t("lock.prompt"), cancel: t("lock.usePin") });
+    if (answer === "ok") openBook();
+    else if (answer === "locked-out") setFault(t("lock.lockedOut"));
+    else if (answer === "unavailable") setFault(t("lock.unavailable"));
+    else if (answer === "failed") setFault(t("lock.notRecognised"));
+    // Cancelled: the customer chose the PIN, which is already on screen.
+  }, [t]);
+
+  useEffect(() => {
+    let live = true;
+    void fingerprintReady().then((can) => {
+      if (!live) return;
+      setReady(can);
+      if (can) void askFinger();
+      else setFault(t("lock.unavailable"));
+    });
+    return () => {
+      live = false;
+    };
+    // Once, on arrival: a prompt that came back on every render would be a trap.
+  }, []);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!isValidPin(pin)) {
+      setFault(t("lock.wrongPin"));
+      return;
+    }
+    setBusy(true);
+    setFault(null);
+    try {
+      const answer = await confirmPin(pin);
+      if (answer === "ok") openBook();
+      else if (answer === "too-many") setFault(t("lock.tooMany"));
+      else if (answer === "signed-out") setFault(t("acct.signInFailed"));
+      else setFault(t("lock.wrongPin"));
+    } catch {
+      setFault(t("acct.signInFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-sm text-center">
+      <span className="gem-chip mx-auto grid h-14 w-14 place-items-center rounded-full">
+        <LockKeyhole className="h-6 w-6" aria-hidden />
+      </span>
+      <h1 className="mt-4 font-display text-2xl font-light tracking-wide text-primary">
+        {t("lock.title")}
+      </h1>
+
+      {ready ? (
+        <AppButton className="mt-7" onClick={() => void askFinger()}>
+          <Fingerprint className="h-5 w-5" aria-hidden />
+          {t("lock.fingerprint")}
+        </AppButton>
+      ) : null}
+
+      <form onSubmit={submit} noValidate className="mt-7 space-y-3 text-start">
+        <label htmlFor="app-lock-pin" className="block text-sm font-medium text-ink">
+          {t("lock.orPin")}
+        </label>
+        <input
+          id="app-lock-pin"
+          type="password"
+          inputMode="numeric"
+          autoComplete="current-password"
+          maxLength={PIN_LENGTH}
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+          className="nums h-12 w-full rounded-xl border border-gold/30 bg-white px-4 text-base tracking-[0.3em] text-ink focus-visible:border-gold focus-visible:outline-none"
+        />
+
+        {fault ? (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {fault}
+          </p>
+        ) : null}
+
+        <AppButton type="submit" variant="quiet" disabled={busy}>
+          {busy ? t("lock.opening") : t("lock.open")}
+        </AppButton>
+      </form>
     </div>
   );
 }
