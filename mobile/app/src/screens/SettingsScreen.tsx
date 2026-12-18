@@ -10,7 +10,15 @@ import {
   Target,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import {
   aimTarget,
@@ -72,6 +80,9 @@ import { useT, type AppKey } from "../lib/strings";
  */
 export function SettingsScreen({ rates }: { rates: Cached<RateSnapshot> }) {
   const t = useT();
+  const [open, setOpen] = useState<string | null>(null);
+  const toggle = (id: string) => setOpen((current) => (current === id ? null : id));
+
   return (
     <div className="px-4 pt-6 pb-10">
       <h1 className="font-display text-2xl font-light tracking-wide text-primary">
@@ -80,14 +91,16 @@ export function SettingsScreen({ rates }: { rates: Cached<RateSnapshot> }) {
       <div className="hairline mt-5 max-w-24" />
 
       {/* Each section rises in turn, and wears its own gem on its icon (index.css). */}
-      <div className="stagger gem-list mt-7 grid gap-6">
-        <Language />
-        <Notifications board={rates.data} />
-        <Security />
-        <StartScreen />
-        <Appearance />
-        <Money />
-      </div>
+      <Folds.Provider value={{ open, toggle }}>
+        <div className="stagger gem-list mt-7 grid gap-4">
+          <Language />
+          <Notifications board={rates.data} />
+          <Security />
+          <StartScreen />
+          <Appearance />
+          <Money />
+        </div>
+      </Folds.Provider>
     </div>
   );
 }
@@ -96,24 +109,105 @@ export function SettingsScreen({ rates }: { rates: Cached<RateSnapshot> }) {
 // The pieces every section is built from
 // ---------------------------------------------------------------------------
 
+/**
+ * Which section is open. One at a time, so the screen is a short list of
+ * what is set, and opening one tidies the last away.
+ */
+const Folds = createContext<{ open: string | null; toggle: (id: string) => void }>({
+  open: null,
+  toggle: () => {},
+});
+
+/** How long a section takes to open: --fold-ms in index.css. */
+const FOLD_MS = 460;
+
+/**
+ * A section of the screen, folded down to one line until it is tapped.
+ *
+ * Closed, the line says what is set, so the whole screen can be read without
+ * opening anything. Open, the choices drift down into place in the section's
+ * own gem colour (index.css, "Settings, a section at a time"). A section that
+ * opens partly off the screen is brought into view once it has finished
+ * opening, not while it is still growing.
+ */
 function Section({
   icon: Icon,
   title,
+  summary,
   children,
 }: {
   icon: LucideIcon;
   title: string;
+  summary?: string | undefined;
   children: ReactNode;
 }) {
+  const { open, toggle } = useContext(Folds);
+  const id = useId();
+  const isOpen = open === id;
+  const self = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(
+      () => {
+        const box = self.current?.getBoundingClientRect();
+        if (!box) return;
+        if (box.top < 72 || box.bottom > window.innerHeight - 96) {
+          self.current?.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+        }
+      },
+      still ? 0 : FOLD_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [isOpen]);
+
   return (
-    <section className="card-lift overflow-hidden rounded-2xl border border-gold/15 bg-white">
-      <header className="flex items-center gap-3 border-b border-gold/20 px-5 py-4">
-        <span className="gem-chip grid h-9 w-9 shrink-0 place-items-center rounded-full">
-          <Icon className="h-[18px] w-[18px]" aria-hidden />
-        </span>
-        <h2 className="font-display text-xl font-light tracking-wide text-primary">{title}</h2>
-      </header>
-      {children}
+    <section
+      ref={self}
+      data-open={isOpen}
+      className="fold-card card-lift scroll-mt-24 overflow-hidden rounded-2xl border border-gold/15 bg-white"
+    >
+      <h2>
+        <button
+          type="button"
+          id={`${id}-head`}
+          aria-expanded={isOpen}
+          aria-controls={`${id}-body`}
+          onClick={() => toggle(id)}
+          className="fold-head relative flex w-full items-center gap-3 px-5 py-4 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:ring-inset active:bg-champagne/30"
+        >
+          <span className="fold-chip gem-chip grid h-10 w-10 shrink-0 place-items-center rounded-full">
+            <Icon className="h-[18px] w-[18px]" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-xl font-light tracking-wide text-primary">
+              {title}
+            </span>
+            {summary ? (
+              <span className="fold-summary mt-0.5 block truncate font-sans text-xs text-warmgrey">
+                {summary}
+              </span>
+            ) : null}
+          </span>
+          <span className="fold-turn grid h-8 w-8 shrink-0 place-items-center rounded-full">
+            <ChevronDown className="h-[18px] w-[18px]" aria-hidden />
+          </span>
+          <span className="fold-sheen" aria-hidden />
+        </button>
+      </h2>
+
+      <div
+        id={`${id}-body`}
+        role="region"
+        aria-labelledby={`${id}-head`}
+        className="fold"
+        inert={!isOpen}
+      >
+        <div className="fold-inner">
+          <div className="border-t border-gold/20">{children}</div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -303,7 +397,11 @@ function Language() {
   ];
 
   return (
-    <Section icon={Languages} title={t("settings.language")}>
+    <Section
+      icon={Languages}
+      title={t("settings.language")}
+      summary={t.lang === "ur" ? "اردو" : "English"}
+    >
       <GroupLabel id="settings-language">{t("settings.languageLabel")}</GroupLabel>
       <Choices
         labelledBy="settings-language"
@@ -430,7 +528,15 @@ function Notifications({ board }: { board: RateSnapshot | undefined }) {
   };
 
   return (
-    <Section icon={Bell} title={t("settings.notifications")}>
+    <Section
+      icon={Bell}
+      title={t("settings.notifications")}
+      summary={
+        status?.state === "ready"
+          ? `${t("settings.goldRate")}: ${rateChoices(t).find((c) => c.id === status.prefs.rate)?.label ?? ""}`
+          : undefined
+      }
+    >
       {status === undefined ? (
         <p className="px-5 py-5 text-sm text-warmgrey" aria-live="polite">
           {t("settings.checking")}
@@ -729,7 +835,11 @@ function Security() {
   }
 
   return (
-    <Section icon={Fingerprint} title={t("settings.security")}>
+    <Section
+      icon={Fingerprint}
+      title={t("settings.security")}
+      summary={`${t("settings.lock")}: ${wanted ? t("settings.lockOn") : t("settings.lockOff")}`}
+    >
       <Switch
         label={t("settings.lock")}
         detail={t("settings.lockDetail")}
@@ -769,7 +879,11 @@ function StartScreen() {
   const t = useT();
 
   return (
-    <Section icon={DoorOpen} title={t("settings.start")}>
+    <Section
+      icon={DoorOpen}
+      title={t("settings.start")}
+      summary={startChoices(t).find((c) => c.id === start)?.label}
+    >
       <GroupLabel id="settings-start">{t("settings.startLabel")}</GroupLabel>
       <Choices
         labelledBy="settings-start"
@@ -799,7 +913,11 @@ function Appearance() {
   const t = useT();
 
   return (
-    <Section icon={Palette} title={t("settings.appearance")}>
+    <Section
+      icon={Palette}
+      title={t("settings.appearance")}
+      summary={themeChoices(t).find((c) => c.id === theme)?.label}
+    >
       <GroupLabel id="settings-theme">{t("settings.theme")}</GroupLabel>
       <Choices
         labelledBy="settings-theme"
@@ -866,7 +984,11 @@ function Money() {
   const taken = (iso: string) => takenAt(iso, t.lang);
 
   return (
-    <Section icon={Banknote} title={t("settings.currency")}>
+    <Section
+      icon={Banknote}
+      title={t("settings.currency")}
+      summary={currencyChoices(t).find((c) => c.id === currency)?.label}
+    >
       <GroupLabel id="settings-currency">{t("settings.showIn")}</GroupLabel>
       <Dropdown
         labelledBy="settings-currency"
