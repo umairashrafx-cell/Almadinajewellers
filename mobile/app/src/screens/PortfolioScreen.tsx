@@ -505,14 +505,17 @@ function Dashboard({
             />
           </div>
           <div className="my-5 flex gap-2">
-            <AppButton className="flex-1" onClick={() => open({ to: "add", kind: "purchase" })}>
+            <AppButton
+              className="flex-1 px-3"
+              onClick={() => open({ to: "add", kind: "purchase" })}
+            >
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t("pf.addPurchase")}
             </AppButton>
             {canSell ? (
               <AppButton
                 variant="quiet"
-                className="flex-1"
+                className="flex-1 px-3"
                 onClick={() => open({ to: "add", kind: "sale" })}
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
@@ -577,8 +580,8 @@ function Book({
         </p>
       ) : null}
 
-      <dl className="mt-4 grid grid-cols-3 gap-2">
-        <Figure label={t("pf.holdings")}>
+      <dl className="mt-4 grid grid-cols-2 gap-2">
+        <Figure label={t("pf.holdings")} wide>
           <Grams grams={summary.grams} />
           <span className="mt-0.5 block text-xs text-warmgrey">
             <Tola grams={summary.grams} />
@@ -815,11 +818,7 @@ function DeleteAccount({
       ) : null}
 
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <AppButton
-          disabled={busy}
-          onClick={() => void confirm()}
-          className="bg-destructive px-3 text-white hover:bg-destructive active:bg-destructive"
-        >
+        <AppButton variant="danger" disabled={busy} onClick={() => void confirm()} className="px-3">
           {busy ? t("pf.deleting") : t("pf.deleteYes")}
         </AppButton>
         <AppButton variant="quiet" disabled={busy} onClick={() => setOpen(false)} className="px-3">
@@ -848,9 +847,24 @@ function Heading({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Figure({ label, children }: { label: string; children: React.ReactNode }) {
+/*
+ * Two across, not three: a phone's third of the row is some eighty pixels, and
+ * a cost of Rs. 1,234,567.89 is a hundred, so the figure broke between its
+ * digits. The weight is short and takes the whole first row.
+ */
+function Figure({
+  label,
+  wide = false,
+  children,
+}: {
+  label: string;
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="rounded-2xl border border-gold/20 bg-white px-3 py-3">
+    <div
+      className={`rounded-2xl border border-gold/20 bg-white px-3 py-3 ${wide ? "col-span-2" : ""}`}
+    >
       <dt className="text-[10px] font-semibold tracking-[0.15em] text-gold-deep uppercase">
         {label}
       </dt>

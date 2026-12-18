@@ -18,13 +18,15 @@ import { cn } from "@/lib/utils";
  * per screen. `gold` is the brand's own invitation — browsing, exploring,
  * sending something in — and it is the website's gold, not a second gold.
  * `quiet` is everything a customer might want and the screen does not need
- * them to do.
+ * them to do. `danger` is the one that cannot be taken back -- deleting an
+ * account -- and it is never a gradient: a red written over `primary` loses to
+ * the gem's green, which is a background image and paints over any colour.
  *
  * Full width by default, because every one of these sits in a column on a
  * phone and a button that stops short of the column edge is a button somebody
  * misses with a thumb.
  */
-type Variant = "primary" | "gold" | "quiet";
+type Variant = "primary" | "gold" | "quiet" | "danger";
 
 /*
  * `tap-flat` rather than the `active:translate-y-px` that was here.
@@ -48,6 +50,7 @@ const variants: Record<Variant, string> = {
   gold: "btn-gold shine relative overflow-hidden bg-gold text-primary active:brightness-105",
   quiet:
     "border border-gold/30 bg-white text-ink hover:border-gold/60 hover:bg-champagne/30 active:border-gold/60 active:bg-champagne/40",
+  danger: "bg-destructive text-white active:brightness-110",
 };
 
 type Shared = { variant?: Variant; children: ReactNode; className?: string };

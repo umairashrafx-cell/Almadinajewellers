@@ -63,6 +63,19 @@ function tola(t: T, g: number): string {
   return `${Number.isFinite(value) ? value.toFixed(3) : "—"} ${t.lang === "ur" ? "تولہ" : "tola"}`;
 }
 
+/** Who the gold came from or went to, under the day and weight in a book row.
+ *  A line of its own: a shop's name is usually Latin letters, and run on in an
+ *  Urdu line it broke at "Al-" and took the figures beside it into its own
+ *  direction. */
+function Counterparty({ name }: { name: string | null }) {
+  const trimmed = name?.trim();
+  return trimmed ? (
+    <span className="block truncate">
+      <bdi>{trimmed}</bdi>
+    </span>
+  ) : null;
+}
+
 /** What changed hands: all a purchase cost, making included, or what a sale
  *  brought in. The dashboard's recent list and the statement say the same. */
 function handed(entry: PortfolioEntry): number {
@@ -183,13 +196,12 @@ function Book({
               key={entry.id}
               itemKey={entry.id}
               label={`${t(entry.kind === "sale" ? "pf.sold" : "pf.bought")} · ${entry.purity}`}
-              description={[
-                day(t, entry.happened_on),
-                grams(t, Number(entry.weight_g)),
-                entry.counterparty?.trim() || null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              description={
+                <>
+                  {day(t, entry.happened_on)} · {grams(t, Number(entry.weight_g))}
+                  <Counterparty name={entry.counterparty} />
+                </>
+              }
               endContent={
                 <Text
                   type="body"
