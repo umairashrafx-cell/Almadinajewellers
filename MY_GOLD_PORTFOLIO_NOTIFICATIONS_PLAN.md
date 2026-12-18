@@ -4,8 +4,16 @@ Written as a plan for the owner to approve. **The owner said build it now (18
 December), and it is built in the same pull request**: the migration
 `20261219090000_portfolio_notifications.sql`, the notifier's
 `portfolio.ts`, and the two rows in Settings. Where the build differs from the
-plan below, §13 says how. The migration is applied and the function deployed by
-hand, only after the owner says so.
+plan below, §13 says how.
+
+**The server side went live on 18 December**, at the owner's "Haan, dono
+karo", in the order §13 gives: notify-enquiry first (version 13), then the
+migration, after a rolled-back run of it against the live database. That run
+found one thing, now fixed in the file: the project's default privileges grant
+every new function to `anon` directly, so `link_portfolio_device` is revoked
+from `anon` by name as well as from `PUBLIC`. Nobody receives anything until
+the app release that carries the Settings rows: until then no phone can be
+linked.
 
 Read `MY_GOLD_PORTFOLIO_AUDIT.md` §8 first. The spec asked for four
 notifications. Stage 7 built the one that needs no identity, the rate target.
