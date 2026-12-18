@@ -1692,6 +1692,37 @@ main h1 + .hairline {
  * Nothing scales, so no text is ever drawn at a size it was not set at. With
  * reduced motion asked for, a section is simply open or shut.
  */
+/*
+ * Each gem's colour as three bare oklch numbers, so it can be given any
+ * transparency as oklch(var(--fold-tint) / a). The same five as the gem-list
+ * above; keep them in step. Not color-mix(…, transparent): in the Android 14
+ * WebView (Chrome 113) a color-mix inside a box-shadow is drawn in the text
+ * colour, so the soft ring round an open section came out a thick black line.
+ */
+.fold-card {
+  --fold-tint: 0.75 0.14 75;
+}
+
+.gem-list > .fold-card:nth-child(5n + 1) {
+  --fold-tint: 0.62 0.16 158;
+}
+
+.gem-list > .fold-card:nth-child(5n + 2) {
+  --fold-tint: 0.7 0.14 75;
+}
+
+.gem-list > .fold-card:nth-child(5n + 3) {
+  --fold-tint: 0.64 0.12 205;
+}
+
+.gem-list > .fold-card:nth-child(5n + 4) {
+  --fold-tint: 0.62 0.2 10;
+}
+
+.gem-list > .fold-card:nth-child(5n + 5) {
+  --fold-tint: 0.58 0.17 300;
+}
+
 .fold-card {
   --fold-ms: 460ms;
   --fold-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1750,17 +1781,17 @@ main h1 + .hairline {
 
 /* The card's edge, in its gem, and a glow of the same under it. */
 .fold-card[data-open="true"] {
-  border-color: color-mix(in oklab, var(--gem, var(--gold)) 45%, transparent);
+  border-color: oklch(var(--fold-tint) / 0.45);
   box-shadow:
     0 1px 2px oklch(0.16 0.035 160 / 0.05),
-    0 0 0 3px color-mix(in oklab, var(--gem, var(--gold)) 10%, transparent),
-    0 14px 30px -14px color-mix(in oklab, var(--gem, var(--gold)) 45%, transparent);
+    0 0 0 3px oklch(var(--fold-tint) / 0.1),
+    0 14px 30px -14px oklch(var(--fold-tint) / 0.45);
 }
 
 .dark .fold-card[data-open="true"] {
   box-shadow:
     0 0 0 1px oklch(1 0 0 / 0.06),
-    0 0 0 3px color-mix(in oklab, var(--gem, var(--gold)) 16%, transparent),
+    0 0 0 3px oklch(var(--fold-tint) / 0.16),
     0 14px 30px -12px oklch(0 0 0 / 0.5);
 }
 
@@ -1772,16 +1803,16 @@ main h1 + .hairline {
 }
 
 .fold-card[data-open="true"] .fold-chip {
-  background: color-mix(in oklab, var(--gem, var(--gold)) 26%, transparent);
+  background: oklch(var(--fold-tint) / 0.26);
   box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, var(--gem, var(--gold)) 40%, transparent),
-    0 0 0 4px color-mix(in oklab, var(--gem, var(--gold)) 10%, transparent);
+    inset 0 0 0 1px oklch(var(--fold-tint) / 0.4),
+    0 0 0 4px oklch(var(--fold-tint) / 0.1);
 }
 
 /* The chevron, in a small disc, turning with a touch of overshoot. */
 .fold-turn {
   color: var(--gem, var(--gold-deep));
-  background: color-mix(in oklab, var(--gem, var(--gold)) 10%, transparent);
+  background: oklch(var(--fold-tint) / 0.1);
   transition:
     transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1),
     background-color 400ms ease;
@@ -1789,7 +1820,7 @@ main h1 + .hairline {
 
 .fold-card[data-open="true"] .fold-turn {
   transform: rotate(180deg);
-  background: color-mix(in oklab, var(--gem, var(--gold)) 20%, transparent);
+  background: oklch(var(--fold-tint) / 0.2);
 }
 
 /* One band of light across the header as it opens. */
@@ -1810,9 +1841,9 @@ main h1 + .hairline {
   background: linear-gradient(
     100deg,
     transparent,
-    color-mix(in oklab, var(--gem, var(--gold)) 22%, transparent) 40%,
+    oklch(var(--fold-tint) / 0.22) 40%,
     oklch(1 0 0 / 0.45) 50%,
-    color-mix(in oklab, var(--gem, var(--gold)) 22%, transparent) 60%,
+    oklch(var(--fold-tint) / 0.22) 60%,
     transparent
   );
 }
