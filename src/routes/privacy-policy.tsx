@@ -12,7 +12,7 @@ import { SITE, STORES, whatsappLink } from "@/lib/site";
 import { EnglishMain } from "@/components/page/EnglishMain";
 
 /** Change this whenever a section below changes. */
-const LAST_UPDATED = "17 December 2026";
+const LAST_UPDATED = "18 December 2026";
 
 export const Route = createFileRoute("/privacy-policy")({
   head: () => {
@@ -115,6 +115,13 @@ const SECTIONS: Section[] = [
             back; and the gold you record in it: dates, weights, purities, rates, amounts paid,
             charges, and any names or notes you add. We use these only to show you your own
             portfolio.
+          </li>
+          <li>
+            <strong>Gold alerts in My Gold Portfolio</strong> — if you are signed in and turn on the
+            weekly summary or the alert for when your gold passes a mark, we tie your phone&rsquo;s
+            notification token to your account, so that the message can be about your own gold. Turn
+            both off, or sign out, and the tie is removed. The app&rsquo;s fingerprint lock is
+            checked by your phone itself: no fingerprint ever reaches us.
           </li>
         </ul>
         <p>
@@ -233,7 +240,8 @@ const SECTIONS: Section[] = [
         <p>
           Rate alerts are yours to switch off in the app, on the gold rate page, which deletes your
           phone&rsquo;s notification token from our records at once. Uninstalling the app has the
-          same effect the next time we try to send to it.
+          same effect the next time we try to send to it. Gold alerts are switched off the same way,
+          in the app&rsquo;s Settings, or by signing out.
         </p>
         <p>
           You do not need an account to use our website or app. If you made one, see{" "}

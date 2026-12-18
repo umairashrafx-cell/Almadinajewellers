@@ -117,6 +117,29 @@ Weighed Honestly, Made Beautifully.
 
 ## What's new (500 characters max)
 
+For version 2.12 (versionCode 19):
+
+```
+My Gold Portfolio grows: every entry in one book you can search, edit and send
+as a PDF, a chart of what your gold is worth, a weekly summary, an alert when
+your gold gains, and a rate target in Settings. Your Mera hisaab number and PIN
+open it too. New: a fingerprint lock for Mera hisaab and My Gold Portfolio, with
+your PIN always the way in. Settings now folds into tidy sections.
+```
+
+Urdu (for the Urdu listing):
+
+```
+”میرا سونا“ میں اضافہ: تمام اندراجات ایک جگہ، تلاش، تبدیلی اور PDF کے ساتھ؛
+آپ کے سونے کی قیمت کا چارٹ؛ ہفتہ وار خلاصہ؛ سونا ایک حد پار کرے تو اطلاع؛ اور
+سیٹنگز میں ریٹ کا ہدف۔ میرا حساب والا نمبر اور PIN یہاں بھی چلتا ہے۔ نیا:
+میرا حساب اور میرا سونا کے لیے فنگر پرنٹ لاک، اور PIN ہمیشہ متبادل۔ سیٹنگز
+اب صاف حصوں میں بند ہوتی ہیں۔
+```
+
+2.12 changes no Data safety answer; see _Gold alerts and the fingerprint lock
+(2.12)_ under Data safety below.
+
 For version 2.11 (versionCode 18):
 
 ```
@@ -361,6 +384,16 @@ the shop publishes its board. The token it registers is declared above under
 functionality** — and it is deleted when the alerts are turned off. The privacy
 policy describes it under "Rate alerts in the app"; the two must agree.
 
+**Gold alerts and the fingerprint lock (2.12).** No answer on the form
+changes. With My Gold Portfolio's weekly summary or gain alert on, the same
+notification token is tied to the customer's account, so the message can be
+about their own gold; the tie goes when both are off or they sign out. That is
+still **Device or other IDs**, collected, not shared, optional, **App
+functionality**, which is already declared; Play's form has no "linked to the
+user" question. The privacy policy says so under "Gold alerts in My Gold
+Portfolio". The fingerprint lock is checked by Android on the phone and only
+yes or no reaches the app, so there is nothing to declare.
+
 **Analytics: both are ON.** Google Analytics and the Meta Pixel run on the
 website the app displays, so Data safety must declare, under **App activity →
 App interactions**, **Device or other IDs** and **Location → Approximate
@@ -398,8 +431,8 @@ it is what Play's link verification reads.
 1. Website PR merged and live. The app reads the live site, so anything the
    release depends on has to be there first.
 2. Read the live **versionCode** off the Play Console and raise the one in
-   `mobile/android/app/build.gradle` above it. Release 17 (2.10) was built on
-   8 December 2026, so the repository is set to **18 (2.11)**. _App bundle
+   `mobile/android/app/build.gradle` above it. Release 18 (2.11) was built on
+   17 December 2026, so the repository is set to **19 (2.12)**. _App bundle
    explorer_ lists every code
    uploaded, test tracks included, and is the quickest place to check.
 3. `cd mobile && bun run release`, with `android/keystore.properties` pointing

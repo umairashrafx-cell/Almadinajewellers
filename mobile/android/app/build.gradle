@@ -33,8 +33,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         /*
          * Play takes an update only if versionCode is higher than the live one.
-         * Release 17 (2.10) was built on 8 December 2026, so this is 18. Play
-         * takes 18 whether or not 17 was ever uploaded; it only has to be
+         * Release 18 (2.11) was built on 17 December 2026, so this is 19. Play
+         * takes 19 whether or not 18 was ever uploaded; it only has to be
          * higher than the live one.
          *
          * Read the live number off the Console before every release — what is
@@ -43,7 +43,12 @@ android {
          * already gone out, and a bundle built against it would have been
          * rejected at upload.
          *
-         * versionName is what a customer sees. 2.11 gives every tab its own
+         * versionName is what a customer sees. 2.12 grows My Gold Portfolio
+         * (every entry in one book to search, edit and send; a chart of what
+         * the gold is worth; a weekly summary and a gain alert; a rate target
+         * in Settings), lets the Mera hisaab number and PIN open it, adds an
+         * optional fingerprint lock over both, and folds Settings into
+         * sections. 2.11 gives every tab its own
          * gem colour, slides each screen in, and rolls the rate's digits into
          * place; adds My Gold Portfolio (a customer's own record of the gold
          * they buy and sell, valued at today's board, with an account they
@@ -89,8 +94,8 @@ android {
          * prices and a TradingView gold chart and added tola
          * weights; 2.1.1 added the one-time Play review prompt.
          */
-        versionCode 18
-        versionName "2.11"
+        versionCode 19
+        versionName "2.12"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
