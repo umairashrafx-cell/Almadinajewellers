@@ -152,7 +152,11 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.link_portfolio_device(text, boolean, integer, text) FROM PUBLIC;
+-- From anon by name as well as from PUBLIC: the project's default privileges
+-- grant every new function in public to anon directly, so revoking PUBLIC
+-- alone leaves anon able to call it. Harmless here (no session, no link), but
+-- only a signed-in customer has any business calling it.
+REVOKE ALL ON FUNCTION public.link_portfolio_device(text, boolean, integer, text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.unlink_portfolio_device(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.link_portfolio_device(text, boolean, integer, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.unlink_portfolio_device(text) TO anon, authenticated;
