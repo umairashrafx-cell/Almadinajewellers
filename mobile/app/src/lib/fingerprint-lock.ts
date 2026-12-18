@@ -4,12 +4,14 @@ import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
- * Mera hisaab behind the phone's fingerprint, for the customer who asks.
+ * Mera hisaab behind the phone's fingerprint, for the customer who asks, and
+ * My Gold Portfolio with it, since the two open on one sign-in.
  *
  * A signed-in phone opens straight to somebody's balance, and a phone is
  * handed to children, left on counters and lent to cousins. With the lock on,
  * the book stays shut until the phone's own fingerprint check passes, or until
- * the customer types their PIN again.
+ * the customer types their PIN again. "The book" below means both screens:
+ * one lock, opened once for both.
  *
  * What it is not: a second password on the account. The session stays on the
  * phone exactly as before; the lock is a door in front of one screen. The PIN
