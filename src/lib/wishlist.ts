@@ -207,7 +207,7 @@ function hydrate() {
         } else if (prefs.bridged && !joinedBefore()) {
           /*
            * The first time the website's half of the app has reached
-           * Preferences at all: until lib/bridge-preferences.ts it never
+           * Preferences at all: until lib/bare-bridge.ts it never
            * could, so a heart tapped on the website inside the app is only
            * here. Preferences wins from now on, but on this one read it would
            * quietly drop those hearts. Join the two, once. It is the one union

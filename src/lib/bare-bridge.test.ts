@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BRIDGE_TIMEOUT_MS,
   bareBridge,
+  bridgeClient,
   bridgedPreferences,
   type NativeBridge,
-} from "./bridge-preferences";
+} from "./bare-bridge";
 
 /**
  * Preferences spoken straight to Capacitor's native side, as the website's
@@ -191,5 +192,75 @@ describe("bridgedPreferences", () => {
 
     bridgedPreferences(fakeNative().bridge, capacitor);
     expect(capacitor.fromNative).toBe(fromNative);
+  });
+});
+
+describe("bridgeClient", () => {
+  it("is one client per bridge, so two plugins do not fight over onmessage", async () => {
+    const { bridge } = fakeNative(new Map([["k", "v"]]));
+
+    const client = bridgeClient(bridge);
+    expect(bridgeClient(bridge)).toBe(client);
+
+    // Preferences made afterwards still hears its replies.
+    const prefs = bridgedPreferences(bridge);
+    expect(await prefs.get({ key: "k" })).toEqual({ value: "v" });
+  });
+
+  it("gives a call that waits on a person its own, longer patience", async () => {
+    vi.useFakeTimers();
+    const sent: string[] = [];
+    const bridge: NativeBridge = { onmessage: null, postMessage: (m) => void sent.push(m) };
+    const client = bridgeClient(bridge);
+
+    let answered = false;
+    const asking = client.call("PushNotifications", "requestPermissions", {}, 60_000).then(() => {
+      answered = true;
+    });
+
+    await vi.advanceTimersByTimeAsync(BRIDGE_TIMEOUT_MS * 2);
+    const { callbackId } = JSON.parse(sent[0] ?? "{}") as { callbackId: string };
+    bridge.onmessage?.({
+      data: JSON.stringify({ callbackId, success: true, data: { receive: "granted" } }),
+    });
+    await asking;
+    expect(answered).toBe(true);
+  });
+
+  it("hears an event every time it happens, until removed", async () => {
+    const sent: Array<{ callbackId: string; methodName: string; options: unknown }> = [];
+    const bridge: NativeBridge = {
+      onmessage: null,
+      postMessage: (m) => void sent.push(JSON.parse(m) as (typeof sent)[number]),
+    };
+    const client = bridgeClient(bridge);
+    const heard: unknown[] = [];
+
+    const handle = client.listen("PushNotifications", "registration", (data) => heard.push(data));
+    expect(sent[0]).toMatchObject({
+      methodName: "addListener",
+      options: { eventName: "registration" },
+    });
+
+    const id = sent[0]?.callbackId;
+    const event = (value: string) =>
+      bridge.onmessage?.({
+        data: JSON.stringify({ callbackId: id, success: true, save: true, data: { value } }),
+      });
+
+    event("one");
+    event("two");
+    expect(heard).toEqual([{ value: "one" }, { value: "two" }]);
+
+    await handle.remove();
+    // Fire and forget, the way native-bridge.js sends a call nobody waits on.
+    expect(sent[1]).toMatchObject({
+      callbackId: "-1",
+      methodName: "removeListener",
+      options: { eventName: "registration", callbackId: id },
+    });
+
+    event("three");
+    expect(heard).toHaveLength(2);
   });
 });

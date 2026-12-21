@@ -13,8 +13,9 @@ import { openShop } from "../lib/shop";
 /**
  * What rate alerts need on every launch, done where the app actually opens.
  *
- * The website half of the app does this in PushBridge, which hangs off the
- * site's router — and the app does not open on the website. It opens here, on
+ * The website half of the app once did this in PushBridge, which hangs off
+ * the site's router — but the app does not open on the website, and the token
+ * is now refreshed only here (lib/push.ts says why). It opens here, on
  * the bundled screens, which is where a customer who installed this to read
  * the board will spend all of their time. So for them the housekeeping was
  * never done at all: Firebase reissues a token whenever it likes, the shop

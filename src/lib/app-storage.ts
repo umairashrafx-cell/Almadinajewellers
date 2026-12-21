@@ -12,11 +12,11 @@
  * lib/cart.ts follows it.
  */
 
-import { bareBridge, bridgedPreferences, type KeyValueStore } from "./bridge-preferences";
+import { bareBridge, bridgedPreferences, type KeyValueStore } from "./bare-bridge";
 
 /**
  * What a store gets back. `bridged` is true on the website's half of the app,
- * where Preferences is reached by hand (lib/bridge-preferences.ts) -- and
+ * where Preferences is reached by hand (lib/bare-bridge.ts) -- and
  * where, until that was so, nothing this origin wrote ever reached it.
  */
 export type AppPreferences = { plugin: KeyValueStore; bridged: boolean };
@@ -37,7 +37,7 @@ async function resolvePreferences(): Promise<AppPreferences | null> {
     /*
      * The website inside the app: native, but without Capacitor's bridge
      * script, so the plugin below could only ever reject. Talk to the native
-     * side directly instead. lib/bridge-preferences.ts has the whole story.
+     * side directly instead. lib/bare-bridge.ts has the whole story.
      */
     const bridge = bareBridge(window);
     if (bridge) return { plugin: bridgedPreferences(bridge, Capacitor), bridged: true };
