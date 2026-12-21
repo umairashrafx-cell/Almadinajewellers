@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, ChevronRight, Loader2, Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { Check, ChevronRight, Loader2, ShoppingBag, X } from "lucide-react";
 
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
@@ -49,7 +49,7 @@ export const Route = createFileRoute("/cart")({
 });
 
 function CartPage() {
-  const { lines, ready, setQuantity, remove, clear, keepOnly } = useCart();
+  const { lines, ready, remove, clear, keepOnly } = useCart();
   const [placed, setPlaced] = useState<{
     order: PlacedOrder;
     lines: OrderLine[];
@@ -183,11 +183,8 @@ function CartPage() {
                           {formatGrams(listedWeightG(line.product))}
                         </p>
 
+                        {/* No quantity to choose: each piece is the only one (lib/cart.ts). */}
                         <div className="mt-4 flex flex-wrap items-center gap-4">
-                          <Quantity
-                            value={line.quantity}
-                            onChange={(q) => setQuantity(line.product.sku, q)}
-                          />
                           <button
                             type="button"
                             onClick={() => remove(line.product.sku)}
@@ -239,32 +236,6 @@ function Breadcrumb({ current }: { current: string }) {
         </li>
       </ol>
     </nav>
-  );
-}
-
-function Quantity({ value, onChange }: { value: number; onChange: (q: number) => void }) {
-  return (
-    <div className="inline-flex items-center border border-gold/40">
-      <button
-        type="button"
-        onClick={() => onChange(value - 1)}
-        aria-label="Reduce quantity"
-        className="grid h-9 w-9 place-items-center text-primary transition-colors hover:bg-champagne/40"
-      >
-        <Minus className="h-3.5 w-3.5" strokeWidth={1.5} />
-      </button>
-      <span className="nums w-10 text-center text-sm" aria-live="polite">
-        {value}
-      </span>
-      <button
-        type="button"
-        onClick={() => onChange(value + 1)}
-        aria-label="Increase quantity"
-        className="grid h-9 w-9 place-items-center text-primary transition-colors hover:bg-champagne/40"
-      >
-        <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-      </button>
-    </div>
   );
 }
 
