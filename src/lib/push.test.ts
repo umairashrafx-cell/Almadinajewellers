@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Rate alerts, exercised against plugins that behave like the real ones.
@@ -57,6 +57,12 @@ let signedInAs: string | null = null;
 /** The notification channels the code under test asked Android to make. */
 const channels: string[] = [];
 
+/**
+ * True on the website's half of the app, where Capacitor's bridge script was
+ * never injected: every plugin call rejects there, as it did on the emulator.
+ */
+let unreachable = false;
+
 /** Whoever is waiting for Firebase to answer register(). */
 let onRegistration: ((token: { value: string }) => void) | undefined;
 
@@ -89,6 +95,11 @@ function origin() {
 function asPlugin<T extends object>(implemented: T): T {
   return new Proxy(implemented, {
     get(target, prop, receiver) {
+      if (prop in target && unreachable) {
+        return async () => {
+          throw new Error(`"Plugin" plugin is not implemented on android`);
+        };
+      }
       if (prop in target) return Reflect.get(target, prop, receiver);
       throw new Error(`"Plugin.${String(prop)}()" is not implemented on android`);
     },
@@ -154,6 +165,7 @@ const {
   enableRateAlerts,
   forgetPortfolioLink,
   inApp,
+  onNotificationTap,
   portfolioAlertStatus,
   pushStatus,
   readPortfolioTie,
@@ -172,6 +184,7 @@ beforeEach(() => {
   channels.length = 0;
   onRegistration = undefined;
   signedInAs = null;
+  unreachable = false;
   origin();
   // The module logs what it could not do, which is the behaviour under test
   // in half of these and noise in the test output.
@@ -716,5 +729,158 @@ describe("telling a phone about its owner's gold", () => {
     failing.set("unlink_portfolio_device", { code: "500", message: "down" });
 
     await expect(forgetPortfolioLink()).resolves.toBeUndefined();
+  });
+});
+
+/**
+ * The website's half of the app: the native side answering over
+ * `androidBridge`, in Capacitor's own message format, from the same state the
+ * plugin mocks above use. Those mocks reject here, as the real plugins do, so
+ * anything that still reached for one would fail these tests.
+ */
+function nativeSide() {
+  const events = new Map<string, string>();
+  const seen: string[] = [];
+
+  const bridge = {
+    onmessage: null as null | ((event: { data: unknown }) => void),
+    postMessage(message: string): void {
+      const call = JSON.parse(message) as {
+        callbackId: string;
+        pluginId: string;
+        methodName: string;
+        options: Record<string, string>;
+      };
+      seen.push(`${call.pluginId}.${call.methodName}`);
+
+      const answer = (data: unknown, callbackId = call.callbackId): void => {
+        setTimeout(() =>
+          bridge.onmessage?.({ data: JSON.stringify({ callbackId, success: true, data }) }),
+        );
+      };
+      const { key = "", value = "", id = "", eventName = "" } = call.options;
+
+      switch (`${call.pluginId}.${call.methodName}`) {
+        case "Preferences.get":
+          return answer({ value: preferences.has(key) ? preferences.get(key) : null });
+        case "Preferences.set":
+          preferences.set(key, value);
+          return answer({});
+        case "Preferences.remove":
+          preferences.delete(key);
+          return answer({});
+        case "PushNotifications.checkPermissions":
+        case "PushNotifications.requestPermissions":
+          return answer({ receive: permission });
+        case "PushNotifications.createChannel":
+          channels.push(id);
+          return answer({});
+        case "PushNotifications.register": {
+          answer({});
+          // Firebase answers through the event, as on a phone.
+          const listener = events.get("registration");
+          if (listener) answer({ value: TOKEN }, listener);
+          return;
+        }
+        case "PushNotifications.unregister":
+          return answer({});
+        case "PushNotifications.addListener":
+          // Kept open, and answered once per event. Nothing comes back now.
+          events.set(eventName, call.callbackId);
+          return;
+        case "PushNotifications.removeListener":
+          events.delete(eventName);
+          return;
+      }
+    },
+  };
+
+  /** What the native side does when somebody taps a notification. */
+  const tap = (path: string) => {
+    const listener = events.get("pushNotificationActionPerformed");
+    if (!listener) return false;
+    bridge.onmessage?.({
+      data: JSON.stringify({
+        callbackId: listener,
+        success: true,
+        data: { actionId: "tap", notification: { data: { path } } },
+      }),
+    });
+    return true;
+  };
+
+  return { bridge, seen, tap };
+}
+
+describe("on the website's half of the app", () => {
+  let native_: ReturnType<typeof nativeSide>;
+
+  beforeEach(() => {
+    native = true;
+    unreachable = true;
+    native_ = nativeSide();
+    globalThis.window = {
+      androidBridge: native_.bridge,
+      Capacitor: {},
+    } as unknown as Window & typeof globalThis;
+  });
+
+  afterEach(() => {
+    // The rest of this file runs with no window at all, as it always has.
+    delete (globalThis as { window?: unknown }).window;
+  });
+
+  it("shows the card, reading the state the app's half stored", async () => {
+    // Before, every call rejected here and the card read "unsupported".
+    preferences.set(WANTED_KEY, "yes");
+    await expect(alertState()).resolves.toBe("on");
+    expect(native_.seen).toContain("PushNotifications.checkPermissions");
+  });
+
+  it("turns the daily rate on, through the same subscription as the app", async () => {
+    await expect(enableRateAlerts()).resolves.toBe("on");
+
+    expect(calls.map((call) => call.name)).toEqual(["set_push_preferences"]);
+    expect(channels).toEqual(["rates"]);
+    // Kept where the app's own Settings screen will read it.
+    expect(preferences.get("amj:push-token")).toBe(TOKEN);
+    expect(JSON.parse(preferences.get("amj:push-prefs") ?? "{}")).toMatchObject({
+      rate: "daily",
+    });
+    await expect(alertState()).resolves.toBe("on");
+  });
+
+  it("turns it off again, and the shop forgets the phone", async () => {
+    await enableRateAlerts();
+    calls.length = 0;
+
+    await expect(disableRateAlerts()).resolves.toBe("off");
+    expect(calls.map((call) => call.name)).toEqual(["forget_push_device"]);
+    expect(native_.seen).toContain("PushNotifications.unregister");
+  });
+
+  it("says blocked when Android's permission was taken away", async () => {
+    permission = "denied";
+    await expect(alertState()).resolves.toBe("blocked");
+  });
+
+  it("leaves the launch housekeeping to the app's own half", async () => {
+    preferences.set(WANTED_KEY, "yes");
+    await refreshRegistration();
+
+    expect(calls).toEqual([]);
+    expect(native_.seen).not.toContain("PushNotifications.register");
+  });
+
+  it("opens the page a tapped notification points at", async () => {
+    const opened: string[] = [];
+    const stop = await onNotificationTap((path) => opened.push(path));
+
+    expect(native_.tap("/gold-rate-in-mandi-bahauddin-today")).toBe(true);
+    expect(opened).toEqual(["/gold-rate-in-mandi-bahauddin-today"]);
+
+    stop();
+    await vi.waitFor(() => expect(native_.seen).toContain("PushNotifications.removeListener"));
+    expect(native_.tap("/new-arrivals")).toBe(false);
   });
 });

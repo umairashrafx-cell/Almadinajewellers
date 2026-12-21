@@ -1,16 +1,19 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { onNotificationTap, refreshRegistration } from "@/lib/push";
+import { onNotificationTap } from "@/lib/push";
 
 /**
- * The two things rate alerts need on every page, not just the one that offers
- * them: somewhere for a tapped notification to land, and a fresh token.
+ * Somewhere for a tapped notification to land, on every page of the website
+ * inside the app, not just the one that offers rate alerts.
  *
- * Renders nothing, and in a browser it does nothing — the module behind it is
- * only imported once the app has said it is the app. It sits in the root so a
- * notification tapped while the app was closed is still caught, whichever page
- * the app happens to open on.
+ * Renders nothing, and in a browser it does nothing: onNotificationTap returns
+ * at once outside the app. It sits in the root so a notification tapped while
+ * the website is showing is caught, whichever page that is.
+ *
+ * The token's housekeeping used to be here too. The app's own half does it as
+ * it launches (mobile/app/src/components/PushHousekeeping.tsx), and the app
+ * never opens on the website, so lib/push.ts leaves it to that half.
  */
 export function PushBridge() {
   const router = useRouter();
@@ -25,9 +28,6 @@ export function PushBridge() {
       if (cancelled) remove();
       else stop = remove;
     });
-
-    // Not on the tap path: this is the launch doing its housekeeping.
-    void refreshRegistration();
 
     return () => {
       cancelled = true;

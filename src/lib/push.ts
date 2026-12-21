@@ -1,6 +1,9 @@
+import type { PushNotificationsPlugin } from "@capacitor/push-notifications";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
+
+import { bareBridge, bridgeClient, bridgedPreferences, type BridgeClient } from "./bare-bridge";
 
 /**
  * What the shop may send this phone: the day's rate, a change to it, and word
@@ -310,6 +313,14 @@ async function appStore() {
   if (!(await inApp())) return null;
 
   try {
+    // The website's half of the app: the plugin cannot reach the native side
+    // from there, so Preferences is spoken to by hand. lib/bare-bridge.ts.
+    const bridge = websiteHalf();
+    if (bridge) {
+      const { Capacitor } = await import("@capacitor/core");
+      return { plugin: bridgedPreferences(bridge, Capacitor) };
+    }
+
     const { Preferences } = await import("@capacitor/preferences");
 
     /*
@@ -415,9 +426,75 @@ export async function inApp(): Promise<boolean> {
  * alerts on, or turn them off. A browser never reached it: inApp() answers
  * false first, which is why nothing here showed up in a test or a preview.
  */
-async function pushNotifications() {
+async function pushNotifications(): Promise<{ plugin: PushLike }> {
+  const bridge = websiteHalf();
+  if (bridge) {
+    const { Capacitor } = await import("@capacitor/core");
+    return { plugin: bridgedPush(bridgeClient(bridge, Capacitor)) };
+  }
+
   const { PushNotifications } = await import("@capacitor/push-notifications");
   return { plugin: PushNotifications };
+}
+
+/** The part of the push plugin this file uses. */
+type PushLike = Pick<
+  PushNotificationsPlugin,
+  | "checkPermissions"
+  | "requestPermissions"
+  | "createChannel"
+  | "register"
+  | "unregister"
+  | "addListener"
+>;
+
+/**
+ * The bridge when this is the website's half of the app, where Capacitor's
+ * own bridge script never ran. null in a browser and on the app's own origin.
+ */
+function websiteHalf() {
+  return bareBridge(typeof window === "undefined" ? null : window);
+}
+
+/**
+ * How long Android's permission prompt may sit on the screen. A person is
+ * reading it; the usual few seconds would give up on them mid-thought.
+ */
+const PROMPT_TIMEOUT_MS = 120_000;
+
+/**
+ * The push plugin for the website's half of the app, over the bridge.
+ *
+ * The rate card on the website's rate page reads and changes the very same
+ * subscription the app's Settings screen does: one phone, one Firebase token,
+ * one row on the shop's side, and its record kept in Preferences, which both
+ * halves can now read. Until this, every call below rejected there, the card
+ * read "unsupported", and it drew nothing at all.
+ */
+function bridgedPush(client: BridgeClient): PushLike {
+  const call = (methodName: string, options?: Record<string, unknown>, timeoutMs?: number) =>
+    client.call("PushNotifications", methodName, options, timeoutMs);
+
+  const push = {
+    checkPermissions: () => call("checkPermissions"),
+    requestPermissions: () => call("requestPermissions", {}, PROMPT_TIMEOUT_MS),
+    createChannel: async (channel: Record<string, unknown>) => {
+      await call("createChannel", channel);
+    },
+    register: async () => {
+      await call("register");
+    },
+    unregister: async () => {
+      await call("unregister");
+    },
+    addListener: async (eventName: string, listener: (data: unknown) => void) =>
+      client.listen("PushNotifications", eventName, listener),
+  };
+
+  // addListener is overloaded by event in the plugin's types; one function
+  // stands for all of them here, and the native side sends each event's own
+  // shape.
+  return push as unknown as PushLike;
 }
 
 /**
@@ -774,6 +851,14 @@ export async function disableRateAlerts(): Promise<AlertState> {
  * last_seen_at either way.
  */
 export async function refreshRegistration(): Promise<void> {
+  /*
+   * Not from the website's half of the app. The app's own half does this as
+   * it launches (PushHousekeeping), and the website's half reloads on every
+   * visit to it: now that it can reach the plugin, doing it here as well
+   * would register and write to the shop once per page the customer opens.
+   */
+  if (websiteHalf()) return;
+
   if ((await recalled(WANTED_KEY)) !== "yes") return;
 
   const { state, prefs } = await pushStatus();

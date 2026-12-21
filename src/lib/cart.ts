@@ -223,7 +223,7 @@ function hydrate() {
         } else if (prefs.bridged && !joinedBefore()) {
           /*
            * The first time the website's half of the app has reached
-           * Preferences at all. Until lib/bridge-preferences.ts it never
+           * Preferences at all. Until lib/bare-bridge.ts it never
            * could, so a piece added on the website's own pages inside the app
            * is only here. Preferences wins from now on, but not on this one
            * read, or those pieces would quietly vanish: join the two, once.
