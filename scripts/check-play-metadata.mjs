@@ -39,8 +39,11 @@ const file = resolve(
 );
 const source = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 
-/** The title agreed on 17 November 2026; see docs/aso/ASO_PLAN.md. */
-const AGREED_TITLE = "Al-Madina: Gold Rate Pakistan";
+/**
+ * The title agreed with the owner on 22 December 2026: his own wording with
+ * "Gold Rate" back in it. See docs/aso/ASO_PLAN.md.
+ */
+const AGREED_TITLE = "Al Madina Gold Rate & Jewelry";
 
 const FIELDS = [
   { heading: "Title", limit: 30 },

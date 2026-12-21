@@ -2,9 +2,10 @@
 
 The listing text for `com.almadinajeweller.app`: the default English (en-US)
 listing, and an Urdu (ur) translation of it. The first version went live on
-16 November 2026. This revision, from 17 November, is the search pass in
-[`ASO_PLAN.md`](ASO_PLAN.md): it puts "Pakistan" in the title and adds the
-Roman-Urdu and Urdu ways people actually ask for the rate.
+16 November 2026. The search pass of 17 November, in
+[`ASO_PLAN.md`](ASO_PLAN.md), added the Roman-Urdu and Urdu ways people
+actually ask for the rate. The English title is the one from 22 December,
+which keeps the owner's wording and puts "Gold Rate" back in it.
 
 Every feature named below is one [`FEATURE_AUDIT.md`](FEATURE_AUDIT.md) marks
 **Implemented**, found by reading the app's code, not by trusting an older
@@ -28,7 +29,7 @@ it from there, so keep each one a single block.
 Play limit: 30 characters.
 
 ```text
-Al-Madina: Gold Rate Pakistan
+Al Madina Gold Rate & Jewelry
 ```
 
 ## Short description
@@ -220,8 +221,12 @@ Aaj ka gold rate aur sone ka rate, per tola aur per gram — Mandi Bahauddin ke 
 
 - **Title change.** The title went from `Al-Madina Jewellers: Gold Rate` to
   `Al-Madina: Gold Rate Pakistan` on 17 November, for the reason in
-  [`ASO_PLAN.md`](ASO_PLAN.md). A title change is a listing edit, which Play
-  reviews like an update; the app itself does not change. Play forbids emoji,
+  [`ASO_PLAN.md`](ASO_PLAN.md). The owner then set it to
+  `Al Madina Gold & Jewellery` in the Console. On 22 December, with no rank
+  moved, "Rate" went back in: `Al Madina Gold Rate & Jewelry`. "Jewellery"
+  would make it 31 characters, one over Play's limit. A title change is a
+  listing edit, which Play reviews like an update; the app itself does not
+  change. Play forbids emoji,
   ALL-CAPS words and ranking claims ("best", "#1") in a title, and the check
   script refuses all three.
 - **Urdu.** The default listing carries Urdu script and Roman Urdu, which is
