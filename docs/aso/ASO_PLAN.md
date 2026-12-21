@@ -108,6 +108,19 @@ ratings and installs, not text. In the Console, watch Grow users → **Device
 impressions** (how often Play shows the app) rather than installs: impressions
 are what the search changes move first.
 
+### 22 December 2026, five weeks on
+
+No search moved: still #2 for "al madina jewellers" and outside the top 20 for
+all eleven others, with the same leaders. The listing was not the one above by
+then. The owner had set the English title to "Al Madina Gold & Jewellery",
+with no "Gold Rate" in it, while every app ranking for "gold rate" has those
+words in its title. The Urdu title, the Finance category and the developer
+name "Al-Madina Jewellers" were live. Play showed 50+ downloads and no ratings.
+
+The owner chose to put "Gold Rate" back. The title became "Al Madina Gold Rate
+& Jewelry", his own wording plus "Rate", within the 30 characters. Measure
+again two weeks after it is published.
+
 When impressions pass a few thousand a month, a **store listing experiment**
 (Grow users → Store listing experiments) can test a second icon or short
 description against the current one. Below that, an experiment would take
