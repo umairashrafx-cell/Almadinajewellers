@@ -49,8 +49,19 @@ export type Cart = {
   ready: boolean;
 };
 
-/** Nobody is ordering ninety-nine bridal sets; this is a typo guard. */
-export const MAX_QUANTITY = 20;
+/**
+ * One of each piece, never more.
+ *
+ * Every SKU is one piece in the case, not a design the shop keeps in stock:
+ * when it sells, the admin marks that piece sold and it leaves the site. So
+ * "two of these" asks for a piece that does not exist. A line read from
+ * storage with more (written before this, when the cap was 20) is read as
+ * one, and the order sends one.
+ *
+ * The quantity stays in the line and in the order, because the orders table,
+ * the shop's notification and older copies of the app all expect it.
+ */
+export const MAX_QUANTITY = 1;
 
 /**
  * The same object for the server render and for the first client render, so

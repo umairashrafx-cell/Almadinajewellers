@@ -35,6 +35,7 @@ export const SITE_STRINGS = defineStrings({
   "nav.wishlistCount": ["Wishlist, {n} saved", "پسندیدہ، {n} محفوظ"],
   "nav.order": ["Your order", "آپ کا آرڈر"],
   "nav.orderCount": ["Your order, {n} pieces", "آپ کا آرڈر، {n} زیور"],
+  "nav.orderCountOne": ["Your order, {n} piece", "آپ کا آرڈر، {n} زیور"],
   "nav.whatsapp": ["Chat on WhatsApp", "واٹس ایپ پر بات کریں"],
   "nav.playStore": ["Get our app on Google Play", "گوگل پلے سے ہماری ایپ لیں"],
   "nav.openMenu": ["Open menu", "مینو کھولیں"],

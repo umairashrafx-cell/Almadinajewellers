@@ -144,10 +144,23 @@ beforeEach(() => {
 
 describe("in a browser", () => {
   it("reads localStorage straight away, with no waiting", async () => {
-    origin([{ sku: "AMJ-1", quantity: 2 }]);
+    origin([{ sku: "AMJ-1", quantity: 1 }]);
     const store = await load();
 
-    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 2 }]);
+    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 1 }]);
+  });
+
+  it("reads a line kept with more than one, from before the cap, as one", async () => {
+    origin([
+      { sku: "AMJ-1", quantity: 3 },
+      { sku: "AMJ-2", quantity: 1 },
+    ]);
+    const store = await load();
+
+    expect(store.snapshot().lines).toEqual([
+      { sku: "AMJ-1", quantity: 1 },
+      { sku: "AMJ-2", quantity: 1 },
+    ]);
   });
 
   it("saves to localStorage and never reaches for Preferences", async () => {
@@ -160,27 +173,28 @@ describe("in a browser", () => {
     await vi.waitFor(() => expect(preferences.size).toBe(0));
   });
 
-  it("adds to the quantity of a piece already in the cart", async () => {
+  it("leaves a piece already in the cart at one when it is added again", async () => {
     const store = await load();
 
     store.add("AMJ-1");
     store.add("AMJ-1", 2);
 
-    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 3 }]);
+    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 1 }]);
   });
 
-  it("will not go past the typo guard", async () => {
+  it("never holds more than one of a piece, however it is asked", async () => {
     const store = await load();
+    expect(store.MAX_QUANTITY).toBe(1);
 
     store.add("AMJ-1", 500);
-    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: store.MAX_QUANTITY }]);
+    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 1 }]);
 
-    store.setQuantity("AMJ-1", 500);
-    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: store.MAX_QUANTITY }]);
+    store.setQuantity("AMJ-1", 2);
+    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 1 }]);
   });
 
   it("drops a line asked for fewer than one of", async () => {
-    origin([{ sku: "AMJ-1", quantity: 2 }]);
+    origin([{ sku: "AMJ-1", quantity: 1 }]);
     const store = await load();
 
     store.setQuantity("AMJ-1", 0);
@@ -190,11 +204,11 @@ describe("in a browser", () => {
 
   it("ignores rubbish in storage rather than throwing", async () => {
     const kept = origin();
-    kept.set(KEY, '[{"sku":"AMJ-1","quantity":2},{"nope":true},"stray"]');
+    kept.set(KEY, '[{"sku":"AMJ-1","quantity":1},{"nope":true},"stray"]');
 
     const store = await load();
 
-    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 2 }]);
+    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 1 }]);
   });
 });
 
@@ -205,7 +219,7 @@ describe("inside the app", () => {
 
   it("believes Preferences over this origin's own copy", async () => {
     origin([{ sku: "AMJ-1", quantity: 1 }]);
-    preferences.set(KEY, JSON.stringify([{ sku: "AMJ-2", quantity: 3 }]));
+    preferences.set(KEY, JSON.stringify([{ sku: "AMJ-2", quantity: 1 }]));
 
     const store = await load();
 
@@ -213,8 +227,8 @@ describe("inside the app", () => {
     expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 1 }]);
 
     await vi.waitFor(() => expect(store.snapshot().ready).toBe(true));
-    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-2", quantity: 3 }]);
-    expect(localStorage.getItem(KEY)).toBe(JSON.stringify([{ sku: "AMJ-2", quantity: 3 }]));
+    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-2", quantity: 1 }]);
+    expect(localStorage.getItem(KEY)).toBe(JSON.stringify([{ sku: "AMJ-2", quantity: 1 }]));
   });
 
   it("writes an added piece to both places", async () => {
@@ -238,9 +252,9 @@ describe("inside the app", () => {
     origin();
     const app = await load();
     await vi.waitFor(() => expect(app.snapshot().ready).toBe(true));
-    app.add("AMJ-9", 2);
+    app.add("AMJ-9");
     await vi.waitFor(() =>
-      expect(preferences.get(KEY)).toBe(JSON.stringify([{ sku: "AMJ-9", quantity: 2 }])),
+      expect(preferences.get(KEY)).toBe(JSON.stringify([{ sku: "AMJ-9", quantity: 1 }])),
     );
 
     // The website half, whose own localStorage has never heard of it.
@@ -248,7 +262,7 @@ describe("inside the app", () => {
     const website = await load();
 
     await vi.waitFor(() =>
-      expect(website.snapshot().lines).toEqual([{ sku: "AMJ-9", quantity: 2 }]),
+      expect(website.snapshot().lines).toEqual([{ sku: "AMJ-9", quantity: 1 }]),
     );
   });
 
@@ -271,13 +285,13 @@ describe("inside the app", () => {
   });
 
   it("seeds Preferences from localStorage when nothing was ever written", async () => {
-    origin([{ sku: "AMJ-1", quantity: 2 }]);
+    origin([{ sku: "AMJ-1", quantity: 1 }]);
     const store = await load();
 
     await vi.waitFor(() => expect(store.snapshot().ready).toBe(true));
 
-    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 2 }]);
-    expect(preferences.get(KEY)).toBe(JSON.stringify([{ sku: "AMJ-1", quantity: 2 }]));
+    expect(store.snapshot().lines).toEqual([{ sku: "AMJ-1", quantity: 1 }]);
+    expect(preferences.get(KEY)).toBe(JSON.stringify([{ sku: "AMJ-1", quantity: 1 }]));
   });
 
   it("treats an unreadable Preferences value as never written", async () => {

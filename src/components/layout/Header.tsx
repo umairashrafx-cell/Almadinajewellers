@@ -476,7 +476,11 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
 
           <Link
             to="/cart"
-            aria-label={cartCount > 0 ? t("nav.orderCount", { n: cartCount }) : t("nav.order")}
+            aria-label={
+              cartCount === 0
+                ? t("nav.order")
+                : t(cartCount === 1 ? "nav.orderCountOne" : "nav.orderCount", { n: cartCount })
+            }
             className={cn(ICON_BUTTON, iconTone)}
           >
             <ShoppingBag className="h-[23px] w-[23px]" strokeWidth={1.4} />
