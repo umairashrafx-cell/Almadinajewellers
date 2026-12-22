@@ -44,6 +44,8 @@ import {
   blsRequest,
   censusActual,
   censusUrl,
+  claimsActual,
+  JOBLESS_CLAIMS_CSV,
   parseBea,
   parseBls,
   parseCensus,
@@ -53,8 +55,11 @@ import {
   pendingReleases,
   phillyActual,
   PHILLY_FED_CSV,
+  parseUmich,
   referenceMonth,
   releaseKey,
+  umichActual,
+  UMICH_CSV,
 } from "./actuals.ts";
 
 /**
@@ -1244,6 +1249,8 @@ async function readActuals(pending: CalendarEvent[], now: Date): Promise<Record<
   const philly = pending.filter((event) => actualSource(event) === "philly");
   const empire = pending.filter((event) => actualSource(event) === "empire");
   const fed = pending.filter((event) => actualSource(event) === "fed");
+  const claims = pending.filter((event) => actualSource(event) === "claims");
+  const umich = pending.filter((event) => actualSource(event) === "umich");
 
   // The two keyed agencies are skipped quietly when their key is not set.
   const censusKey = Deno.env.get("CENSUS_API_KEY");
@@ -1327,6 +1334,26 @@ async function readActuals(pending: CalendarEvent[], now: Date): Promise<Record<
         const data = parseFred(text);
         if (!data) throw new Error("the St. Louis Fed did not answer with its CSV");
         for (const event of fed) record(event, fedActual(event, data));
+      }),
+    );
+  }
+
+  if (claims.length > 0) {
+    jobs.push(
+      getText(JOBLESS_CLAIMS_CSV).then((text) => {
+        const data = parseFred(text);
+        if (!data) throw new Error("the St. Louis Fed did not answer with its claims CSV");
+        for (const event of claims) record(event, claimsActual(event, data));
+      }),
+    );
+  }
+
+  if (umich.length > 0) {
+    jobs.push(
+      getText(UMICH_CSV).then((text) => {
+        const data = parseUmich(text);
+        if (!data) throw new Error("Michigan did not answer with its CSV");
+        for (const event of umich) record(event, umichActual(event, data));
       }),
     );
   }
