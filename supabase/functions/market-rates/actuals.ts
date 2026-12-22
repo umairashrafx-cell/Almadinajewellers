@@ -22,9 +22,14 @@
  * The Philadelphia Fed's manufacturing survey comes from the Philadelphia Fed
  * itself, which publishes its seasonally adjusted indexes as a keyless CSV.
  *
- * Jobless claims and the other surveys (ISM, the New York Fed, Michigan) have
- * no free official API wired in here and are left without an actual rather
- * than filled from somewhere less direct.
+ * Jobless claims are the Department of Labor's, read from the St. Louis Fed's
+ * keyless CSV of the series it republishes, and consumer sentiment comes from
+ * the University of Michigan's own CSV.
+ *
+ * The surveys nobody publishes free -- the Conference Board's consumer
+ * confidence, ISM's purchasing managers' indexes, S&P Global's flash PMIs --
+ * are licensed, have no official feed, and are left without an actual rather
+ * than filled from somewhere less direct. Their rows keep the dash.
  *
  * A figure is only ever matched to the month the release is about: the month
  * before the one it is published in. Until BLS has that month, there is no
@@ -315,16 +320,115 @@ export function fedActual(event: Release, data: Map<string, number>): string | n
   return value === undefined ? null : `${value.toFixed(2)}%`;
 }
 
+/*
+ * ---------- Jobless claims ----------
+ *
+ * The weekly claims figure is the Department of Labor's, and the St. Louis
+ * Fed republishes it as ICSA -- initial claims, seasonally adjusted, which is
+ * the series the calendar quotes -- in the same keyless CSV the Fed's own
+ * target range comes from, so parseFred reads it unchanged.
+ *
+ * The week is matched exactly rather than taken as the newest row. Thursday's
+ * release reports the week that ended on the Saturday before it, and the
+ * newest row on a Thursday morning is still the week before that one: taking
+ * it would print last week's claims under this week's release.
+ */
+export const JOBLESS_CLAIMS_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=ICSA";
+
+export const CLAIMS_RULES: ReadonlyArray<{ title: RegExp }> = [{ title: /^Unemployment Claims$/i }];
+
+export function claimsRule(event: Release) {
+  return usd(event) ? (CLAIMS_RULES.find((r) => r.title.test(event.title.trim())) ?? null) : null;
+}
+
+/**
+ * The week's initial claims as the calendar prints them -- "235K" -- or null
+ * until the Fed has published the week the release is about.
+ */
+export function claimsActual(event: Release, data: Map<string, number>): string | null {
+  const day = /^(\d{4}-\d{2}-\d{2})/.exec(event.at)?.[1];
+  if (!claimsRule(event) || !day) return null;
+
+  // The Saturday before the release's own day: Thursday normally, Wednesday
+  // in a holiday week, and the reported week is the same either way.
+  const week = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(week.getTime())) return null;
+  week.setUTCDate(week.getUTCDate() - (week.getUTCDay() === 6 ? 7 : week.getUTCDay() + 1));
+
+  const value = data.get(week.toISOString().slice(0, 10));
+  return value === undefined ? null : `${Math.round(value / 1000)}K`;
+}
+
+/*
+ * ---------- Michigan's consumer sentiment ----------
+ *
+ * The University of Michigan publishes its own Index of Consumer Sentiment as
+ * a keyless CSV, one row a month, the same way the regional Feds publish their
+ * surveys. Like them it reports on the month it is released in: December's
+ * preliminary reading is published in the middle of December.
+ *
+ * Only the preliminary release is read. The table holds one value a month, so
+ * at the moment the revision is published it is still the preliminary figure
+ * sitting in December's row -- a real number, but the wrong one to print under
+ * a card that says revised. The revised release keeps its dash.
+ */
+export const UMICH_CSV = "https://www.sca.isr.umich.edu/files/tbmics.csv";
+
+export const UMICH_RULES: ReadonlyArray<{ title: RegExp }> = [
+  { title: /^Prelim UoM Consumer Sentiment$/i },
+];
+
+export function umichRule(event: Release) {
+  return usd(event) ? (UMICH_RULES.find((r) => r.title.test(event.title.trim())) ?? null) : null;
+}
+
+/**
+ * Michigan's CSV as "2026-12" → 56.4. Its months are written out in full and
+ * its header names the series. Null if it is not the file they publish.
+ */
+export function parseUmich(text: unknown): Map<string, number> | null {
+  if (typeof text !== "string") return null;
+  const lines = text.trim().split(/\r?\n/);
+  const header = lines[0]?.split(",").map((cell) => cell.trim());
+  if (!header || header[0] !== "Month" || !header.includes("ICS_ALL")) return null;
+  const column = header.indexOf("ICS_ALL");
+
+  const values = new Map<string, number>();
+  for (const line of lines.slice(1)) {
+    const cells = line.split(",").map((cell) => cell.trim());
+    const month = MONTH_NAMES.indexOf((cells[0] ?? "").toLowerCase()) + 1;
+    const year = Number(cells[1]);
+    const raw = cells[column];
+    const value = typeof raw === "string" && raw !== "" ? Number(raw) : Number.NaN;
+    if (month === 0 || !Number.isInteger(year) || !Number.isFinite(value)) continue;
+    values.set(monthLabel(year, month), value);
+  }
+  return values.size > 0 ? values : null;
+}
+
+/** The sentiment index for the release's own month, to one decimal. */
+export function umichActual(event: Release, data: Map<string, number>): string | null {
+  const match = /^(\d{4})-(\d{2})/.exec(event.at);
+  if (!umichRule(event) || !match) return null;
+
+  const value = data.get(`${match[1]}-${match[2]}`);
+  if (value === undefined) return null;
+  const rounded = Math.round(value * 10) / 10;
+  return rounded === 0 ? "0.0" : rounded.toFixed(1);
+}
+
 /** Which agency publishes a release's actual, if any we read. */
 export function actualSource(
   event: Release,
-): "bls" | "census" | "bea" | "philly" | "empire" | "fed" | null {
+): "bls" | "census" | "bea" | "philly" | "empire" | "fed" | "claims" | "umich" | null {
   if (blsRule(event)) return "bls";
   if (censusRule(event)) return "census";
   if (beaRule(event)) return "bea";
   if (phillyRule(event)) return "philly";
   if (empireRule(event)) return "empire";
   if (fedRule(event)) return "fed";
+  if (claimsRule(event)) return "claims";
+  if (umichRule(event)) return "umich";
   return null;
 }
 
@@ -341,6 +445,22 @@ const MONTH_ABBREVIATIONS = [
   "oct",
   "nov",
   "dec",
+];
+
+/** Michigan writes its months out in full. */
+const MONTH_NAMES = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
 ];
 
 /**

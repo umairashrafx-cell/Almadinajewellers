@@ -19,10 +19,13 @@ import {
   parseEmpire,
   parseFred,
   parsePhilly,
+  parseUmich,
   phillyActual,
   pendingReleases,
+  claimsActual,
   referenceMonth,
   releaseKey,
+  umichActual,
 } from "./actuals.ts";
 
 /** BLS's answer as it came back on 18 November 2026, trimmed to three months. */
@@ -179,7 +182,7 @@ describe("pendingReleases", () => {
   const now = new Date("2026-11-13T14:00:00Z");
   const events = [
     release("CPI m/m"),
-    release("Unemployment Claims"),
+    release("CB Consumer Confidence"),
     release("PPI m/m", "2026-11-14T08:30:00-05:00"),
     release("Core CPI m/m", "2026-11-01T08:30:00-05:00"),
   ];
@@ -309,8 +312,19 @@ describe("actualSource", () => {
     expect(actualSource(release("CPI m/m"))).toBe("bls");
     expect(actualSource(release("Retail Sales m/m"))).toBe("census");
     expect(actualSource(release("Final GDP q/q"))).toBe("bea");
-    expect(actualSource(release("Unemployment Claims"))).toBeNull();
+    expect(actualSource(release("Unemployment Claims"))).toBe("claims");
+    expect(actualSource(release("Prelim UoM Consumer Sentiment"))).toBe("umich");
+  });
+
+  /*
+   * The surveys nobody publishes free. A dash on one of these is the page
+   * working: there is no official feed to read the figure from, and making
+   * one up is the one thing this file must never do.
+   */
+  test("names none for a licensed survey", () => {
+    expect(actualSource(release("CB Consumer Confidence"))).toBeNull();
     expect(actualSource(release("ISM Manufacturing PMI"))).toBeNull();
+    expect(actualSource(release("Flash Manufacturing PMI"))).toBeNull();
   });
 });
 
@@ -487,5 +501,84 @@ describe("the Fed's own decision", () => {
   test("is still chased the day after, inside the look-back", () => {
     const aDayLater = new Date("2026-12-10T20:00:00Z");
     expect(pendingReleases([DECISION], {}, aDayLater)).toEqual([DECISION]);
+  });
+});
+
+/** The St. Louis Fed's ICSA, as it stood on 22 December 2026. */
+const CLAIMS_CSV = [
+  "observation_date,ICSA",
+  "2026-11-28,222000",
+  "2026-12-05,195000",
+  "2026-12-12,181000",
+].join("\n");
+
+const CLAIMS = { title: "Unemployment Claims", currency: "USD", at: "2026-12-17T08:30:00-05:00" };
+
+describe("jobless claims from the St. Louis Fed", () => {
+  test("is a release we fill, which it was not before", () => {
+    expect(actualSource(CLAIMS)).toBe("claims");
+    expect(actualSource({ ...CLAIMS, currency: "EUR" })).toBeNull();
+  });
+
+  test("prints the week in thousands, the way the calendar does", () => {
+    expect(claimsActual(CLAIMS, parseFred(CLAIMS_CSV)!)).toBe("181K");
+  });
+
+  /*
+   * Thursday reports the week that ended on the Saturday before it. The
+   * newest row on the morning of the 24th is still the 12th, and printing it
+   * would put the week before last under this week's release.
+   */
+  test("waits for its own week rather than taking the newest", () => {
+    const next = { ...CLAIMS, at: "2026-12-24T08:30:00-05:00" };
+    expect(claimsActual(next, parseFred(CLAIMS_CSV)!)).toBeNull();
+  });
+
+  test("reads a holiday Wednesday as the same week as the Thursday", () => {
+    const moved = { ...CLAIMS, at: "2026-12-16T08:30:00-05:00" };
+    expect(claimsActual(moved, parseFred(CLAIMS_CSV)!)).toBe("181K");
+  });
+});
+
+/** Michigan's table, as it stood on 22 December 2026. */
+const UMICH = [
+  "Month,YYYY,ICS_ALL",
+  "October,2026,48",
+  "November,2026,51.5",
+  "December,2026,56.4",
+].join("\n");
+
+const SENTIMENT = {
+  title: "Prelim UoM Consumer Sentiment",
+  currency: "USD",
+  at: "2026-12-11T10:00:00-05:00",
+};
+
+describe("consumer sentiment from Michigan", () => {
+  test("reads the table the university publishes", () => {
+    expect(parseUmich(UMICH)?.get("2026-12")).toBe(56.4);
+    expect(parseUmich("<!doctype html>")).toBeNull();
+    expect(parseUmich(null)).toBeNull();
+  });
+
+  test("reports on the month it is released in, to one decimal", () => {
+    expect(umichActual(SENTIMENT, parseUmich(UMICH)!)).toBe("56.4");
+    expect(umichActual({ ...SENTIMENT, at: "2026-10-09T10:00:00-04:00" }, parseUmich(UMICH)!)).toBe(
+      "48.0",
+    );
+  });
+
+  test("shows nothing until the month is in the table", () => {
+    const january = { ...SENTIMENT, at: "2027-01-15T10:00:00-05:00" };
+    expect(umichActual(january, parseUmich(UMICH)!)).toBeNull();
+  });
+
+  /*
+   * The table holds one value a month, and at the moment of the revision it
+   * is still the preliminary figure. That number under a card saying revised
+   * would be the wrong one, so the revision is not ours to fill.
+   */
+  test("leaves the revision alone", () => {
+    expect(actualSource({ ...SENTIMENT, title: "Revised UoM Consumer Sentiment" })).toBeNull();
   });
 });
