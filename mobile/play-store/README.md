@@ -48,9 +48,11 @@ had published when they were taken.
 The current set is release 19 (2.12), and its raw captures came from the debug
 APK on an Android emulator rather than from the dev server: a 1080 × 1920 app
 area at 480 dpi, captured through the WebView's own debugger. It shows the
-board of 26 December 2026. My Gold Portfolio and Mera hisaab are shown at
-their sign-in screens, so no account's name, number or balance is in a
-picture.
+board of 26 December 2026. My Gold Portfolio is a throwaway test account's,
+with three sample purchases at the rates the shop published on their dates;
+the account has since been deleted. Mera hisaab is shown at its sign-in
+screen. The script only reaches the portfolio's sign-in screen, so a full run
+replaces that picture: use `SHOT=` for the others.
 
 ---
 

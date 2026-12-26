@@ -49,7 +49,7 @@ const SHOW = `window.__show = (view) => {
 const SETUP = {
   home: { wait: 3500, run: "" },
   rate: { wait: 3500, run: `__show("rate")` },
-  // The door, signed out: the figures behind it belong to somebody's account.
+  // The door, signed out. The dashboard needs an account, so its picture is taken by hand.
   portfolio: { wait: 3000, run: `__show("portfolio")` },
   pieces: { wait: 6000, run: `__show("pieces")` },
   // The first piece in the case, opened the way a customer opens it.
