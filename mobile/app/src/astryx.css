@@ -9,3 +9,18 @@
  */
 @import "@astryxdesign/core/reset.css";
 @import "@astryxdesign/core/astryx.css";
+
+/*
+ * Astryx's closed layers, on a WebView older than Chrome 114.
+ *
+ * Its lists, calendars and hints are `popover` elements, and it leaves hiding
+ * one that has never been opened to the browser. An older WebView does not
+ * know the attribute, so the purity list was drawn as an empty box under its
+ * field. Astryx opens a layer there with an inline `display`, which outranks
+ * this. Its dialogs hide themselves, and open without one.
+ */
+@supports not selector(:popover-open) {
+  [popover]:not(dialog) {
+    display: none;
+  }
+}
