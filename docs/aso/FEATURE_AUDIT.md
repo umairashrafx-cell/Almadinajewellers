@@ -59,6 +59,8 @@ and the live website, opened in the same WebView for everything else
 | Online payment          | **Missing**                    | `docs/safepay.md`                                                                 | Planned (Safepay), waiting on the owner's sandbox.                                                                                        |
 | Accounts / sign-in      | **Implemented** (Mera hisaab)  | `screens/AccountScreen.tsx`, `src/lib/customers.ts`                               | For the shop's own customers only: mobile number + shop-issued PIN. Balance as rupees, gold and silver; dated entries in grams; statement as text, JPG or PDF. Nothing else in the app needs an account. |
 | Urdu interface          | **Implemented**                | `screens/SettingsScreen.tsx` `Language`, `lib/strings.ts`, `src/lib/i18n`         | English or Urdu from Settings; every screen is translated and the app turns right-to-left in Urdu. |
+| My Gold Portfolio       | **Implemented**                | `screens/PortfolioScreen.tsx`, `src/lib/portfolio.ts`, `src/lib/portfolio-account.ts` | Anybody: mobile number + own PIN, or the Mera hisaab sign-in. Purchases and sales recorded by the customer, valued at the day's board; deletable from the same screen. |
+| Fingerprint lock        | **Implemented**                | `lib/fingerprint-lock.ts`, `components/Locked.tsx`                                | Optional, for Mera hisaab and My Gold Portfolio; the PIN is always the fallback. |
 
 ## What this changes in the listing
 

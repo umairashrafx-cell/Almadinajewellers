@@ -8,10 +8,10 @@
       "sub": "24K, 23.65K and 22K gold and silver, per tola and per gram"
     },
     {
-      "id": "calculator",
-      "title": "What is my gold worth?",
-      "urdu": "میرے سونے کی قیمت کتنی ہے؟",
-      "sub": "Enter a weight in grams or tola, pick a purity, see the value"
+      "id": "portfolio",
+      "title": "Your gold, at today’s rate",
+      "urdu": "آپ کا سونا، آج کے ریٹ پر",
+      "sub": "My Gold Portfolio: note what you buy and sell, and see what it is worth"
     },
     {
       "id": "pieces",
@@ -20,10 +20,10 @@
       "sub": "Browse by collection, or search by karat or piece number"
     },
     {
-      "id": "saved",
-      "title": "Keep the pieces you love",
-      "urdu": "پسند کے زیورات محفوظ کریں",
-      "sub": "Your saved pieces stay on the phone and open without a signal"
+      "id": "piece",
+      "title": "See a piece up close",
+      "urdu": "ہر زیور کو قریب سے دیکھیں",
+      "sub": "Karat, weight and a price that follows the day’s rate"
     },
     {
       "id": "zakat",
@@ -32,10 +32,10 @@
       "sub": "Gold, silver, cash and savings, checked against the nisab"
     },
     {
-      "id": "custom",
-      "title": "Have a piece made for you",
-      "urdu": "اپنی پسند کا زیور بنوائیں",
-      "sub": "Send a photo, a description or a voice note to the workshop"
+      "id": "account",
+      "title": "Your account with the shop",
+      "urdu": "دکان کے ساتھ آپ کا حساب",
+      "sub": "Sign in with your mobile number and shop PIN, with a fingerprint lock if you want one"
     },
     {
       "id": "international",
@@ -45,9 +45,9 @@
     },
     {
       "id": "settings",
-      "title": "Prices in your currency too",
-      "urdu": "قیمت اپنی کرنسی میں بھی دیکھیں",
-      "sub": "Rupees, with dollars, pounds, dirhams, riyals and more"
+      "title": "Set the app your way",
+      "urdu": "ایپ کو اپنی پسند کے مطابق رکھیں",
+      "sub": "Urdu or English, rate alerts, a fingerprint lock and your currency"
     }
   ]
 }

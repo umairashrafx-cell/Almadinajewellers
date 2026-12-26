@@ -49,33 +49,15 @@ const SHOW = `window.__show = (view) => {
 const SETUP = {
   home: { wait: 3500, run: "" },
   rate: { wait: 3500, run: `__show("rate")` },
-  // The calculator reads purity, weight and unit off the address, as its share link does.
-  calculator: {
-    query: "?purity=22K&weight=2&unit=tola",
-    wait: 2500,
-    // Down to the weight, so what was asked and the answer are both in the picture.
-    run: `__show("calculator");
-      await new Promise((r) => setTimeout(r, 3000));
-      const label = [...document.querySelectorAll("*")].find((el) => el.children.length === 0 && /^weight$/i.test(el.textContent.trim()));
-      if (label) window.scrollTo({ top: label.getBoundingClientRect().top + scrollY - 24, behavior: "instant" });`,
-  },
+  // The door, signed out. The dashboard needs an account, so its picture is taken by hand.
+  portfolio: { wait: 3000, run: `__show("portfolio")` },
   pieces: { wait: 6000, run: `__show("pieces")` },
-  saved: {
-    wait: 6000,
-    /*
-     * Three hearts tapped on the Shop screen, by the same buttons a customer
-     * uses. Inside the app that tap writes the list to localStorage and to
-     * Capacitor Preferences (src/lib/wishlist.ts), and the Saved screen reads
-     * Preferences. A desktop browser has no native side, so the second write
-     * is made here, into the key Preferences' own web fallback reads.
-     */
+  // The first piece in the case, opened the way a customer opens it.
+  piece: {
+    wait: 4000,
     run: `__show("pieces");
       await new Promise((r) => setTimeout(r, 6000));
-      const hearts = [...document.querySelectorAll('button[aria-label^="Save "]')].slice(0, 3);
-      hearts.forEach((b) => b.click());
-      await new Promise((r) => setTimeout(r, 500));
-      localStorage.setItem("CapacitorStorage.amj:wishlist", localStorage.getItem("amj:wishlist") ?? "[]");
-      __show("saved");`,
+      document.querySelector("main button.card-lift")?.click();`,
   },
   /*
    * Invented figures, typed in the way a customer would: 5 tola of 22K and
@@ -97,22 +79,18 @@ const SETUP = {
       const answer = document.querySelector('[aria-label="Your zakat"]');
       if (answer) window.scrollTo({ top: answer.getBoundingClientRect().bottom + scrollY - 566, behavior: "instant" });`,
   },
-  custom: { wait: 3000, run: `__show("custom")` },
+  account: { wait: 3000, run: `__show("account")` },
   international: {
-    wait: 7000,
+    wait: 1500,
+    // Down past the TradingView chart to the shop's own reference board.
     run: `__show("rate");
       await new Promise((r) => setTimeout(r, 2500));
-      document.getElementById("rates-tab-international")?.click();`,
+      document.getElementById("rates-tab-international")?.click();
+      await new Promise((r) => setTimeout(r, 6000));
+      const board = [...document.querySelectorAll("main *")].find((el) => el.children.length === 0 && /^reference board$/i.test(el.textContent.trim()));
+      if (board) window.scrollTo({ top: board.getBoundingClientRect().top + scrollY - 84, behavior: "instant" });`,
   },
-  settings: {
-    wait: 5000,
-    // Dirhams: the Gulf is where most of the shop's customers abroad are.
-    before: `localStorage.setItem("amj:settings", JSON.stringify({ theme: "light", currency: "AED" }));`,
-    run: `__show("settings");
-      await new Promise((r) => setTimeout(r, 2500));
-      const heading = [...document.querySelectorAll("h2")].find((h) => h.textContent.trim() === "Currency");
-      if (heading) window.scrollTo({ top: heading.getBoundingClientRect().top + scrollY - 16, behavior: "instant" });`,
-  },
+  settings: { wait: 3000, run: `__show("settings")` },
 };
 
 /** Play wants screenshots and the feature graphic without an alpha channel. */
@@ -133,8 +111,8 @@ async function captureRaw(page) {
     await page.viewport(360, 640, 3, true);
     await page.goto(`${APP_URL}/`, 500);
     // A clean phone for every picture, so one screen's state never leaks into the next.
-    await page.run(`localStorage.clear(); ${setup.before ?? ""} true`);
-    await page.goto(`${APP_URL}/${setup.query ?? ""}`, 1500);
+    await page.run(`localStorage.clear(); true`);
+    await page.goto(`${APP_URL}/`, 1500);
     await page.run(`(async () => { ${SHOW} ${setup.run}; return true; })()`);
     await sleep(setup.wait);
 
