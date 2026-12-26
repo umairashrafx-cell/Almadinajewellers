@@ -43,8 +43,14 @@ bun run store:check      # every image against Play's sizes, alpha and file-size
 
 `store:shots -- frames` re-frames without re-capturing, and `SHOT=rate,saved`
 retakes only those screens. The figures in the pictures are whatever the shop
-had published when they were taken — the current set shows the board of
-16 November 2026.
+had published when they were taken.
+
+The current set is release 19 (2.12), and its raw captures came from the debug
+APK on an Android emulator rather than from the dev server: a 1080 × 1920 app
+area at 480 dpi, captured through the WebView's own debugger. It shows the
+board of 26 December 2026. My Gold Portfolio and Mera hisaab are shown at
+their sign-in screens, so no account's name, number or balance is in a
+picture.
 
 ---
 
