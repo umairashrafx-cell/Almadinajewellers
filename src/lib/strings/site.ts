@@ -234,6 +234,30 @@ export const SITE_STRINGS = defineStrings({
   "card.save": ["Save {name} to wishlist", "{name} پسندیدہ میں رکھیں"],
   "card.similar": ["Ask for similar", "ایسا ہی پوچھیں"],
   "card.enquire": ["Enquire", "معلوم کریں"],
+  "card.quickView": ["Look at {name} without leaving the grid", "{name} کو یہیں سے دیکھیں"],
+  "card.compare": ["Hold {name} for comparison", "{name} کو موازنے کے لیے رکھیں"],
+  "card.uncompare": ["Take {name} out of the comparison", "{name} کو موازنے سے ہٹائیں"],
+  "card.compareFull": ["The comparison is full at {n} pieces", "موازنے میں {n} زیور پہلے ہی ہیں"],
+
+  // Quick view
+  "quick.title": ["A closer look", "قریب سے"],
+  "quick.full": ["View full details", "پوری تفصیل دیکھیں"],
+  "quick.close": ["Close", "بند کریں"],
+
+  // Compare
+  "compare.title": ["Side by side", "آمنے سامنے"],
+  "compare.open": ["Compare", "موازنہ"],
+  "compare.held": ["{n} held", "{n} رکھے ہیں"],
+  "compare.heldOne": ["{n} held", "{n} رکھا ہے"],
+  "compare.clear": ["Clear", "ختم کریں"],
+  "compare.drop": ["Take {name} out", "{name} کو ہٹائیں"],
+  "compare.dropShort": ["Remove", "ہٹائیں"],
+  "compare.piece": ["Piece", "زیور"],
+  "compare.karat": ["Purity", "قیراط"],
+  "compare.weight": ["Weight", "وزن"],
+  "compare.stones": ["Stones", "نگینے"],
+  "compare.price": ["Price", "قیمت"],
+  "compare.needTwo": ["Hold one more piece to compare them.", "موازنے کے لیے ایک اور زیور رکھیں۔"],
 
   // Rate page
   "crumb.home": ["Home", "ہوم"],
