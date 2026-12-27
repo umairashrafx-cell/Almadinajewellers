@@ -1,6 +1,9 @@
-import { Heart } from "lucide-react";
+import { Eye, GitCompareArrows, Heart } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { Product } from "@/data/products";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { QuickView } from "@/components/product/QuickView";
+import { useCompare } from "@/hooks/use-compare";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { CARD_SIZES, CARD_WIDTHS, responsiveImage } from "@/lib/images";
 import { formatGrams, formatPKR, productEnquiryLink, similarPieceLink } from "@/lib/site";
@@ -12,12 +15,24 @@ import { useT } from "@/lib/strings/site";
  * Reusable product card.
  * Square image with a cross-fading second image, karat + status badges,
  * weight/stone spec line, price, and ONE hover action: Enquire.
- * The image and name link through to the product page; the badges, wishlist and
- * Enquire controls sit outside that link so no anchor is nested in another.
+ * The image and name link through to the product page; the badges, the three
+ * corner controls and Enquire sit outside that link so no anchor is nested in
+ * another.
+ *
+ * The corner controls are a row, under the badge line on the end side: save,
+ * look, compare. Each is forty-four pixels square so a thumb can hit one
+ * without hitting its neighbour. A column was the first try and does not fit
+ * — the third button lands behind the Enquire bar that slides up over the
+ * bottom of the photograph on hover.
  */
+const corner =
+  "grid h-11 w-11 place-items-center rounded-full bg-ivory/90 shadow-[var(--shadow-soft)] transition-colors hover:bg-ivory";
+
 export function ProductCard({ product }: { product: Product }) {
   const { has, toggle } = useWishlist();
+  const compare = useCompare();
   const wished = has(product.sku);
+  const comparing = compare.has(product.sku);
   const t = useT();
   /*
    * A sold piece stays in the grid as a picture of what the workshop makes,
@@ -104,22 +119,62 @@ export function ProductCard({ product }: { product: Product }) {
           Forty-four pixels square rather than thirty-six, which also puts it
           over the badge-free corner of the image properly.
         */}
-        <button
-          type="button"
-          onClick={() => toggle(product.sku)}
-          aria-label={
-            wished
-              ? t("card.unsave", { name: product.name })
-              : t("card.save", { name: product.name })
-          }
-          aria-pressed={wished}
-          className="absolute end-2 top-9 grid h-11 w-11 place-items-center bg-ivory/90 transition-opacity duration-300 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
-        >
-          <Heart
-            className={cn("h-5 w-5", wished ? "fill-rose text-rose" : "text-primary")}
-            strokeWidth={1.4}
-          />
-        </button>
+        <div className="absolute end-2 top-9 flex items-center gap-1.5 transition-opacity duration-300 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0">
+          <button
+            type="button"
+            onClick={() => toggle(product.sku)}
+            aria-label={
+              wished
+                ? t("card.unsave", { name: product.name })
+                : t("card.save", { name: product.name })
+            }
+            aria-pressed={wished}
+            className={corner}
+          >
+            <Heart
+              className={cn("h-5 w-5", wished ? "fill-rose text-rose" : "text-primary")}
+              strokeWidth={1.4}
+            />
+          </button>
+
+          {/* A look at the piece without leaving the grid. */}
+          <Dialog>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                aria-label={t("card.quickView", { name: product.name })}
+                className={corner}
+              >
+                <Eye className="h-5 w-5 text-primary" strokeWidth={1.4} />
+              </button>
+            </DialogTrigger>
+            <QuickView product={product} />
+          </Dialog>
+
+          {/*
+            Compare. A full list refuses a fifth piece, so the button says so
+            rather than going dead with no reason given -- see lib/compare.
+          */}
+          <button
+            type="button"
+            onClick={() => compare.toggle(product)}
+            disabled={!comparing && compare.full}
+            aria-label={
+              comparing
+                ? t("card.uncompare", { name: product.name })
+                : compare.full
+                  ? t("card.compareFull", { n: String(compare.max) })
+                  : t("card.compare", { name: product.name })
+            }
+            aria-pressed={comparing}
+            className={cn(corner, "disabled:opacity-45")}
+          >
+            <GitCompareArrows
+              className={cn("h-5 w-5", comparing ? "text-gold-deep" : "text-primary")}
+              strokeWidth={1.4}
+            />
+          </button>
+        </div>
 
         {/* Single hover action */}
         <a

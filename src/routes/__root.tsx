@@ -21,6 +21,7 @@ import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
+import { CompareTray } from "@/components/product/CompareTray";
 import { ActionLink } from "@/components/ui/ActionButton";
 import { SITE, STORES, shareImageUrl, whatsappLink } from "@/lib/site";
 import { LANG_BOOT_SCRIPT, applyLang, getLang, useLang } from "@/lib/i18n";
@@ -342,6 +343,8 @@ function RootComponent() {
       <div key={pathname} className="page-enter">
         <Outlet />
       </div>
+      {/* Draws nothing until a piece is held for comparison. */}
+      <CompareTray />
       {/* Renders nothing and loads nothing unless the tracking IDs are set. */}
       <Analytics />
       {/* Inside the Android app only: catches a tapped rate notification. */}

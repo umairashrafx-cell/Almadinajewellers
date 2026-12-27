@@ -17,11 +17,27 @@
 @custom-variant panel (@media (width >= 80rem) and (orientation: landscape));
 
 @theme inline {
-  --radius-sm: 0px;
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 2px;
-  --radius-2xl: 2px;
+  /*
+   * The corner everything that is not a button or a field takes: cards,
+   * panels, pictures, badges.
+   *
+   * These were zero and two pixels for two years, and several comments
+   * further down this file still argue for that — a jewellery house built
+   * square. The owner asked for round on 27 December 2026, the same way he
+   * asked for round buttons on 10 December, so the shopfront is soft-cornered
+   * now and those comments have been brought in line where they are wrong.
+   *
+   * The theme is `@theme inline`, so `rounded-xl` compiles to the literal
+   * value here and changing these six lines moves every corner on the site at
+   * once. That is the point: the alternative is a radius hand-written into
+   * each of a hundred components, which is how a site ends up with four
+   * different corners on one screen.
+   */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
 
   /*
    * The corner an action control takes: a button, or something shaped like
@@ -132,7 +148,7 @@
 }
 
 :root {
-  --radius: 2px;
+  --radius: 12px;
 
   --ivory: oklch(0.975 0.006 85); /* #F9F6F2 */
   --ink: oklch(0.22 0.006 80); /* #1C1A17 */
@@ -571,11 +587,15 @@ html[data-lang-pending] body {
  * edge, which is the only thing that moves; the photograph's own scale is
  * handled on the image, as before.
  *
- * Deliberately not a rounded card. The site's corner radius is two pixels
- * everywhere and this is not the place to argue with it.
+ * The corner comes from --radius-xl rather than a number written here, so the
+ * tray edge and everything else on the page round together. It clips, because
+ * the photograph goes to the card's own edge and a square picture inside a
+ * round frame shows its corners through.
  */
 @utility piece-card {
   position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
   background: linear-gradient(to bottom, oklch(1 0 0) 0%, oklch(0.985 0.004 85) 100%);
   border: 1px solid oklch(0.72 0.1 85 / 0.22);
   transition:
@@ -600,6 +620,8 @@ html[data-lang-pending] body {
  */
 @utility piece-card-dark {
   position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
   background: oklch(0.16 0.035 160 / 0.55);
   border: 1px solid oklch(0.72 0.1 85 / 0.22);
   transition:
@@ -1150,24 +1172,22 @@ nav[aria-label="Breadcrumb"] a::after {
 /* ================================================================== *
  * The back office
  *
- * Everything below is used by src/routes/admin* and nothing else, and it
- * is the one place on this site where the house rule about corners is set
- * aside on purpose.
+ * Everything below is used by src/routes/admin* and nothing else.
  *
- * The shopfront is built square: every radius token above is zero or two
- * pixels, and ActionButton's own comment says rounding it "would make a
- * jewellery house read like a piece of software". That is right for a page
- * a customer lands on. The admin panel *is* a piece of software -- a tool
- * nobody outside the shop ever sees, opened every morning by people who
- * use dashboards all day and read one faster when it looks like one. So it
- * gets the softer surface the storefront refuses.
+ * It used to be the one place on the site with soft corners, because the
+ * shopfront was built square and the admin panel *is* a piece of software --
+ * a tool nobody outside the shop ever sees, opened every morning by people
+ * who use dashboards all day and read one faster when it looks like one.
+ * The shopfront has since been rounded too, so the corners no longer part
+ * company; what is still only the admin's is the surface, white and lifted
+ * on two shadows rather than separated by a gold hairline.
  *
  * Written as literal values rather than by re-declaring --radius-*: the
  * theme above is `@theme inline`, so `rounded-xl` in a shared component
- * compiles to the literal 2px and no scoped variable can reach it. (The
- * Android app solves the same problem the other way, by compiling its own
- * CSS entry -- see mobile/app/src/index.css. The admin shares this bundle
- * with the storefront, so it cannot.)
+ * compiles to whatever the token held at build time and no scoped variable
+ * can reach it. (The Android app solves the same problem the other way, by
+ * compiling its own CSS entry -- see mobile/app/src/index.css. The admin
+ * shares this bundle with the storefront, so it cannot.)
  * ================================================================== */
 
 /*
