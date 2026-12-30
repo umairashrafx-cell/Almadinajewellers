@@ -81,7 +81,7 @@ export function GoldRateBoard({
               "TIMELESS BEAUTY" would otherwise push the row into a scroll.
               The separators are drawn by CSS so they cannot be read aloud.
             */}
-            <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-rate-ink/80 sm:text-[11px]">
+            <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[length:max(10px,var(--label-min))] font-semibold caps tracking-[calc(0.22em*var(--caps))] text-rate-ink/80 sm:text-[length:max(11px,var(--label-min))]">
               {[t("board.trust"), t("board.purity"), t("board.beauty")].map((word) => (
                 <li
                   key={word}
@@ -108,13 +108,13 @@ export function GoldRateBoard({
 
           <h2
             id="gold-rate-board-heading"
-            className="font-display text-3xl font-light leading-tight text-rate-ivory sm:text-4xl"
+            className="font-display text-3xl [font-weight:var(--display-weight)] leading-tight text-rate-ivory sm:text-4xl"
           >
             {t("board.title.before")}
             <span className="font-semibold text-rate-gold-light">{t("board.title.gold")}</span>
             {t("board.title.after")}
           </h2>
-          <p className="mt-1.5 text-xs font-semibold uppercase tracking-[0.26em] text-rate-ivory/85 sm:text-sm">
+          <p className="mt-1.5 text-[length:max(0.75rem,var(--label-min))] leading-4 sm:leading-5 font-semibold caps tracking-[calc(0.26em*var(--caps))] text-rate-ivory/85 sm:text-sm">
             {t("shop.town")}
           </p>
         </div>

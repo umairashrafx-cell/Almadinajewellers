@@ -4,13 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { categoryTree, fetchCategories, type Category } from "@/lib/catalogue";
 import { categories as fallbackCategories } from "@/data/products";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Reveal } from "@/components/ui/Reveal";
-import { CARD_SIZES, CARD_WIDTHS, responsiveImage } from "@/lib/images";
+import { TextLink } from "@/components/ui/TextLink";
+import { CARD_WIDTHS, responsiveImage } from "@/lib/images";
 import { categoryLabel } from "@/lib/strings/page-copy";
 import { useT } from "@/lib/strings/site";
+import { cn } from "@/lib/utils";
 
 /**
- * Tall image tiles, one per top-level category.
+ * Image tiles, one per top-level category.
  *
  * Reads the live categories rather than the bundled list, so a category added
  * to the catalogue appears here too. Sub-categories are deliberately left out:
@@ -22,7 +23,7 @@ export function CategoryTiles({ initial }: { initial?: Category[] | undefined })
     queryKey: ["categories"],
     queryFn: fetchCategories,
     staleTime: 5 * 60 * 1000,
-    // From the homepage loader, so these six links are in the document rather
+    // From the homepage loader, so these links are in the document rather
     // than standing on the bundled fallback list until the query lands.
     initialData: initial,
   });
@@ -33,65 +34,101 @@ export function CategoryTiles({ initial }: { initial?: Category[] | undefined })
   );
 
   return (
-    <section id="categories" className="section-y scroll-mt-24 bg-ivory">
+    <section id="categories" className="section-y scroll-mt-20 bg-ivory">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading eyebrow={t("home.house")} title={t("home.byCategory")} />
+        <SectionHeading
+          title={t("home.byCategory")}
+          aside={<TextLink to="/collections">{t("nav.allCollections")}</TextLink>}
+        />
 
-        {/*
-          Wrapped rather than a grid, so an odd count centres.
-
-          There are seven live categories and the grid was three wide, which
-          left the seventh alone against the left margin looking like something
-          had failed to load. A wrapped row with the last line centred holds
-          for any number the shop adds, which is the point: the layout should
-          not need revisiting the next time a category is created in the admin.
-        */}
-        <div className="mt-14 flex flex-wrap justify-center gap-4 lg:gap-6">
-          {tiles.map((cat, i) => (
-            <Reveal
-              key={cat.slug}
-              delay={(i % 3) * 80}
-              className="basis-[calc(50%-0.5rem)] md:basis-[calc(33.333%-0.667rem)] lg:basis-[calc(33.333%-1rem)]"
-            >
-              <Link
-                to="/collections/$slug"
-                params={{ slug: cat.slug }}
-                className="group relative block aspect-[3/4] overflow-hidden bg-muted"
-                aria-label={t("home.browse", { name: categoryLabel(cat.name, t.lang) })}
-              >
-                <img
-                  {...responsiveImage(cat.image, CARD_WIDTHS, CARD_SIZES)}
-                  alt={cat.name}
-                  loading="lazy"
-                  decoding="async"
-                  width={800}
-                  height={1100}
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                />
-                <span
-                  className="absolute inset-0"
-                  style={{
-                    background:
-                      "linear-gradient(to top, oklch(0.16 0.035 160 / 0.85) 0%, oklch(0.16 0.035 160 / 0.25) 45%, transparent 70%)",
-                  }}
-                />
-                {/*
-                  A gold line set in from the edge, the way a tray is lined.
-                  It is drawn at all times so the tile has an edge to it, and
-                  brightens as the picture is pointed at.
-                */}
-                <span className="pointer-events-none absolute inset-3 border border-gold/0 transition-colors duration-500 group-hover:border-gold/45 sm:inset-4" />
-                <span className="absolute inset-x-0 bottom-0 p-5 text-center">
-                  <span className="block font-display text-xl tracking-wide text-ivory drop-shadow-[0_1px_8px_oklch(0.16_0.035_160/0.7)] sm:text-2xl">
-                    {categoryLabel(cat.name, t.lang)}
-                  </span>
-                  <span className="mx-auto mt-3 block h-px w-8 bg-gold transition-all duration-500 group-hover:w-16" />
-                </span>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
+        <CategoryGrid tiles={tiles} className="mt-8 lg:mt-12" />
       </div>
     </section>
+  );
+}
+
+type Tile = Pick<Category, "slug" | "name" | "image">;
+
+/** The shop's kinds of piece, as pictures. */
+export function CategoryGrid({ tiles, className }: { tiles: Tile[]; className?: string }) {
+  /*
+   * Seven categories leave one alone on a row of its own at every width. So
+   * with seven the first stands four times as large, and the grid closes: two
+   * full rows of five, or of three on a tablet, or three of two on a phone.
+   */
+  const lead = tiles.length === 7;
+
+  return (
+    <ul
+      className={cn(
+        "grid grid-cols-2 gap-3 sm:gap-4",
+        lead ? "md:grid-cols-3 lg:grid-cols-5" : "md:grid-cols-3 lg:grid-cols-4",
+        className,
+      )}
+    >
+      {tiles.map((cat, i) => {
+        const big = lead && i === 0;
+        return (
+          <li
+            key={cat.slug}
+            className={cn(big && "col-span-2 md:col-span-3 lg:col-span-2 lg:row-span-2")}
+          >
+            <CategoryTile category={cat} big={big} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** One category: its picture, with its name on it. */
+export function CategoryTile({
+  category,
+  big = false,
+}: {
+  category: Tile;
+  /** Drawn at twice the size, as the first tile of the home page's grid. */
+  big?: boolean;
+}) {
+  const t = useT();
+  const name = categoryLabel(category.name, t.lang);
+  return (
+    <Link
+      to="/collections/$slug"
+      params={{ slug: category.slug }}
+      className={cn(
+        "group relative block overflow-hidden rounded-xl bg-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-deep",
+        big ? "aspect-[4/3] md:aspect-[21/9] lg:aspect-auto lg:h-full" : "aspect-[4/5]",
+      )}
+      aria-label={t("home.browse", { name })}
+    >
+      <img
+        {...responsiveImage(
+          category.image,
+          CARD_WIDTHS,
+          big
+            ? "(min-width: 1024px) 40vw, 100vw"
+            : "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw",
+        )}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        width={800}
+        height={1100}
+        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 bg-[linear-gradient(to_top,oklch(0.16_0.035_160/0.82)_0%,oklch(0.16_0.035_160/0.2)_38%,transparent_60%)]"
+      />
+      <span
+        className={cn(
+          "type-sub absolute inset-x-0 bottom-0 p-4 text-ivory",
+          big ? "sm:p-6 sm:text-4xl" : "text-xl sm:text-2xl",
+        )}
+      >
+        {name}
+      </span>
+    </Link>
   );
 }

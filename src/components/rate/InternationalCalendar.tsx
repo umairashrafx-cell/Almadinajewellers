@@ -67,19 +67,14 @@ export function InternationalCalendar({ calendar }: { calendar: MarketCalendar |
     <div className="mt-16">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.22em] text-rate-gold-deep uppercase">
-            Gold &amp; silver movers
-          </p>
-          <h3 className="mt-1 font-display text-[26px] leading-tight font-light tracking-wide text-rate-emerald sm:text-3xl">
-            This week&rsquo;s economic calendar
-          </h3>
+          <h3 className="type-sub text-rate-emerald">This week&rsquo;s economic calendar</h3>
         </div>
-        <span className="mb-1 rounded-[2px] border border-rate-gold/40 px-2.5 py-1 text-[10px] font-semibold tracking-[0.2em] text-rate-gold-deep uppercase">
+        <span className="mb-1 rounded-full border border-rate-gold/40 px-2.5 py-1 text-[13px] font-semibold text-rate-gold-deep">
           Pakistan time
         </span>
       </div>
 
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-warmgrey">
+      <p className="mt-2 max-w-2xl text-base leading-relaxed text-warmgrey">
         High and medium impact US releases this week. These are the scheduled figures that move the
         dollar price of gold, and with it the rate on the board above.
       </p>
@@ -130,7 +125,7 @@ function Today({
 
   return (
     <section className="mt-8">
-      <h4 className="text-[11px] font-semibold tracking-[0.18em] text-rate-gold-deep uppercase">
+      <h4 className="font-sans text-[13px] font-semibold text-rate-gold-deep">
         {day.label} &middot; {dayName(day.day)}
       </h4>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -161,11 +156,11 @@ function NothingToday() {
         <CalendarCheck className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={1.6} />
       </span>
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold tracking-[0.2em] text-success uppercase">Today</p>
-        <p className="mt-1 font-display text-lg leading-tight font-light tracking-wide text-rate-emerald sm:text-xl">
+        <p className="text-[13px] font-semibold text-success">Today</p>
+        <p className="mt-1 text-base font-semibold leading-tight text-rate-emerald">
           No important releases today
         </p>
-        <p className="mt-1.5 text-sm leading-relaxed text-warmgrey">
+        <p className="mt-1.5 text-base leading-relaxed text-warmgrey">
           Nothing on the US calendar is due to move the dollar price of gold.
         </p>
       </div>
@@ -200,7 +195,7 @@ function TheRest({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((shown) => !shown)}
-        className="inline-flex h-11 items-center gap-2 rounded-full border border-rate-gold/45 bg-rate-ivory px-5 text-xs font-semibold tracking-[0.14em] text-rate-gold-deep uppercase transition-colors hover:border-rate-gold hover:bg-rate-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rate-gold"
+        className="inline-flex h-11 items-center gap-2 rounded-full border border-rate-gold/45 bg-rate-ivory px-5 text-[13px] font-semibold text-rate-gold-deep transition-colors hover:border-rate-gold hover:bg-rate-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rate-gold"
       >
         The rest of the week
         <span className="nums font-bold text-rate-emerald">
@@ -249,8 +244,8 @@ function NextUp({ event, now }: { event: MarketEvent; now: Date | null }) {
     <div className="mt-6 flex items-center gap-4 rounded-xl border border-rate-gold/50 bg-rate-emerald px-5 py-4">
       <CalendarClock className="h-6 w-6 shrink-0 text-rate-gold" strokeWidth={1.6} aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold tracking-[0.2em] text-rate-gold uppercase">
-          Next up{countdown ? ` · ${countdown}` : ""}
+        <p className="text-[13px] font-semibold text-rate-gold">
+          Next up{countdown ? `, ${countdown}` : ""}
         </p>
         <p className="mt-1 truncate text-sm font-semibold text-rate-ivory sm:text-base">
           {event.title}
@@ -273,13 +268,11 @@ function Day({
   nextKey: string | null;
 }) {
   const named = dayName(day.day);
-  const heading = day.label === named ? named : `${day.label} · ${named}`;
+  const heading = day.label === named ? named : `${day.label}, ${named}`;
 
   return (
     <div>
-      <h4 className="text-[11px] font-semibold tracking-[0.18em] text-rate-gold-deep uppercase">
-        {heading}
-      </h4>
+      <h4 className="font-sans text-[13px] font-semibold text-rate-gold-deep">{heading}</h4>
 
       {day.events.length === 0 ? (
         <p className="mt-3 rounded-xl border border-dashed border-rate-gold/30 px-4 py-3 text-sm text-rate-ink/65">
@@ -333,7 +326,7 @@ function Release({
           >
             {pktTime(event.at)}
           </p>
-          <p className="mt-0.5 text-[10px] font-semibold tracking-wide text-rate-ink/50 uppercase">
+          <p className="mt-0.5 text-[13px] font-semibold text-rate-ink/50">
             {released ? "Out" : "PKT"}
           </p>
         </div>
@@ -343,7 +336,7 @@ function Release({
           <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <span
               className={cn(
-                "rounded-[2px] px-2 py-px text-[10px] font-bold tracking-wide uppercase",
+                "rounded-lg px-2 py-px text-[13px] font-bold",
                 event.impact === "High"
                   ? "bg-red-700/10 text-red-700"
                   : "bg-rate-gold/15 text-rate-gold-deep",
@@ -351,7 +344,7 @@ function Release({
             >
               {event.impact === "High" ? "High impact" : "Medium impact"}
             </span>
-            <span className="text-[11px] font-semibold text-rate-ink/50">{event.currency}</span>
+            <span className="text-[13px] font-semibold text-rate-ink/50">{event.currency}</span>
           </p>
         </div>
       </div>
@@ -377,9 +370,7 @@ function Release({
 function Figure({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div>
-      <dt className="text-[9.5px] font-semibold tracking-[0.14em] text-rate-ink/55 uppercase">
-        {label}
-      </dt>
+      <dt className="text-[13px] font-semibold text-rate-ink/55">{label}</dt>
       <dd
         className={cn(
           "nums mt-0.5 text-sm leading-tight",
@@ -415,12 +406,12 @@ function Verdict({ verdict }: { verdict: GoldVerdict }) {
   const { label, why, className } = VERDICTS[verdict];
 
   return (
-    <p className={cn("mt-3 flex items-center gap-2 rounded-[2px] px-2.5 py-2", className)}>
+    <p className={cn("mt-3 flex items-center gap-2 rounded-lg px-2.5 py-2", className)}>
       {verdict === "good" ? <TrendingUp className="h-4 w-4 shrink-0" aria-hidden /> : null}
       {verdict === "bad" ? <TrendingDown className="h-4 w-4 shrink-0" aria-hidden /> : null}
       <span className="min-w-0">
-        <span className="block text-xs leading-tight font-bold">{label}</span>
-        <span className="mt-0.5 block text-[11px] leading-tight opacity-85">US data {why}</span>
+        <span className="block text-[13px] leading-tight font-bold">{label}</span>
+        <span className="mt-0.5 block text-[13px] leading-tight opacity-85">US data {why}</span>
       </span>
     </p>
   );
@@ -458,10 +449,8 @@ const TONES = {
 function Watch({ watch }: { watch: ReleaseWatch }) {
   return (
     <div className="mt-3 border-t border-rate-gold/20 pt-3">
-      <p className="text-[9.5px] font-semibold tracking-[0.14em] text-rate-ink/55 uppercase">
-        No figure &mdash; what to watch
-      </p>
-      <p className="mt-1 text-xs leading-snug text-rate-ink/75">{watch.what}</p>
+      <p className="text-[13px] font-semibold text-rate-ink/55">No figure &mdash; what to watch</p>
+      <p className="mt-1 text-[13px] leading-snug text-rate-ink/75">{watch.what}</p>
       <dl className="mt-2.5 grid gap-2">
         <Tone tone="dovish" text={watch.dovish} />
         <Tone tone="hawkish" text={watch.hawkish} />
@@ -477,10 +466,10 @@ function Tone({ tone, text }: { tone: keyof typeof TONES; text: string }) {
     <div className="flex gap-2">
       <Icon className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", className)} aria-hidden />
       <div className="min-w-0">
-        <dt className={cn("text-[11px] leading-tight font-bold", className)}>
+        <dt className={cn("text-[13px] leading-tight font-bold", className)}>
           {label} &mdash; {effect}
         </dt>
-        <dd className="mt-0.5 text-[11px] leading-snug text-rate-ink/70">{text}</dd>
+        <dd className="mt-0.5 text-[13px] leading-snug text-rate-ink/70">{text}</dd>
       </div>
     </div>
   );

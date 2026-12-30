@@ -192,9 +192,7 @@ function UnitToggle({
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <span className="flex flex-col">
-        <span className="text-[11px] font-semibold tracking-[0.2em] text-warmgrey uppercase">
-          Metals in
-        </span>
+        <span className="text-sm font-medium text-ink">Metals in</span>
         {unit === "tola" ? (
           <span className="nums mt-1 text-xs text-warmgrey">$1 = Rs.&nbsp;{usdPkr.toFixed(2)}</span>
         ) : null}
@@ -226,8 +224,9 @@ function UnitToggle({
             /* What the track measures the lozenge against. */
             data-here={unit === choice.id}
             className={cn(
-              "relative z-10 rounded-full px-4 py-2 text-xs font-semibold tracking-wide transition-colors",
+              "relative z-10 rounded-full px-4 py-2 text-xs font-semibold transition-colors",
               unit === choice.id ? "text-rate-ivory" : "text-rate-ink/70 hover:text-rate-emerald",
+              unit === choice.id && !pillStyle && "bg-rate-emerald",
             )}
           >
             {/* Both labels are Latin and stay Latin in Urdu, where the bidi
@@ -280,10 +279,10 @@ function Row({
       <Medallion rowKey={rowKey} />
 
       <span className="min-w-0 flex-1 text-left">
-        <span className="block font-display text-[19px] leading-tight font-semibold tracking-[0.01em] whitespace-nowrap text-rate-emerald sm:text-[26px]">
+        <span className="block text-base font-semibold leading-tight whitespace-nowrap text-rate-emerald">
           {label}
         </span>
-        <span className="mt-1 block text-[11px] leading-snug text-rate-ink/70 sm:text-sm">
+        <span className="mt-1 block text-xs leading-snug text-rate-ink/70 sm:text-sm">
           {caption}
         </span>
       </span>
@@ -293,7 +292,7 @@ function Row({
         {moved === null ? null : (
           <span
             className={cn(
-              "nums mt-1.5 inline-flex items-center gap-1 rounded-[2px] px-1.5 py-0.5 text-[10.5px] font-semibold sm:px-2 sm:text-xs",
+              "nums mt-1.5 inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-xs font-semibold sm:px-2 sm:text-xs",
               direction === "up" && "bg-success/10 text-success",
               direction === "down" && "bg-red-700/10 text-red-700",
               direction === "flat" && "bg-rate-gold/15 text-rate-ink/70",
@@ -419,13 +418,13 @@ function TickedPrice({ tick, children }: { tick: Tick | undefined; children: str
     <span
       key={tick?.seq ?? 0}
       className={cn(
-        "nums -mx-1 flex items-center justify-end gap-1 rounded-[2px] px-1 text-xl leading-none font-bold tracking-tight sm:gap-1.5 sm:text-[32px]",
+        "nums -mx-1 flex items-center justify-end gap-1 rounded-lg px-1 text-xl leading-none font-bold tracking-tight sm:gap-1.5 sm:text-[32px]",
         direction === "up" && "text-success",
         direction === "down" && "text-red-700",
         direction && "tick-flash",
       )}
     >
-      <span className="w-2.5 text-[11px] leading-none" aria-hidden>
+      <span className="w-2.5 text-xs leading-none" aria-hidden>
         {direction === "up" ? "▲" : direction === "down" ? "▼" : null}
       </span>
       <span className="text-rate-emerald">{children}</span>
@@ -472,9 +471,7 @@ function RangeBar({
 
   return (
     <div className="border-l-2 border-rate-gold/50 pl-4">
-      <p className="text-[11px] font-semibold tracking-[0.2em] text-rate-gold-deep uppercase">
-        {rangeLabel(range.window)}
-      </p>
+      <p className="text-[13px] font-semibold text-rate-gold-deep">{rangeLabel(range.window)}</p>
 
       <div className="mt-3 flex items-center gap-3">
         <span className="nums text-sm text-ink">
@@ -536,9 +533,7 @@ function RangeBar({
 function Releases({ rowKey, events }: { rowKey: BoardRowKey; events: MarketEvent[] }) {
   return (
     <div className="border-l-2 border-rate-gold/50 pl-4">
-      <p className="text-[11px] font-semibold tracking-[0.2em] text-rate-gold-deep uppercase">
-        Today&rsquo;s data
-      </p>
+      <p className="text-[13px] font-semibold text-rate-gold-deep">Today&rsquo;s data</p>
 
       {events.length === 0 ? (
         <p className="mt-3 text-sm text-ink">Nothing is scheduled today.</p>
@@ -564,7 +559,7 @@ function Releases({ rowKey, events }: { rowKey: BoardRowKey; events: MarketEvent
                   */}
                   <span
                     className={cn(
-                      "font-semibold tracking-wide uppercase",
+                      "font-semibold",
                       event.impact === "High" ? "text-red-700" : "text-warmgrey",
                     )}
                   >

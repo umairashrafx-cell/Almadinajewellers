@@ -3,30 +3,35 @@ import { Link } from "@tanstack/react-router";
 import type { Product } from "@/data/products";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { QuickView } from "@/components/product/QuickView";
+import { SpecLine } from "@/components/product/SpecLine";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useCompare } from "@/hooks/use-compare";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { CARD_SIZES, CARD_WIDTHS, responsiveImage } from "@/lib/images";
-import { formatGrams, formatPKR, productEnquiryLink, similarPieceLink } from "@/lib/site";
-import { listedWeightG } from "@/lib/pricing";
+import { formatPKR, productEnquiryLink, similarPieceLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/strings/site";
 
 /**
- * Reusable product card.
- * Square image with a cross-fading second image, karat + status badges,
- * weight/stone spec line, price, and ONE hover action: Enquire.
+ * Reusable product card: the photograph, then what the piece is and what it
+ * costs, set straight on the page.
+ *
  * The image and name link through to the product page; the badges, the three
  * corner controls and Enquire sit outside that link so no anchor is nested in
- * another.
- *
- * The corner controls are a row, under the badge line on the end side: save,
- * look, compare. Each is forty-four pixels square so a thumb can hit one
- * without hitting its neighbour. A column was the first try and does not fit
- * — the third button lands behind the Enquire bar that slides up over the
- * bottom of the photograph on hover.
+ * another. Each control is forty-four pixels square under a thumb and drawn a
+ * little smaller than that, so the photograph is not covered by its own tools.
  */
 const corner =
-  "grid h-11 w-11 place-items-center rounded-full bg-ivory/90 shadow-[var(--shadow-soft)] transition-colors hover:bg-ivory";
+  "group/tool grid h-11 w-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold-mid disabled:opacity-45";
+
+const disc =
+  "grid h-9 w-9 place-items-center rounded-full bg-ivory/90 text-primary shadow-[0_1px_4px_oklch(0.16_0.035_160/0.18)] transition-colors group-hover/tool:bg-ivory";
+
+const badge = "rounded-full px-2.5 py-1 text-xs font-semibold leading-none";
+
+/** Shown outright under a thumb; on a pointer, once the card is pointed at. */
+const onHover =
+  "transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0";
 
 export function ProductCard({ product }: { product: Product }) {
   const { has, toggle } = useWishlist();
@@ -44,8 +49,8 @@ export function ProductCard({ product }: { product: Product }) {
   const alternate = product.images[1] && product.images[1] !== product.images[0];
 
   return (
-    <article className="piece-card group flex h-full flex-col">
-      <div className="relative aspect-square overflow-hidden bg-muted">
+    <article className="group flex h-full flex-col">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
         <Link
           to="/products/$slug"
           params={{ slug: product.slug }}
@@ -58,7 +63,8 @@ export function ProductCard({ product }: { product: Product }) {
             loading="lazy"
             decoding="async"
             className={cn(
-              "absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out group-hover:scale-[1.04] group-hover:opacity-0",
+              "absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none",
+              alternate && "[@media(hover:hover)]:group-hover:opacity-0",
               // Quieter than the stock around it, so the eye lands on what can
               // still be had — but still the piece, not a grey box.
               sold && "saturate-50",
@@ -76,27 +82,26 @@ export function ProductCard({ product }: { product: Product }) {
               loading="lazy"
               decoding="async"
               aria-hidden="true"
-              className="absolute inset-0 hidden h-full w-full object-cover opacity-0 transition-all duration-700 ease-out group-hover:scale-[1.04] group-hover:opacity-100 [@media(hover:hover)]:block"
+              className="absolute inset-0 hidden h-full w-full object-cover opacity-0 transition-[opacity,transform] duration-700 ease-out group-hover:scale-[1.03] group-hover:opacity-100 motion-reduce:transition-none [@media(hover:hover)]:block"
             />
           ) : null}
         </Link>
 
-        {/* Karat badge */}
-        <span className="pointer-events-none absolute start-0 top-0 bg-primary/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-ivory">
-          {product.karat}
-        </span>
-
-        {/* Sold / Sale / New badge — Sold outranks the other two. */}
+        {/* Sold / Sale / New — Sold outranks the other two. The purity is with
+            the weight below, where it can be read as part of the piece. */}
         {sold ? (
-          <span className="pointer-events-none absolute end-0 top-0 bg-ink px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-ivory">
+          <span
+            className={cn(badge, "pointer-events-none absolute start-3 top-3 bg-ink text-ivory")}
+          >
             {t("card.sold")}
           </span>
         ) : (
           (product.isNew || onSale) && (
             <span
               className={cn(
-                "pointer-events-none absolute end-0 top-0 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-ivory",
-                onSale ? "bg-rose" : "bg-gold text-primary",
+                badge,
+                "pointer-events-none absolute start-3 top-3",
+                onSale ? "bg-rose text-ivory" : "bg-ivory text-primary",
               )}
             >
               {onSale ? t("card.sale") : t("card.new")}
@@ -104,39 +109,31 @@ export function ProductCard({ product }: { product: Product }) {
           )
         )}
 
-        {/*
-          Wishlist.
-
-          Shown outright where there is no hover to reveal it with. It used to
-          be opacity-0 until the card was hovered, which on a phone meant an
-          invisible button sitting on every product photograph: measured on a
-          touch viewport it was opacity 0 with pointer-events auto, and a tap
-          at its centre reached it. So a thumb brushing the top-right of a
-          picture silently saved the piece, and there was no visible way to
-          save one on purpose. The one place the card's only wishlist control
-          could not be seen was the one place it could be touched.
-
-          Forty-four pixels square rather than thirty-six, which also puts it
-          over the badge-free corner of the image properly.
-        */}
-        <div className="absolute end-2 top-9 flex items-center gap-1.5 transition-opacity duration-300 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0">
-          <button
-            type="button"
-            onClick={() => toggle(product.sku)}
-            aria-label={
-              wished
-                ? t("card.unsave", { name: product.name })
-                : t("card.save", { name: product.name })
-            }
-            aria-pressed={wished}
-            className={corner}
-          >
+        {/* Saving is on the picture at every width: it was once invisible on a
+            phone and still took taps, so a thumb saved pieces by accident. */}
+        <button
+          type="button"
+          onClick={() => toggle(product.sku)}
+          aria-label={
+            wished
+              ? t("card.unsave", { name: product.name })
+              : t("card.save", { name: product.name })
+          }
+          aria-pressed={wished}
+          className={cn(corner, "absolute end-1 top-1")}
+        >
+          <span className={disc}>
             <Heart
-              className={cn("h-5 w-5", wished ? "fill-rose text-rose" : "text-primary")}
-              strokeWidth={1.4}
+              className={cn(
+                "h-[18px] w-[18px] transition-transform duration-200 group-active/tool:scale-90",
+                wished && "fill-rose text-rose",
+              )}
+              strokeWidth={1.6}
             />
-          </button>
+          </span>
+        </button>
 
+        <div className={cn("absolute end-1 top-12 flex flex-col", onHover)}>
           {/* A look at the piece without leaving the grid. */}
           <Dialog>
             <DialogTrigger asChild>
@@ -145,7 +142,9 @@ export function ProductCard({ product }: { product: Product }) {
                 aria-label={t("card.quickView", { name: product.name })}
                 className={corner}
               >
-                <Eye className="h-5 w-5 text-primary" strokeWidth={1.4} />
+                <span className={disc}>
+                  <Eye className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                </span>
               </button>
             </DialogTrigger>
             <QuickView product={product} />
@@ -167,16 +166,15 @@ export function ProductCard({ product }: { product: Product }) {
                   : t("card.compare", { name: product.name })
             }
             aria-pressed={comparing}
-            className={cn(corner, "disabled:opacity-45")}
+            className={corner}
           >
-            <GitCompareArrows
-              className={cn("h-5 w-5", comparing ? "text-gold-deep" : "text-primary")}
-              strokeWidth={1.4}
-            />
+            <span className={cn(disc, comparing && "bg-primary text-ivory")}>
+              <GitCompareArrows className="h-[18px] w-[18px]" strokeWidth={1.6} />
+            </span>
           </button>
         </div>
 
-        {/* Single hover action */}
+        {/* Enquire: where a pointer can reveal it, or a keyboard reach it. */}
         <a
           href={
             sold
@@ -185,23 +183,18 @@ export function ProductCard({ product }: { product: Product }) {
           }
           target="_blank"
           rel="noopener noreferrer"
-          className="absolute inset-x-0 bottom-0 translate-y-full bg-gold py-3.5 text-center text-[11px] font-semibold uppercase tracking-widest text-primary transition-transform duration-300 ease-out focus-visible:translate-y-0 group-hover:translate-y-0"
+          className="absolute inset-x-3 bottom-3 grid h-11 translate-y-2 place-items-center rounded-action bg-gold text-sm font-semibold text-primary opacity-0 transition-[opacity,transform,background-color] duration-200 ease-out hover:bg-gold-light focus-visible:translate-y-0 focus-visible:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:none)]:hidden"
         >
           {sold ? t("card.similar") : t("card.enquire")}
         </a>
       </div>
 
       {/*
-        The caption, as a column that fills whatever height the row settles on.
-
-        The name is held to two lines whether or not it needs them, and the
-        price is pushed to the bottom. A row of cards used to sit on as many
-        baselines as it had one-line and two-line names, so four pieces of
-        jewellery at the same price looked like four different kinds of thing.
-        Now the grid reads across: names here, weights here, prices here.
+        The caption fills whatever height the row settles on, and the price is
+        pushed to its foot: names read across, prices read across.
       */}
-      <div className="flex flex-1 flex-col px-4 pb-5 pt-4">
-        <h3 className="clamp-3 min-h-[4.125rem] font-display text-base font-normal leading-snug tracking-wide text-primary sm:clamp-2 sm:min-h-[3.1rem] sm:text-lg">
+      <div className="flex flex-1 flex-col pt-3.5">
+        <h3 className="clamp-3 font-display text-xl font-medium leading-[1.15] text-primary sm:clamp-2 sm:text-[1.375rem]">
           <Link
             to="/products/$slug"
             params={{ slug: product.slug }}
@@ -210,28 +203,34 @@ export function ProductCard({ product }: { product: Product }) {
             {product.name}
           </Link>
         </h3>
-        <p className="nums mt-1 text-xs text-warmgrey">
-          <bdi>
-            {formatGrams(listedWeightG(product))} · {product.stones}
-          </bdi>
-        </p>
-        <div className="mt-4 flex-1" />
-        <div className="hairline" />
+        <SpecLine product={product} className="mt-1.5 text-warmgrey" />
         {sold ? (
-          <p className="mt-3 text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-            {t("card.sold")}
-          </p>
+          <p className="mt-auto pt-2 text-[15px] font-medium text-warmgrey">{t("card.sold")}</p>
         ) : (
-          <p className="nums mt-3 flex items-baseline gap-2 text-[15px] font-semibold text-ink">
-            {formatPKR(product.salePricePkr ?? product.pricePkr)}
+          <p className="nums mt-auto flex flex-wrap items-baseline gap-x-2 pt-2 text-base font-semibold text-ink">
+            <bdi className="whitespace-nowrap">
+              {formatPKR(product.salePricePkr ?? product.pricePkr)}
+            </bdi>
             {onSale && (
-              <span className="text-xs font-normal text-warmgrey line-through">
+              <bdi className="whitespace-nowrap text-[13px] font-normal text-warmgrey line-through">
                 {formatPKR(product.pricePkr)}
-              </span>
+              </bdi>
             )}
           </p>
         )}
       </div>
     </article>
+  );
+}
+
+/** The card's own shape, while the pieces are on their way. */
+export function ProductCardSkeleton() {
+  return (
+    <div>
+      <Skeleton className="aspect-square w-full rounded-xl" />
+      <Skeleton className="mt-4 h-5 w-4/5" />
+      <Skeleton className="mt-2.5 h-4 w-1/2" />
+      <Skeleton className="mt-3 h-5 w-2/5" />
+    </div>
   );
 }

@@ -4,10 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
 
 import { fetchAllProducts, searchProducts } from "@/lib/catalogue";
-import { formatGrams, formatPKR } from "@/lib/site";
-import { listedWeightG } from "@/lib/pricing";
+import { formatPKR } from "@/lib/site";
+import { SpecLine } from "@/components/product/SpecLine";
 import { sizedImage } from "@/lib/images";
-import { categoryLabel } from "@/lib/strings/page-copy";
 import { useT } from "@/lib/strings/site";
 
 const TRENDING = ["Bridal set", "Kara", "Jhumka", "Ayat pendant", "Solitaire", "Silver"];
@@ -82,13 +81,13 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("search.placeholder")}
             aria-label={t("nav.search")}
-            className="min-w-0 flex-1 bg-transparent font-display text-2xl font-light text-primary placeholder:text-warmgrey/60 focus-visible:outline-none sm:text-3xl"
+            className="type-sub min-w-0 flex-1 bg-transparent [&::-webkit-search-cancel-button]:hidden text-primary placeholder:text-warmgrey/60 focus-visible:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label={t("search.close")}
-            className="shrink-0 text-warmgrey transition-colors hover:text-primary"
+            className="shrink-0 -me-2.5 grid h-11 w-11 place-items-center rounded-full text-warmgrey transition-colors hover:bg-champagne/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-gold-deep"
           >
             <X className="h-6 w-6" strokeWidth={1.4} />
           </button>
@@ -98,16 +97,14 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
         <div className="mt-8 min-h-0 flex-1 overflow-y-auto">
           {query.trim().length < 2 ? (
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                {t("search.trending")}
-              </p>
+              <p className="text-sm text-warmgrey">{t("search.trending")}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {TRENDING.map((term) => (
                   <button
                     key={term}
                     type="button"
                     onClick={() => setQuery(term)}
-                    className="border border-gold/50 px-4 py-2 text-xs text-ink transition-colors hover:bg-champagne/40"
+                    className="h-11 rounded-action border border-gold/50 px-5 text-sm text-ink transition-colors hover:border-gold hover:bg-champagne/40"
                   >
                     {term}
                   </button>
@@ -115,15 +112,15 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
               </div>
             </div>
           ) : showEmpty ? (
-            <div className="py-12 text-center">
-              <p className="font-display text-2xl font-light text-primary">
+            <div className="py-8">
+              <p className="type-sub text-primary">
                 {t("search.nothing", { query: query.trim() })}
               </p>
-              <p className="mt-3 text-sm text-warmgrey">{t("search.tryCategory")}</p>
+              <p className="mt-3 text-base text-warmgrey">{t("search.tryCategory")}</p>
               <Link
                 to="/collections"
                 onClick={onClose}
-                className="mt-6 inline-block border-b border-gold pb-1 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold"
+                className="mt-5 inline-flex min-h-11 items-center text-[15px] font-medium text-primary underline decoration-gold decoration-1 underline-offset-[6px] transition-colors hover:text-gold-deep"
               >
                 {t("search.all")}
               </Link>
@@ -143,19 +140,19 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                       alt=""
                       loading="lazy"
                       decoding="async"
-                      className="h-16 w-16 shrink-0 object-cover"
+                      className="h-16 w-16 shrink-0 rounded-lg object-cover"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-display text-lg text-primary transition-colors group-hover:text-gold">
+                      <p className="truncate text-[15px] font-medium text-ink transition-colors group-hover:text-gold-deep">
                         {product.name}
                       </p>
-                      <p className="nums mt-0.5 truncate text-xs text-warmgrey">
-                        {product.karat} · {formatGrams(listedWeightG(product))} ·{" "}
-                        {categoryLabel(product.category, t.lang)}
-                      </p>
+                      <SpecLine
+                        product={product}
+                        className="mt-1 flex-nowrap overflow-hidden whitespace-nowrap text-warmgrey"
+                      />
                     </div>
                     {product.soldAt ? (
-                      <p className="shrink-0 text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
+                      <p className="shrink-0 text-sm font-medium text-warmgrey">
                         {t("search.sold")}
                       </p>
                     ) : (

@@ -1,23 +1,38 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ChevronRight, Heart, Minus, Plus, ShoppingBag, ZoomIn } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  Heart,
+  Minus,
+  Phone,
+  Plus,
+  ShoppingBag,
+  ZoomIn,
+} from "lucide-react";
 
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
+import { Crumbs } from "@/components/page/PageHero";
 import { ProductCard } from "@/components/product/ProductCard";
+import { SpecLine } from "@/components/product/SpecLine";
 import { ActionButton, ActionLink } from "@/components/ui/ActionButton";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
-import { Reveal } from "@/components/ui/Reveal";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  type CarouselApi,
+} from "@/components/ui/carousel";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 import { fetchProductPage, type ProductDetail } from "@/lib/catalogue";
@@ -128,6 +143,9 @@ export const Route = createFileRoute("/products/$slug")({
   errorComponent: ProductError,
 });
 
+const PLAIN_ACTION =
+  "inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-gold-deep";
+
 function ProductDetailPage() {
   const { product, categoryName, related, reviews, rateDate } = Route.useLoaderData();
   const { has, toggle } = useWishlist();
@@ -154,51 +172,26 @@ function ProductDetailPage() {
       />
 
       <main>
-        {/* Breadcrumbs */}
-        <nav aria-label="Breadcrumb" className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
-          <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-warmgrey">
-            <li>
-              <Link to="/" className="transition-colors hover:text-gold">
-                {t("crumb.home")}
-              </Link>
-            </li>
-            <ChevronRight
-              className="h-3 w-3 rtl:-scale-x-100"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-            <li>
-              <Link
-                to="/collections/$slug"
-                params={{ slug: product.categorySlug }}
-                className="transition-colors hover:text-gold"
-              >
-                {category}
-              </Link>
-            </li>
-            <ChevronRight
-              className="h-3 w-3 rtl:-scale-x-100"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-            <li aria-current="page" className="text-primary">
-              {product.name}
-            </li>
-          </ol>
-        </nav>
+        <Crumbs
+          home={t("crumb.home")}
+          trail={[
+            { name: category, path: `/collections/${product.categorySlug}` },
+            { name: product.name, path: `/products/${product.slug}` },
+          ]}
+          className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8"
+        />
 
-        <div className="band-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="lg:grid lg:grid-cols-2 lg:gap-16">
-            <Gallery product={product} />
+        <div className="mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-6 lg:px-8 lg:pb-24 lg:pt-8">
+          <div className="lg:grid lg:grid-cols-12 lg:gap-14">
+            {/* The photograph stays beside the details as they are read. */}
+            <div className="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:col-span-7 lg:self-start">
+              <Gallery product={product} />
+            </div>
 
             {/* Detail column */}
-            <div className="mt-10 lg:mt-0">
-              <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-gold-deep">
-                {category}
-              </p>
-              <h1 className="mt-4 font-display text-[32px] font-light leading-tight tracking-wide text-primary sm:text-4xl">
-                {product.name}
-              </h1>
+            <div className="mt-7 lg:col-span-5 lg:mt-0">
+              <h1 className="type-title text-primary">{product.name}</h1>
+              <SpecLine product={product} className="mt-3 gap-x-4 text-[15px] text-warmgrey" />
 
               {sold ? (
                 /*
@@ -206,37 +199,25 @@ function ProductDetailPage() {
                  * piece nobody can buy, and shown here it reads as an offer.
                  */
                 <div className="mt-5">
-                  <span className="inline-block bg-ink px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-ivory">
+                  <span className="inline-block rounded-full bg-ink px-3.5 py-1.5 text-[13px] font-semibold text-ivory">
                     {t("pp.sold")}
                   </span>
-                  <p className="mt-4 max-w-md text-sm leading-relaxed text-warmgrey">
+                  <p className="mt-4 max-w-md text-base leading-relaxed text-warmgrey">
                     {t("pp.soldBody")}
                   </p>
                 </div>
               ) : (
-                <p className="nums mt-5 flex items-baseline gap-3">
-                  <span className="text-2xl font-semibold text-ink">{formatPKR(listed)}</span>
+                <p className="nums mt-5 flex flex-wrap items-baseline gap-x-3">
+                  <bdi className="text-[1.75rem] font-semibold leading-tight text-ink">
+                    {formatPKR(listed)}
+                  </bdi>
                   {onSale && (
-                    <span className="text-sm font-normal text-warmgrey line-through">
+                    <bdi className="text-base font-normal text-warmgrey line-through">
                       {formatPKR(product.pricePkr)}
-                    </span>
+                    </bdi>
                   )}
                 </p>
               )}
-              <p className="mt-2 text-xs text-warmgrey">
-                {t.lang === "ur" ? (
-                  t("pp.sku", { sku: product.sku, stones: product.stones })
-                ) : (
-                  <>
-                    SKU {product.sku} · {product.stones}
-                  </>
-                )}
-              </p>
-
-              <SpecTable product={product} />
-
-              {sold ? null : <PriceBreakdownPanel product={product} listed={listed} />}
-
               {/* Actions */}
               {sold ? (
                 /*
@@ -244,7 +225,7 @@ function ProductDetailPage() {
                  * itself. What a visitor can usefully do is ask for one like it,
                  * have one made, or go back to what is still in stock.
                  */
-                <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                   <ActionLink
                     href={similarPieceLink(product.name, product.sku, url)}
                     target="_blank"
@@ -265,43 +246,31 @@ function ProductDetailPage() {
                   </ActionLink>
                 </div>
               ) : (
-                <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                   <AddToCart sku={product.sku} />
                   <ActionLink
+                    variant="outline"
                     href={productEnquiryLink(product.name, product.sku, url)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="sm:flex-auto"
+                    className="sm:h-12 sm:flex-1"
                   >
                     {t("pp.enquire")}
-                  </ActionLink>
-                  <ActionLink
-                    variant="outline"
-                    href={whatsappLink(
-                      t("pp.callbackMsg", { name: product.name, sku: product.sku, url }),
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="sm:flex-auto"
-                  >
-                    {t("pp.callback")}
                   </ActionLink>
                 </div>
               )}
 
               {/*
-                Each of these was a line of 11px uppercase — seventeen pixels
-                tall — on the page the shop most wants used. They are real
-                44px rows now; the horizontal rhythm is unchanged and only the
-                gap between wrapped rows gives way, because the rows carry
-                their own height.
+                Everything else a visitor may want of the piece, as quiet rows
+                of a real 44px: one gold button on the page is one answer to
+                "what do I press", and five of them were none.
               */}
-              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
+              <div className="mt-3 flex flex-wrap items-center gap-x-6">
                 <button
                   type="button"
                   onClick={() => toggle(product.sku)}
                   aria-pressed={wished}
-                  className="inline-flex min-h-11 items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold"
+                  className={PLAIN_ACTION}
                 >
                   <Heart
                     className={cn("h-4 w-4", wished ? "fill-rose text-rose" : "text-primary")}
@@ -321,7 +290,7 @@ function ProductDetailPage() {
                       href={shareOnWhatsApp(productShareMessage(product, listed))}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold"
+                      className={PLAIN_ACTION}
                     >
                       <WhatsAppIcon className="h-4 w-4 text-primary" />
                       {t("pp.share")}
@@ -342,20 +311,44 @@ function ProductDetailPage() {
                       href={whatsappLink(t("pp.viewMsg", { name: product.name, sku: product.sku }))}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold"
+                      className={PLAIN_ACTION}
                     >
-                      <span className="border-b border-gold pb-0.5">{t("pp.viewing")}</span>
+                      <CalendarDays
+                        className="h-4 w-4 text-primary"
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                      />
+                      {t("pp.viewing")}
+                    </a>
+
+                    <a
+                      href={whatsappLink(
+                        t("pp.callbackMsg", { name: product.name, sku: product.sku, url }),
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={PLAIN_ACTION}
+                    >
+                      <Phone
+                        className="h-4 w-4 text-primary"
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                      />
+                      {t("pp.callback")}
                     </a>
                   </>
                 )}
               </div>
+
+              <SpecTable product={product} />
+              {sold ? null : <PriceBreakdownPanel product={product} listed={listed} />}
 
               <Details product={product} />
             </div>
           </div>
         </div>
 
-        <div className="border-t border-gold/20">
+        <div className="border-t border-gold/25">
           <Reviews
             sku={product.sku}
             productId={productSchemaId(product.slug)}
@@ -365,16 +358,12 @@ function ProductDetailPage() {
         </div>
 
         {related.length > 0 && (
-          <section className="section-y border-t border-gold/20">
+          <section className="section-y border-t border-gold/25">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <h2 className="font-display text-3xl font-light tracking-wide text-primary">
-                {t("pp.related")}
-              </h2>
-              <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 lg:gap-x-6">
-                {related.map((p, i) => (
-                  <Reveal key={p.id} delay={(i % 4) * 80}>
-                    <ProductCard product={p} />
-                  </Reveal>
+              <h2 className="type-heading text-primary">{t("pp.related")}</h2>
+              <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-4 md:grid-cols-4 lg:mt-10 lg:gap-x-6">
+                {related.map((p) => (
+                  <ProductCard key={p.id} product={p} />
                 ))}
               </div>
             </div>
@@ -394,14 +383,26 @@ function ProductDetailPage() {
  */
 function Gallery({ product }: { product: ProductDetail }) {
   const [active, setActive] = useState(0);
+  const [carousel, setCarousel] = useState<CarouselApi>();
+  const [slide, setSlide] = useState(0);
   const t = useT();
   const images = product.images;
+
+  // Which photograph is on screen, for the count over the swipeable gallery.
+  useEffect(() => {
+    if (!carousel) return;
+    const read = () => setSlide(carousel.selectedScrollSnap());
+    carousel.on("select", read);
+    return () => {
+      carousel.off("select", read);
+    };
+  }, [carousel]);
 
   return (
     <div>
       {/* Mobile: swipe */}
-      <div className="lg:hidden">
-        <Carousel opts={{ loop: images.length > 1 }}>
+      <div className="relative lg:hidden">
+        <Carousel opts={{ loop: images.length > 1 }} setApi={setCarousel}>
           <CarouselContent>
             {images.map((src, i) => (
               <CarouselItem key={i}>
@@ -415,20 +416,29 @@ function Gallery({ product }: { product: ProductDetail }) {
                   loading={i === 0 ? "eager" : "lazy"}
                   fetchPriority={i === 0 ? "high" : "auto"}
                   decoding={i === 0 ? "auto" : "async"}
-                  className="aspect-square w-full object-cover"
+                  className="aspect-square w-full rounded-xl bg-muted object-cover"
                 />
               </CarouselItem>
             ))}
           </CarouselContent>
         </Carousel>
-        <p className="mt-3 text-center text-[11px] uppercase tracking-widest text-warmgrey">
-          {t("pp.swipe")}
-        </p>
+        {images.length > 1 ? (
+          <>
+            <span
+              aria-hidden="true"
+              className="nums absolute bottom-3 end-3 rounded-full bg-primary-deep/70 px-3 py-1.5 text-[13px] font-medium leading-none text-ivory"
+              dir="ltr"
+            >
+              {slide + 1} / {images.length}
+            </span>
+            <span className="sr-only">{t("pp.swipe")}</span>
+          </>
+        ) : null}
       </div>
 
       {/* Desktop: thumbs + zoom */}
       <div className="hidden gap-4 lg:flex">
-        <div className="flex w-20 shrink-0 flex-col gap-3">
+        <div className={cn("flex w-20 shrink-0 flex-col gap-3", images.length < 2 && "hidden")}>
           {images.map((src, i) => (
             <button
               key={i}
@@ -437,8 +447,8 @@ function Gallery({ product }: { product: ProductDetail }) {
               aria-label={t("pp.viewImage", { n: i + 1 })}
               aria-current={i === active}
               className={cn(
-                "aspect-square overflow-hidden border transition-colors",
-                i === active ? "border-gold" : "border-transparent hover:border-gold/40",
+                "aspect-square overflow-hidden rounded-lg border-2 transition-colors",
+                i === active ? "border-gold-deep" : "border-transparent hover:border-gold/50",
               )}
             >
               <img
@@ -456,23 +466,31 @@ function Gallery({ product }: { product: ProductDetail }) {
           <DialogTrigger asChild>
             <button
               type="button"
-              className="group relative min-w-0 flex-1 overflow-hidden bg-muted"
+              className="group relative min-w-0 flex-1 cursor-zoom-in overflow-hidden rounded-xl bg-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-deep"
               aria-label={t("pp.zoom", { name: product.name })}
             >
               <img
-                {...responsiveImage(images[active] ?? "", GALLERY_WIDTHS, "45vw")}
+                {...responsiveImage(
+                  images[active] ?? "",
+                  GALLERY_WIDTHS,
+                  "(min-width: 1024px) 48vw, 100vw",
+                )}
                 alt={product.name}
                 fetchPriority="high"
-                className="aspect-square w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                className="aspect-square w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
               />
-              <span className="absolute bottom-4 right-4 grid h-10 w-10 place-items-center bg-ivory/90 text-primary">
-                <ZoomIn className="h-4 w-4" strokeWidth={1.5} />
+              <span className="absolute bottom-4 end-4 grid h-11 w-11 place-items-center rounded-full bg-ivory/90 text-primary">
+                <ZoomIn className="h-5 w-5" strokeWidth={1.5} />
               </span>
             </button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl border-gold/30 bg-ivory p-2">
+          <DialogContent className="max-w-[min(56rem,92vh)] border-gold/30 bg-ivory p-2 [&>button]:right-2 [&>button]:top-2 [&>button]:z-10 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:bg-ivory/90 [&>button]:opacity-100">
             <DialogTitle className="sr-only">{product.name}</DialogTitle>
-            <img src={images[active]} alt={product.name} className="w-full object-contain" />
+            <img
+              src={images[active]}
+              alt={product.name}
+              className="w-full rounded-lg object-contain"
+            />
           </DialogContent>
         </Dialog>
       </div>
@@ -507,8 +525,9 @@ function SpecTable({ product }: { product: ProductDetail }) {
     ],
     [t("spec.gross"), t("spec.grossNote", { weight: gramsIn(t.lang, product.grossWeightG) })],
     [t("spec.net"), gramsIn(t.lang, product.netWeightG)],
-    [t("spec.stones"), product.stones],
   ];
+  // A plain gold piece has no stones, and says nothing rather than a blank.
+  if (product.stones) rows.push([t("spec.stones"), product.stones]);
 
   // Metal and polish together, which is the figure the gold rate is charged on.
   const priced = pricedWeightFor(product.netWeightG, product.polishGPerTola);
@@ -528,28 +547,26 @@ function SpecTable({ product }: { product: ProductDetail }) {
     ]);
   }
   if (product.dimensions) rows.push([t("spec.dimensions"), product.dimensions]);
-  if (product.sizes.length > 0) rows.push([t("spec.sizes"), product.sizes.join(" · ")]);
+  if (product.sizes.length > 0) rows.push([t("spec.sizes"), product.sizes.join(", ")]);
 
   return (
     /*
-      The specification, in a panel rather than as loose rows on the page.
-
-      These are the figures the whole shop is argued on — the gross weight, the
-      metal weight, what the rate is actually charged on — and they were set as
-      plain text running into the white, indistinguishable from the paragraphs
-      above and below. Given the same gold edge as the rate board, they read as
-      the certificate they are. The table itself is unchanged.
+      The certificate: the gross weight, the metal weight, what the rate is
+      actually charged on. These are the figures the whole shop is argued on.
     */
-    <div className="mt-8 border border-gold/30 bg-white/70 px-5 shadow-[var(--shadow-soft)] sm:px-6">
-      <table className="w-full text-left text-sm">
+    <div className="mt-8 border-t border-gold/40">
+      <table className="w-full text-start text-[15px]">
         <caption className="sr-only">{t("spec.caption")}</caption>
         <tbody>
           {rows.map(([label, value]) => (
             <tr key={label} className="border-b border-gold/15 last:border-0">
-              <th scope="row" className="w-40 py-3.5 pr-4 font-medium text-warmgrey">
+              <th
+                scope="row"
+                className="w-[38%] py-3 pe-4 text-start align-top font-normal text-warmgrey"
+              >
                 {label}
               </th>
-              <td className="nums py-3.5 text-ink">{value}</td>
+              <td className="nums py-3 font-medium text-ink">{value}</td>
             </tr>
           ))}
         </tbody>
@@ -603,20 +620,18 @@ function PriceBreakdownPanel({ product, listed }: { product: ProductDetail; list
   }
 
   return (
-    <div className="mt-8 border border-gold/40 bg-champagne/20">
+    <div className="mt-6 rounded-xl bg-champagne/40">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start"
+        className="flex w-full items-center justify-between gap-4 rounded-xl px-5 py-4 text-start focus-visible:outline-2 focus-visible:outline-gold-deep"
       >
-        <span className="text-[11px] font-semibold uppercase tracking-widest text-primary">
-          {t("price.how")}
-        </span>
+        <span className="text-base font-semibold text-primary">{t("price.how")}</span>
         {open ? (
-          <Minus className="h-4 w-4 shrink-0 text-gold" strokeWidth={1.5} />
+          <Minus className="h-5 w-5 shrink-0 text-gold-deep" strokeWidth={1.6} />
         ) : (
-          <Plus className="h-4 w-4 shrink-0 text-gold" strokeWidth={1.5} />
+          <Plus className="h-5 w-5 shrink-0 text-gold-deep" strokeWidth={1.6} />
         )}
       </button>
 
@@ -625,11 +640,11 @@ function PriceBreakdownPanel({ product, listed }: { product: ProductDetail; list
           <dl className="space-y-3">
             {lines.map(([label, note, value]) => (
               <div key={label} className="flex items-baseline justify-between gap-4">
-                <dt className="text-sm text-ink">
+                <dt className="text-[15px] font-medium text-ink">
                   {label}
-                  <span className="mt-0.5 block text-xs text-warmgrey">{note}</span>
+                  <span className="mt-0.5 block text-[13px] font-normal text-warmgrey">{note}</span>
                 </dt>
-                <dd className="nums shrink-0 text-sm text-ink">{formatPKR(value)}</dd>
+                <dd className="nums shrink-0 text-[15px] text-ink">{formatPKR(value)}</dd>
               </div>
             ))}
 
@@ -643,16 +658,14 @@ function PriceBreakdownPanel({ product, listed }: { product: ProductDetail; list
             )}
 
             <div className="flex items-baseline justify-between gap-4 border-t border-gold/30 pt-3">
-              <dt className="text-[11px] font-semibold uppercase tracking-widest text-primary">
-                {t("price.listed")}
-              </dt>
+              <dt className="text-[15px] font-semibold text-primary">{t("price.listed")}</dt>
               <dd className="nums shrink-0 text-base font-semibold text-primary">
                 {formatPKR(listed)}
               </dd>
             </div>
           </dl>
 
-          <p className="mt-4 text-xs leading-relaxed text-warmgrey">
+          <p className="mt-4 text-[13px] leading-relaxed text-warmgrey">
             {rateMoved
               ? // Only reachable when no rate is published for this karat, so the
                 // price fell back to the figure it was last saved at. Say so
@@ -694,7 +707,7 @@ function AddToCart({ sku }: { sku: string }) {
     return (
       <Link
         to="/checkout"
-        className="inline-flex h-11 items-center justify-center gap-2.5 rounded-action bg-primary px-7 text-[12px] font-semibold uppercase tracking-widest text-ivory transition-colors hover:bg-primary/90 sm:flex-auto"
+        className="inline-flex h-12 items-center justify-center gap-2.5 rounded-action bg-primary px-7 text-sm font-semibold text-ivory transition-colors hover:bg-primary/90 sm:flex-1"
       >
         {t("order.in", { n: count })}
         <ArrowRight className="h-4 w-4 rtl:-scale-x-100" strokeWidth={1.8} aria-hidden="true" />
@@ -703,7 +716,7 @@ function AddToCart({ sku }: { sku: string }) {
   }
 
   return (
-    <ActionButton onClick={() => add(sku)} className="sm:flex-auto">
+    <ActionButton onClick={() => add(sku)} className="h-12 sm:flex-1">
       <ButtonIcon tone="onGold">
         <ShoppingBag strokeWidth={1.6} />
       </ButtonIcon>
@@ -725,7 +738,7 @@ function Details({ product }: { product: ProductDetail }) {
         });
 
   return (
-    <Accordion type="single" collapsible className="mt-10 border-t border-gold/30">
+    <Accordion type="single" collapsible className="mt-6">
       <AccordionItem value="description">
         <AccordionTrigger headingLevel={2}>{t("details.description")}</AccordionTrigger>
         <AccordionContent {...englishText(t.lang)}>{describe(product)}</AccordionContent>
@@ -877,8 +890,8 @@ function ProductDeadEnd({ title, body }: { title: SiteKey; body: SiteKey }) {
       <AnnouncementBar />
       <Header />
       <div className="section-y mx-auto max-w-2xl px-4 text-center">
-        <h1 className="font-display text-4xl font-light tracking-wide text-primary">{t(title)}</h1>
-        <p className="mt-4 text-sm leading-relaxed text-warmgrey">{t(body)}</p>
+        <h1 className="type-title text-primary">{t(title)}</h1>
+        <p className="mt-4 text-base leading-relaxed text-warmgrey">{t(body)}</p>
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
           <ActionLink href="/collections">{t("coll.browse")}</ActionLink>
           <ActionLink

@@ -1,21 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { SlidersHorizontal, ChevronRight } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
-import { ProductCard } from "@/components/product/ProductCard";
+import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
 import { FilterPanel } from "@/components/collection/FilterPanel";
 import { ActionButton, ActionLink } from "@/components/ui/ActionButton";
-import { Reveal } from "@/components/ui/Reveal";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Drawer,
   DrawerContent,
-  DrawerHeader,
   DrawerTitle,
   DrawerTrigger,
   DrawerClose,
@@ -33,7 +31,7 @@ import {
 } from "@/lib/filters";
 import { SITE, absoluteUrl, productUrl } from "@/lib/site";
 import type { Product } from "@/data/products";
-import { BreadcrumbSchema } from "@/components/seo/BreadcrumbSchema";
+import { PageHero } from "@/components/page/PageHero";
 import { englishText } from "@/components/page/EnglishMain";
 import { categoryLabel } from "@/lib/strings/page-copy";
 import { useT } from "@/lib/strings/site";
@@ -249,108 +247,56 @@ function CollectionPage() {
       <AnnouncementBar />
       <Header />
 
-      <BreadcrumbSchema
-        trail={[
-          { name: "Collections", path: "/collections" },
-          // A sub-category sits under its parent, in the markup as on the page.
-          ...(parent ? [{ name: parent.name, path: `/collections/${parent.slug}` }] : []),
-          { name: heading, path: `/collections/${slug}` },
-        ]}
-      />
       <CollectionItemList heading={heading} products={shown} />
 
       <main>
-        {/* Banner */}
-        <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
-                <li>
-                  <Link to="/" className="transition-colors hover:text-gold">
-                    {t("crumb.home")}
-                  </Link>
-                </li>
-                <ChevronRight
-                  className="h-3 w-3 rtl:-scale-x-100"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-                <li>
-                  <Link to="/collections" className="transition-colors hover:text-gold">
-                    {t("coll.title")}
-                  </Link>
-                </li>
-                <ChevronRight
-                  className="h-3 w-3 rtl:-scale-x-100"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-                {parent ? (
-                  <>
-                    <li>
-                      <Link
-                        to="/collections/$slug"
-                        params={{ slug: parent.slug }}
-                        className="transition-colors hover:text-gold"
-                      >
-                        {categoryLabel(parent.name, t.lang)}
-                      </Link>
-                    </li>
-                    <ChevronRight
-                      className="h-3 w-3 rtl:-scale-x-100"
-                      strokeWidth={1.5}
-                      aria-hidden="true"
-                    />
-                  </>
-                ) : null}
-                <li aria-current="page" className="text-gold">
-                  {heading}
-                </li>
-              </ol>
+        <PageHero
+          title={heading}
+          intro={blurb ? <span {...englishText(t.lang)}>{blurb}</span> : undefined}
+          home={t("crumb.home")}
+          trail={[
+            { name: t("coll.title"), path: "/collections" },
+            // A sub-category sits under its parent, in the markup as on the page.
+            ...(parent
+              ? [
+                  {
+                    name: categoryLabel(parent.name, t.lang),
+                    path: `/collections/${parent.slug}`,
+                  },
+                ]
+              : []),
+            { name: heading, path: `/collections/${slug}` },
+          ]}
+        >
+          {/*
+            The kinds within this collection, where there are any. Shown as
+            links rather than filters because they are how customers name what
+            they want at the counter — someone asking for a mala set is not
+            narrowing a list of necklaces, they are asking for a mala set.
+          */}
+          {children.length > 0 ? (
+            <nav aria-label={t("coll.kindsOf", { name: heading })}>
+              <ul className="flex flex-wrap gap-2.5">
+                {children.map((child) => (
+                  <li key={child.slug}>
+                    <Link
+                      to="/collections/$slug"
+                      params={{ slug: child.slug }}
+                      className="inline-flex min-h-11 items-center rounded-action border border-gold/50 px-5 text-sm font-medium text-primary transition-colors hover:border-primary hover:bg-primary hover:text-ivory"
+                    >
+                      {categoryLabel(child.name, t.lang)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </nav>
+          ) : null}
+        </PageHero>
 
-            <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              {heading}
-            </h1>
-            {blurb && (
-              <p
-                className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80"
-                {...englishText(t.lang)}
-              >
-                {blurb}
-              </p>
-            )}
-
-            {/*
-              The kinds within this collection, where there are any. Shown as
-              links rather than filters because they are how customers name what
-              they want at the counter — someone asking for a mala set is not
-              narrowing a list of necklaces, they are asking for a mala set.
-            */}
-            {children.length > 0 ? (
-              <nav aria-label={t("coll.kindsOf", { name: heading })} className="mt-8">
-                <ul className="flex flex-wrap gap-2">
-                  {children.map((child) => (
-                    <li key={child.slug}>
-                      <Link
-                        to="/collections/$slug"
-                        params={{ slug: child.slug }}
-                        className="inline-block rounded-full border border-gold/50 px-4 py-2 text-[12px] font-medium uppercase tracking-widest text-champagne transition-colors hover:bg-gold hover:text-primary"
-                      >
-                        {categoryLabel(child.name, t.lang)}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ) : null}
-          </div>
-        </section>
-
-        <div className="band-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="lg:flex lg:gap-12">
+        <div className="section-first mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="lg:flex lg:gap-14">
             {/* Desktop sidebar */}
-            <aside className="hidden w-64 shrink-0 lg:block">
+            <aside className="hidden w-60 shrink-0 lg:block" aria-busy={isPending}>
               {isPending ? (
                 <FilterSkeleton />
               ) : (
@@ -365,15 +311,14 @@ function CollectionPage() {
             </aside>
 
             <div className="min-w-0 flex-1">
-              {/* Toolbar */}
               {/*
                 Wrapped, and the count kept on one line. At 375px "6 pieces"
                 was breaking across two lines to make room for the two
                 controls beside it, so the toolbar on the commonest phone
                 opened with a broken sentence.
               */}
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-gold/30 pb-4">
-                <p className="nums whitespace-nowrap text-xs text-warmgrey">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                <p className="nums whitespace-nowrap text-sm text-warmgrey" aria-live="polite">
                   {isPending
                     ? t("coll.loading")
                     : t(results.length === 1 ? "coll.piece" : "coll.pieces", { n: results.length })}
@@ -385,19 +330,19 @@ function CollectionPage() {
                     <DrawerTrigger asChild>
                       <button
                         type="button"
-                        className="flex min-h-11 items-center gap-2 border border-gold px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:bg-champagne/50 lg:hidden"
+                        className="flex min-h-11 items-center gap-2 rounded-action border border-gold/60 px-5 text-sm font-medium text-ink transition-colors hover:border-gold hover:bg-champagne/40 lg:hidden"
                       >
-                        <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <SlidersHorizontal
+                          className="h-4 w-4"
+                          strokeWidth={1.6}
+                          aria-hidden="true"
+                        />
                         {t("coll.filter")}
                       </button>
                     </DrawerTrigger>
                     <DrawerContent className="max-h-[85vh] bg-ivory">
-                      <DrawerHeader className="border-b border-gold/30 text-start">
-                        <DrawerTitle className="font-display text-2xl font-light text-primary">
-                          {t("coll.refine")}
-                        </DrawerTitle>
-                      </DrawerHeader>
-                      <div className="overflow-y-auto px-4 py-6">
+                      <DrawerTitle className="sr-only">{t("coll.refine")}</DrawerTitle>
+                      <div className="overflow-y-auto px-4 pb-6 pt-3">
                         <FilterPanel
                           products={products}
                           filters={filters}
@@ -423,7 +368,7 @@ function CollectionPage() {
                     <select
                       value={sort}
                       onChange={(e) => setSort(e.target.value as SortKey)}
-                      className="select-field min-h-11 border border-gold/50 bg-transparent px-3 py-2 text-[11px] font-medium uppercase tracking-widest text-ink transition-colors hover:border-gold hover:bg-champagne/40"
+                      className="select-field min-h-11 rounded-action border border-gold/60 bg-transparent pl-5 text-sm font-medium text-ink transition-colors hover:border-gold hover:bg-champagne/40"
                     >
                       {SORT_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>
@@ -462,11 +407,9 @@ function CollectionPage() {
                     the layout would be furniture.
                   */}
                   <h2 className="sr-only">{t("coll.piecesIn", { name: heading })}</h2>
-                  <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:gap-x-6 xl:grid-cols-4">
-                    {shown.map((product, i) => (
-                      <Reveal key={product.id} delay={(i % 4) * 80}>
-                        <ProductCard product={product} />
-                      </Reveal>
+                  <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-4 md:grid-cols-3 lg:gap-x-6 lg:gap-y-12 xl:grid-cols-4">
+                    {shown.map((product) => (
+                      <ProductCard key={product.id} product={product} />
                     ))}
                   </div>
 
@@ -478,7 +421,7 @@ function CollectionPage() {
                       >
                         {t("coll.loadMore")}
                       </ActionButton>
-                      <p className="nums mt-4 text-xs text-warmgrey">
+                      <p className="nums mt-4 text-sm text-warmgrey">
                         {t("coll.showing", { shown: shown.length, total: results.length })}
                       </p>
                     </div>
@@ -498,14 +441,12 @@ function CollectionPage() {
 
 function GridSkeleton() {
   return (
-    <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:gap-x-6 xl:grid-cols-4">
+    <div
+      aria-busy="true"
+      className="mt-6 grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-4 md:grid-cols-3 lg:gap-x-6 lg:gap-y-12 xl:grid-cols-4"
+    >
       {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i}>
-          <Skeleton className="aspect-square w-full" />
-          <Skeleton className="mt-4 h-5 w-3/4" />
-          <Skeleton className="mt-2 h-3 w-1/2" />
-          <Skeleton className="mt-3 h-4 w-1/3" />
-        </div>
+        <ProductCardSkeleton key={i} />
       ))}
     </div>
   );
@@ -536,8 +477,8 @@ function NoPieces() {
   const t = useT();
   return (
     <div className="py-24 text-center">
-      <h2 className="font-display text-2xl font-light text-primary">{t("coll.emptyTitle")}</h2>
-      <p className="mx-auto mt-3 max-w-md text-sm text-warmgrey">{t("coll.emptyBody")}</p>
+      <h2 className="type-sub text-primary">{t("coll.emptyTitle")}</h2>
+      <p className="mx-auto mt-3 max-w-md text-base text-warmgrey">{t("coll.emptyBody")}</p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <ActionLink variant="outline" href="/collections">
           {t("coll.browseAll")}
@@ -552,8 +493,8 @@ function EmptyState({ onClear }: { onClear: () => void }) {
   const t = useT();
   return (
     <div className="py-24 text-center">
-      <h2 className="font-display text-2xl font-light text-primary">{t("coll.noMatch")}</h2>
-      <p className="mt-3 text-sm text-warmgrey">{t("coll.widen")}</p>
+      <h2 className="type-sub text-primary">{t("coll.noMatch")}</h2>
+      <p className="mt-3 text-base text-warmgrey">{t("coll.widen")}</p>
       <ActionButton variant="outline" className="mt-8" onClick={onClear}>
         {t("coll.clearAll")}
       </ActionButton>
@@ -565,8 +506,8 @@ function ErrorState({ message }: { message?: string }) {
   const t = useT();
   return (
     <div className="py-24 text-center">
-      <h2 className="font-display text-2xl font-light text-primary">{t("coll.failed")}</h2>
-      <p className="mt-3 text-sm text-warmgrey">{message ?? t("coll.refresh")}</p>
+      <h2 className="type-sub text-primary">{t("coll.failed")}</h2>
+      <p className="mt-3 text-base text-warmgrey">{message ?? t("coll.refresh")}</p>
     </div>
   );
 }
@@ -626,10 +567,8 @@ function CollectionMissing() {
       <AnnouncementBar />
       <Header />
       <div className="section-y mx-auto max-w-2xl px-4 text-center">
-        <h1 className="font-display text-4xl font-light tracking-wide text-primary">
-          {t("coll.missing")}
-        </h1>
-        <p className="mt-4 text-sm leading-relaxed text-warmgrey">{t("coll.missingBody")}</p>
+        <h1 className="type-title text-primary">{t("coll.missing")}</h1>
+        <p className="mt-4 text-base leading-relaxed text-warmgrey">{t("coll.missingBody")}</p>
         <div className="mt-10 flex justify-center">
           <ActionLink href="/collections">{t("coll.browse")}</ActionLink>
         </div>

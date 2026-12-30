@@ -135,10 +135,10 @@ export function RateTrend({ initial }: { initial: ReadonlyArray<RatePoint> }) {
     <div className="mt-10 rounded-[20px] border border-gold/25 bg-white/70 p-4 shadow-[var(--shadow-lift)] sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-warmgrey uppercase">
+          <p className="text-sm font-medium text-ink">
             {t("ratePage.trendEyebrow", { karat: KARAT })}
           </p>
-          <p className="nums mt-1 font-display text-3xl font-light text-primary">
+          <p className="type-sub nums mt-1 text-primary">
             {ltr(formatPKR(summary.last.perTola))}
             <span className="ms-2 text-sm text-warmgrey">{t("ratePage.perTola")}</span>
           </p>
@@ -169,8 +169,9 @@ export function RateTrend({ initial }: { initial: ReadonlyArray<RatePoint> }) {
               onClick={() => setAsked(choice)}
               data-here={window === choice}
               className={cn(
-                "relative z-10 rounded-full px-3 py-2 text-xs font-semibold tracking-wide whitespace-nowrap transition-colors sm:px-4",
+                "relative z-10 rounded-full px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors sm:px-4",
                 window === choice ? "text-rate-ivory" : "text-rate-ink/70 hover:text-rate-emerald",
+                window === choice && !pillStyle && "bg-rate-emerald",
               )}
             >
               {/* "30 days" wraps onto two lines in a four-across track on a
@@ -317,7 +318,7 @@ export function RateTrend({ initial }: { initial: ReadonlyArray<RatePoint> }) {
             <p className="nums text-sm font-semibold text-primary">
               {ltr(formatPKR(shown.point.perTola))}
             </p>
-            <p className="nums mt-0.5 text-[11px] text-warmgrey">
+            <p className="nums mt-0.5 text-xs text-warmgrey">
               {formatRateDate(shown.point.date, lang)}
             </p>
           </div>
@@ -364,20 +365,18 @@ function Figure({
   tone?: "up" | "down" | "flat";
 }) {
   return (
-    <div className="rounded-xl bg-champagne/25 px-3.5 py-3 ring-1 ring-gold/15">
-      <dt className="text-[10px] font-semibold tracking-[0.18em] text-warmgrey uppercase">
-        {label}
-      </dt>
+    <div className="rounded-xl bg-champagne/40 px-3.5 py-3 ring-1 ring-gold/15">
+      <dt className="text-sm font-medium text-ink">{label}</dt>
       <dd
         className={cn(
-          "nums mt-1 font-display text-lg leading-tight font-light",
+          "nums text-base font-semibold mt-1 leading-tight",
           tone === "up" ? "text-primary" : tone === "down" ? "text-destructive" : "text-ink",
         )}
         dir="ltr"
       >
         {value}
       </dd>
-      <dd className="nums mt-0.5 text-[11px] text-warmgrey" dir="ltr">
+      <dd className="nums mt-0.5 text-xs text-warmgrey" dir="ltr">
         {note}
       </dd>
     </div>

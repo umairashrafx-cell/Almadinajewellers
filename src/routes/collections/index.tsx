@@ -1,17 +1,15 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Reveal } from "@/components/ui/Reveal";
+import { CategoryGrid, CategoryTile } from "@/components/home/CategoryTiles";
+import { PageHero } from "@/components/page/PageHero";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchCategories } from "@/lib/catalogue";
+import { categoryTree, fetchCategories } from "@/lib/catalogue";
 import { SITE } from "@/lib/site";
-import { CARD_SIZES, CARD_WIDTHS, responsiveImage } from "@/lib/images";
-import { categoryLabel } from "@/lib/strings/page-copy";
 import { useT } from "@/lib/strings/site";
 
 const title = "Collections — Al-Madina Jewellers";
@@ -53,63 +51,51 @@ function CollectionsIndex() {
     initialData: loaded,
   });
 
+  // The shop's main categories first, then the kinds within them in the same
+  // order, rather than all of them in one shuffled run.
+  const tree = categoryTree(data ?? []);
+  const kinds = tree.flatMap((top) => top.children);
+
   return (
     <div className="min-h-screen bg-ivory">
       <AnnouncementBar />
       <Header />
 
       <main>
-        <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <h1 className="font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              {t("coll.title")}
-            </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">
-              {t.lang === "ur" ? t("coll.lead") : description}
-            </p>
-          </div>
-        </section>
+        <PageHero
+          title={t("coll.title")}
+          intro={t.lang === "ur" ? t("coll.lead") : description}
+          home={t("crumb.home")}
+          trail={[{ name: t("coll.title"), path: "/collections" }]}
+        />
 
-        <section className="band-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <SectionHeading eyebrow={t("home.house")} title={t("coll.browseCatalogue")} />
+        <section
+          className="section-first mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+          aria-busy={isPending}
+        >
+          <h2 className="sr-only">{t("coll.browseCatalogue")}</h2>
+          {isPending ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <Skeleton key={i} className="aspect-[4/5] w-full rounded-xl" />
+              ))}
+            </div>
+          ) : (
+            <CategoryGrid tiles={tree} />
+          )}
 
-          <div className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6">
-            {isPending
-              ? Array.from({ length: 6 }).map((_, i) => (
-                  <Skeleton key={i} className="aspect-[3/4] w-full" />
-                ))
-              : (data ?? []).map((cat, i) => (
-                  <Reveal key={cat.slug} delay={(i % 3) * 80}>
-                    <Link
-                      to="/collections/$slug"
-                      params={{ slug: cat.slug }}
-                      className="group relative block aspect-[3/4] overflow-hidden bg-muted"
-                      aria-label={t("home.browse", { name: categoryLabel(cat.name, t.lang) })}
-                    >
-                      <img
-                        {...responsiveImage(cat.image, CARD_WIDTHS, CARD_SIZES)}
-                        alt={categoryLabel(cat.name, t.lang)}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                      />
-                      <span
-                        className="absolute inset-0"
-                        style={{
-                          background:
-                            "linear-gradient(to top, oklch(0.16 0.035 160 / 0.8) 0%, transparent 55%)",
-                        }}
-                      />
-                      <span className="absolute inset-x-0 bottom-0 p-5 text-center">
-                        <span className="block font-display text-xl tracking-wide text-ivory sm:text-2xl">
-                          {categoryLabel(cat.name, t.lang)}
-                        </span>
-                        <span className="mx-auto mt-3 block h-px w-8 bg-gold transition-all duration-500 group-hover:w-16" />
-                      </span>
-                    </Link>
-                  </Reveal>
+          {kinds.length > 0 ? (
+            <>
+              <h2 className="type-heading mt-16 text-primary lg:mt-24">{t("coll.byKind")}</h2>
+              <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:mt-8 lg:grid-cols-5">
+                {kinds.map((kind) => (
+                  <li key={kind.slug}>
+                    <CategoryTile category={kind} />
+                  </li>
                 ))}
-          </div>
+              </ul>
+            </>
+          ) : null}
         </section>
       </main>
 

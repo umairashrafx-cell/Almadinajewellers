@@ -1,14 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClipboardCheck, Flame, Gem, Link2, Ruler, Search, Sparkles, Wrench } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 
 import { CtaBand } from "@/components/page/CtaBand";
 import { FaqSection } from "@/components/page/Faq";
 import { PageHero } from "@/components/page/PageHero";
 import { PageShell } from "@/components/page/PageShell";
+import { PointGrid, type PointItem } from "@/components/page/PointGrid";
 import { StepList, type StepItem } from "@/components/page/StepList";
 import { ActionLink } from "@/components/ui/ActionButton";
-import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 import { faqTopic } from "@/lib/faq";
@@ -52,7 +51,7 @@ export const Route = createFileRoute("/repair")({
  * rather than a number of days.
  */
 
-const WORK: { title: string; body: string; icon: LucideIcon }[] = [
+const WORK: PointItem[] = [
   {
     title: "Chains & clasps",
     body: "A snapped chain soldered, a worn clasp or spring ring replaced, a bent link straightened. Bring both halves if it has broken clean.",
@@ -130,7 +129,7 @@ function RepairPage() {
           >
             Send a photo on WhatsApp
           </ActionLink>
-          <ActionLink variant="ghostLight" href="/stores">
+          <ActionLink variant="outline" href="/stores">
             Find the shop
           </ActionLink>
         </div>
@@ -138,38 +137,24 @@ function RepairPage() {
 
       <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          eyebrow="What we mend"
           title="Most of what comes across the counter"
           description="Gold and silver, bought here or anywhere else. If it is something we cannot do, we will say so rather than attempt it."
-          strong
         />
-        <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {WORK.map((item, i) => (
-            <Reveal key={item.title} delay={i * 70}>
-              <article className="h-full border border-gold/30 bg-card p-6 shadow-[var(--shadow-soft)] sm:p-8">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-champagne/60">
-                  <item.icon className="h-[22px] w-[22px] text-gold-deep" strokeWidth={1.6} />
-                </span>
-                <h3 className="mt-6 font-display text-2xl font-light text-primary">{item.title}</h3>
-                <p className="mt-3 text-[15px] leading-relaxed text-ink/80">{item.body}</p>
-              </article>
-            </Reveal>
-          ))}
+        <div className="mt-10">
+          <PointGrid points={WORK} />
         </div>
       </section>
 
-      <section className="section-y bg-champagne/25">
+      <section className="section-y bg-champagne/40">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="How it works"
             title="Nothing is touched before you agree"
             description="A repair is priced on the piece itself, so the charge is worked out with it in front of you and told to you before the work starts."
-            strong
           />
           <div className="mt-14">
             <StepList steps={STEPS} />
           </div>
-          <p className="mx-auto mt-10 max-w-2xl text-center text-sm leading-relaxed text-ink/75">
+          <p className="mt-10 max-w-2xl text-base leading-relaxed text-ink/75">
             Cleaning and polishing is free on any piece bought from Al-Madina Jewellers.
           </p>
         </div>
@@ -178,7 +163,6 @@ function RepairPage() {
       <FaqSection topics={[faqTopic("visiting"), faqTopic("purity")]} name="repair-faq" />
 
       <CtaBand
-        eyebrow="Bring it to the counter"
         title="Send us a photograph first"
         description="Message a picture of the piece on WhatsApp and we will tell you whether it can be mended and what the visit will involve, before you make the trip."
         whatsappMessage={WHATSAPP_MESSAGE}

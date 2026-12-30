@@ -33,20 +33,12 @@ type Props = {
  * h2 anywhere in between.
  */
 function FacetHeading({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold-deep">
-      {children}
-    </h3>
-  );
+  return <h3 className="font-sans text-[15px] font-semibold text-ink">{children}</h3>;
 }
 
 /** The panel itself: one of the collection page's two sections. */
 function PanelHeading({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold-deep">
-      {children}
-    </h2>
-  );
+  return <h2 className="type-sub text-primary">{children}</h2>;
 }
 
 function CheckboxRow({
@@ -65,8 +57,8 @@ function CheckboxRow({
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-center gap-3 py-1.5 text-sm transition-colors",
-        disabled ? "cursor-not-allowed text-warmgrey/50" : "text-ink hover:text-primary",
+        "flex cursor-pointer items-center gap-3 py-1.5 text-[15px] transition-colors pointer-coarse:min-h-11",
+        disabled ? "cursor-not-allowed text-warmgrey/60" : "text-ink hover:text-primary",
       )}
     >
       <input
@@ -74,10 +66,10 @@ function CheckboxRow({
         checked={checked}
         disabled={disabled}
         onChange={onToggle}
-        className="h-4 w-4 shrink-0 accent-[var(--gold)]"
+        className="h-4 w-4 shrink-0 accent-[var(--primary)]"
       />
       <span className="flex-1">{label}</span>
-      <span className="nums text-xs text-warmgrey">{count}</span>
+      <span className="nums text-[13px] text-warmgrey">{count}</span>
     </label>
   );
 }
@@ -91,17 +83,18 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
 
   const dirty = isDirty(filters, bounds);
   const t = useT();
+  const stones = optionsFor(products, "stones").filter((s) => s.trim() !== "");
   const priceStep = Math.max(1000, Math.round((bounds.price[1] - bounds.price[0]) / 100));
 
   return (
-    <div className="space-y-9">
-      <div className="flex items-center justify-between">
+    <div className="space-y-7">
+      <div className="flex min-h-11 items-center justify-between">
         <PanelHeading>{t("coll.refine")}</PanelHeading>
         {dirty && (
           <button
             type="button"
             onClick={onClear}
-            className="text-[11px] font-medium uppercase tracking-widest text-warmgrey underline underline-offset-4 transition-colors hover:text-gold"
+            className="min-h-11 text-sm font-medium text-primary underline decoration-gold underline-offset-4 transition-colors hover:text-gold-deep"
           >
             {t("filter.clear")}
           </button>
@@ -111,7 +104,7 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
       {/* Metal */}
       <div>
         <FacetHeading>{t("filter.metal")}</FacetHeading>
-        <div className="mt-3">
+        <div className="mt-2">
           {optionsFor(products, "metals").map((m) => (
             <CheckboxRow
               key={m}
@@ -124,12 +117,12 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
         </div>
       </div>
 
-      <div className="hairline" />
+      <div className="h-px bg-gold/25" />
 
       {/* Karat / purity */}
       <div>
         <FacetHeading>{t("filter.purity")}</FacetHeading>
-        <div className="mt-3">
+        <div className="mt-2">
           {optionsFor(products, "karats").map((k) => (
             <CheckboxRow
               key={k}
@@ -142,13 +135,13 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
         </div>
       </div>
 
-      <div className="hairline" />
+      <div className="h-px bg-gold/25" />
 
       {/* Price */}
       <div>
         <FacetHeading>{t("filter.price")}</FacetHeading>
-        <p className="nums mt-3 text-sm text-ink">
-          {formatPKR(filters.price[0])} — {formatPKR(filters.price[1])}
+        <p className="nums mt-2 text-sm text-warmgrey">
+          <bdi>{formatPKR(filters.price[0])}</bdi> – <bdi>{formatPKR(filters.price[1])}</bdi>
         </p>
         <Slider
           className="mt-5"
@@ -161,13 +154,13 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
         />
       </div>
 
-      <div className="hairline" />
+      <div className="h-px bg-gold/25" />
 
       {/* Weight */}
       <div>
         <FacetHeading>{t("filter.weight")}</FacetHeading>
-        <p className="nums mt-3 text-sm text-ink">
-          {filters.weight[0].toFixed(0)} g — {filters.weight[1].toFixed(0)} g
+        <p className="nums mt-2 text-sm text-warmgrey">
+          <bdi>{filters.weight[0].toFixed(0)} g</bdi> – <bdi>{filters.weight[1].toFixed(0)} g</bdi>
         </p>
         <Slider
           className="mt-5"
@@ -180,23 +173,27 @@ export function FilterPanel({ products, filters, bounds, onChange, onClear }: Pr
         />
       </div>
 
-      <div className="hairline" />
-
-      {/* Stones */}
-      <div>
-        <FacetHeading>{t("filter.stones")}</FacetHeading>
-        <div className="mt-3">
-          {optionsFor(products, "stones").map((s) => (
-            <CheckboxRow
-              key={s}
-              label={s}
-              count={countFor(products, filters, "stones", s)}
-              checked={filters.stones.includes(s)}
-              onToggle={() => toggle("stones", s)}
-            />
-          ))}
-        </div>
-      </div>
+      {/* Stones. A plain gold piece has none, and is not offered as a choice
+          with no name; where no piece here has any, there is nothing to ask. */}
+      {stones.length > 0 ? (
+        <>
+          <div className="h-px bg-gold/25" />
+          <div>
+            <FacetHeading>{t("filter.stones")}</FacetHeading>
+            <div className="mt-2">
+              {stones.map((s) => (
+                <CheckboxRow
+                  key={s}
+                  label={s}
+                  count={countFor(products, filters, "stones", s)}
+                  checked={filters.stones.includes(s)}
+                  onToggle={() => toggle("stones", s)}
+                />
+              ))}
+            </div>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

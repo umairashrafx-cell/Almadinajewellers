@@ -65,10 +65,8 @@ function Sheet({ children }: { children: ReactNode }) {
 function Unusable() {
   return (
     <Sheet>
-      <h1 className="font-display text-3xl font-light tracking-wide text-primary">
-        This payment link is not valid
-      </h1>
-      <p className="mt-4 text-sm leading-relaxed text-warmgrey">
+      <h1 className="type-title text-primary">This payment link is not valid</h1>
+      <p className="mt-4 text-base leading-relaxed text-warmgrey">
         It may have been mistyped, or the order may not have been priced yet. Send us the order
         reference on WhatsApp and we will check it for you.
       </p>
@@ -90,13 +88,11 @@ function Unusable() {
 function AlreadyPaid({ intent }: { intent: PaymentIntent }) {
   return (
     <Sheet>
-      <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-success">
+      <p className="flex items-center gap-2 text-[13px] text-success">
         <Check className="h-4 w-4" /> Paid
       </p>
-      <h1 className="mt-4 font-display text-3xl font-light tracking-wide text-primary">
-        Order {intent.reference} is paid
-      </h1>
-      <p className="mt-4 text-sm leading-relaxed text-warmgrey">
+      <h1 className="mt-4 type-title text-primary">Order {intent.reference} is paid</h1>
+      <p className="mt-4 text-base leading-relaxed text-warmgrey">
         {formatPKR(intent.amountPkr)} received. We will confirm dispatch on WhatsApp. Keep the
         reference — it is the one to quote if you call the shop.
       </p>
@@ -134,21 +130,17 @@ function Payable({ intent, token }: { intent: PaymentIntent; token: string }) {
 
   return (
     <Sheet>
-      <p className="text-[11px] uppercase tracking-[0.2em] text-warmgrey">
-        Order {intent.reference}
-      </p>
-      <h1 className="mt-4 font-display text-3xl font-light tracking-wide text-primary">
-        Pay for your order
-      </h1>
+      <h1 className="type-title text-primary">Pay for your order</h1>
+      <p className="nums mt-3 text-base text-warmgrey">Order {intent.reference}</p>
 
       {state === "returned" && (
-        <p className="mt-6 rounded-[2px] border border-gold/45 bg-gold/10 px-4 py-3 text-sm leading-relaxed text-primary">
+        <p className="mt-6 rounded-xl border border-gold/45 bg-gold/10 px-4 py-3 text-base leading-relaxed text-primary">
           Thank you. Easypaisa is confirming the payment with us — this page will show it as paid
           once they do, usually within a minute or two. Nothing more is needed from you.
         </p>
       )}
       {state === "failed" && (
-        <p className="mt-6 rounded-[2px] border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm leading-relaxed text-primary">
+        <p className="mt-6 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-base leading-relaxed text-primary">
           That payment was not completed, and nothing has been charged. You can try again below.
         </p>
       )}
@@ -163,12 +155,10 @@ function Payable({ intent, token }: { intent: PaymentIntent; token: string }) {
       </ul>
 
       <div className="mt-6 flex items-baseline justify-between">
-        <span className="text-[11px] uppercase tracking-[0.2em] text-warmgrey">Agreed total</span>
-        <span className="font-display text-3xl font-light text-primary">
-          {formatPKR(intent.amountPkr)}
-        </span>
+        <span className="text-[13px] text-warmgrey">Agreed total</span>
+        <span className="type-sub text-primary">{formatPKR(intent.amountPkr)}</span>
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-warmgrey">
+      <p className="mt-2 text-[13px] leading-relaxed text-warmgrey">
         The figure we agreed for this order. If it does not match what you were told, stop and ask
         us on WhatsApp before paying.
       </p>
@@ -180,7 +170,7 @@ function Payable({ intent, token }: { intent: PaymentIntent; token: string }) {
         {leaving ? "Taking you to Easypaisa…" : `Pay ${formatPKR(intent.amountPkr)} with Easypaisa`}
       </ActionButton>
 
-      <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-warmgrey">
+      <p className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed text-warmgrey">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
         You pay on Easypaisa's own page. No card or account details are entered on this website —
         there is nothing here to take them.
@@ -215,11 +205,11 @@ function Payable({ intent, token }: { intent: PaymentIntent; token: string }) {
       */}
       {state !== "returned" && (
         <div className="mt-10 border-t border-gold/20 pt-8">
-          <h2 className="font-display text-lg font-light tracking-wide text-primary">
+          <h2 className="text-primary font-sans text-base font-semibold">
             Or pay by scanning, in the Easypaisa app
           </h2>
 
-          <p className="mt-3 text-xs leading-relaxed text-warmgrey">
+          <p className="mt-3 text-[13px] leading-relaxed text-warmgrey">
             Send the exact figure below to the shop's own Easypaisa account, then send us the
             receipt. This way is checked by hand at the counter, so{" "}
             <strong className="font-semibold text-ink">
@@ -242,7 +232,7 @@ function Payable({ intent, token }: { intent: PaymentIntent; token: string }) {
             reference. Having both also lets a customer check one against the
             other, which on a page asking for money is worth the repetition.
           */}
-          <div className="mt-6 overflow-hidden border border-gold/25 bg-white/70">
+          <div className="mt-6 overflow-hidden border border-gold/25 bg-white/70 rounded-xl">
             {EASYPAISA.qr ? (
               <img
                 src={EASYPAISA.qr}
@@ -254,19 +244,13 @@ function Payable({ intent, token }: { intent: PaymentIntent; token: string }) {
             ) : null}
 
             <dl className="w-full p-5">
-              <dt className="text-[11px] tracking-[0.2em] text-warmgrey uppercase">
-                Merchant till number
-              </dt>
-              <dd className="nums mt-1 text-xl tracking-wider text-primary">{EASYPAISA.till}</dd>
+              <dt className="text-[13px] text-warmgrey">Merchant till number</dt>
+              <dd className="nums mt-1 text-xl text-primary">{EASYPAISA.till}</dd>
 
-              <dt className="mt-4 text-[11px] tracking-[0.2em] text-warmgrey uppercase">
-                Amount to send
-              </dt>
+              <dt className="mt-4 text-[13px] text-warmgrey">Amount to send</dt>
               <dd className="nums mt-1 text-xl text-primary">{formatPKR(intent.amountPkr)}</dd>
 
-              <dt className="mt-4 text-[11px] tracking-[0.2em] text-warmgrey uppercase">
-                Reference to quote
-              </dt>
+              <dt className="mt-4 text-[13px] text-warmgrey">Reference to quote</dt>
               <dd className="nums mt-1 text-sm text-ink">{intent.reference}</dd>
             </dl>
           </div>

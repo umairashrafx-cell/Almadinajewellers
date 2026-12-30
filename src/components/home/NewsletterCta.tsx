@@ -49,17 +49,15 @@ export function NewsletterCta() {
 
   return (
     <section className="section-y bg-ivory">
-      <div className="mx-auto grid max-w-7xl gap-16 px-4 sm:px-6 lg:grid-cols-2 lg:gap-24 lg:px-8">
-        <Reveal>
-          <h2 className="font-display text-3xl font-light tracking-wide text-primary sm:text-4xl">
-            {t("home.newsTitle")}
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-warmgrey">{t("home.newsLead")}</p>
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-0 lg:px-8">
+        <Reveal className="lg:pe-20">
+          <h2 className="type-heading text-primary">{t("home.newsTitle")}</h2>
+          <p className="mt-4 text-base leading-relaxed text-warmgrey">{t("home.newsLead")}</p>
 
           {state === "done" ? (
             <p
               role="status"
-              className="mt-8 flex items-center gap-3 border border-gold/40 bg-champagne/25 px-4 py-4 text-sm text-ink"
+              className="mt-8 flex items-center gap-3 border border-gold/40 bg-champagne/40 px-4 py-4 text-sm text-ink rounded-xl"
             >
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold text-primary">
                 <Check className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -83,9 +81,13 @@ export function NewsletterCta() {
                   placeholder="your@email.com"
                   aria-invalid={Boolean(problem)}
                   aria-describedby={problem ? "newsletter-problem" : "newsletter-note"}
-                  className="w-full border border-gold/50 bg-transparent px-4 py-3.5 text-sm text-ink placeholder:text-warmgrey/70 focus:border-gold"
+                  className="w-full border border-gold/50 bg-transparent h-12 px-4 text-base text-ink placeholder:text-warmgrey/70 focus:border-gold rounded-field"
                 />
-                <ActionButton type="submit" className="shrink-0" disabled={state === "sending"}>
+                <ActionButton
+                  type="submit"
+                  className="h-12 shrink-0"
+                  disabled={state === "sending"}
+                >
                   {state === "sending" ? t("home.adding") : t("home.subscribe")}
                 </ActionButton>
               </div>
@@ -94,7 +96,7 @@ export function NewsletterCta() {
                   {problem}
                 </p>
               ) : (
-                <p id="newsletter-note" className="mt-3 text-xs leading-relaxed text-ink/70">
+                <p id="newsletter-note" className="mt-3 text-[13px] leading-relaxed text-ink/70">
                   {t.rich("home.newsNote", {
                     link: (
                       <Link
@@ -111,14 +113,9 @@ export function NewsletterCta() {
           )}
         </Reveal>
 
-        <Reveal delay={80} className="border border-gold/40 p-10">
-          <p className="text-[11px] uppercase tracking-[0.3em] text-gold-deep">
-            {t("home.waCommunity")}
-          </p>
-          <h2 className="mt-4 font-display text-3xl font-light tracking-wide text-primary">
-            {t("home.waTitle")}
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-warmgrey">{t("home.waLead")}</p>
+        <Reveal className="border-t border-gold/35 pt-12 lg:border-s lg:border-t-0 lg:ps-20 lg:pt-0">
+          <h2 className="type-heading text-primary">{t("home.waTitle")}</h2>
+          <p className="mt-4 text-base leading-relaxed text-warmgrey">{t("home.waLead")}</p>
           <ActionLink
             variant="outline"
             className="mt-8"

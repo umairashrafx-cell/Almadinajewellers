@@ -1,5 +1,7 @@
+import { PageHero } from "@/components/page/PageHero";
+import { PointGrid } from "@/components/page/PointGrid";
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,9 +23,7 @@ import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
 import { ActionButton, ActionLink } from "@/components/ui/ActionButton";
 import { ButtonIcon } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
-import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { BreadcrumbSchema } from "@/components/seo/BreadcrumbSchema";
 
 import { categoryTree, fetchCategories } from "@/lib/catalogue";
 import {
@@ -99,59 +99,26 @@ function CustomOrderPage() {
     <div className="min-h-screen bg-ivory">
       <AnnouncementBar />
       <Header />
-      <BreadcrumbSchema trail={[{ name: "Custom Order", path: "/custom-order" }]} />
 
       <EnglishMain>
-        <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
-                <li>
-                  <Link to="/" className="transition-colors hover:text-gold">
-                    Home
-                  </Link>
-                </li>
-                <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
-                <li aria-current="page" className="text-gold">
-                  Custom Order
-                </li>
-              </ol>
-            </nav>
+        <PageHero
+          title="Have it made"
+          intro="Bring us a picture, a description, or just tell us in your own words. Our workshop has been making pieces to order since 1980 — most of what leaves this shop was somebody's idea first."
+          trail={[{ name: "Custom Order", path: "/custom-order" }]}
+        />
 
-            <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              Have it made
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-champagne/80">
-              Bring us a picture, a description, or just tell us in your own words. Our workshop has
-              been making pieces to order since 1980 — most of what leaves this shop was somebody's
-              idea first.
-            </p>
-          </div>
-        </section>
-
-        <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="section-first mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="However suits you"
             title="Three ways to tell us"
             description="Use whichever is easiest. One is enough — you do not need all three."
           />
 
-          <div className="mt-14 grid gap-6 md:grid-cols-3">
-            {STEPS.map((step, i) => (
-              <Reveal key={step.title} className="border border-gold/40 bg-card p-7" delay={i * 80}>
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-champagne/40 text-primary">
-                  <step.icon className="h-5 w-5" strokeWidth={1.4} aria-hidden="true" />
-                </span>
-                <h3 className="mt-5 font-display text-xl font-light tracking-wide text-primary">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-warmgrey">{step.body}</p>
-              </Reveal>
-            ))}
+          <div className="mt-10">
+            <PointGrid points={STEPS} />
           </div>
         </section>
 
-        <section className="band-y bg-champagne/25 px-4 sm:px-6 lg:px-8">
+        <section className="band-y bg-champagne/40 px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl">
             <CustomOrderForm />
           </div>
@@ -247,18 +214,15 @@ function CustomOrderForm() {
 
   if (placed) {
     return (
-      <div className="border border-gold bg-card p-10 text-center">
+      <div className="border border-gold bg-card p-10 text-center rounded-xl">
         <span className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-gold/50 bg-champagne/30">
           <Check className="h-7 w-7 text-primary" strokeWidth={1.4} aria-hidden="true" />
         </span>
-        <h2 className="mt-8 font-display text-3xl font-light tracking-wide text-primary">
-          We have it
-        </h2>
+        <h2 className="mt-8 type-heading text-primary">We have it</h2>
         <p className="nums mt-4 text-sm text-warmgrey">
-          Your reference is{" "}
-          <span className="font-semibold tracking-widest text-primary">{placed}</span>
+          Your reference is <span className="font-semibold text-primary">{placed}</span>
         </p>
-        <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed text-ink">
+        <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-ink">
           We will look at what you sent and call you to talk it through — the weight, the stones and
           what it will come to. Nothing is committed until you say so.
         </p>
@@ -282,13 +246,13 @@ function CustomOrderForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-10">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
       {/* ---------------- what to make ---------------- */}
-      <fieldset className="border border-gold/40 bg-card p-7 sm:p-9">
-        <legend className="px-2 font-display text-2xl font-light tracking-wide text-primary">
+      <fieldset className="border border-gold/40 bg-card p-7 sm:p-9 rounded-xl">
+        <legend className="type-sub float-left mb-5 w-full text-primary">
           What would you like made?
         </legend>
-        <p className="mb-7 text-sm leading-relaxed text-warmgrey">
+        <p className="clear-both mb-7 text-base leading-relaxed text-warmgrey">
           Any one of these is enough. Most people send a picture and a sentence.
         </p>
 
@@ -326,12 +290,10 @@ function CustomOrderForm() {
       </fieldset>
 
       {/* ---------------- the piece ---------------- */}
-      <fieldset className="border border-gold/40 bg-card p-7 sm:p-9">
-        <legend className="px-2 font-display text-2xl font-light tracking-wide text-primary">
-          The piece
-        </legend>
+      <fieldset className="border border-gold/40 bg-card p-7 sm:p-9 rounded-xl">
+        <legend className="type-sub float-left mb-5 w-full text-primary">The piece</legend>
 
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="clear-both grid gap-6 sm:grid-cols-2">
           <div>
             <Label htmlFor="co-category">What kind of piece?</Label>
             <select
@@ -372,7 +334,7 @@ function CustomOrderForm() {
                 className={cn(fieldClass, "mt-2")}
                 {...register("size")}
               />
-              <p className="mt-1.5 text-xs leading-relaxed text-warmgrey">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-warmgrey">
                 Not sure? Leave it — we size in the shop at no charge.
               </p>
               <FieldError message={errors.size?.message} />
@@ -382,12 +344,10 @@ function CustomOrderForm() {
       </fieldset>
 
       {/* ---------------- who to call ---------------- */}
-      <fieldset className="border border-gold/40 bg-card p-7 sm:p-9">
-        <legend className="px-2 font-display text-2xl font-light tracking-wide text-primary">
-          Where to reach you
-        </legend>
+      <fieldset className="border border-gold/40 bg-card p-7 sm:p-9 rounded-xl">
+        <legend className="type-sub float-left mb-5 w-full text-primary">Where to reach you</legend>
 
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="clear-both grid gap-6 sm:grid-cols-2">
           <div>
             <Label htmlFor="co-name">Your name</Label>
             <input
@@ -433,7 +393,7 @@ function CustomOrderForm() {
           {sending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
           {sending ? "Sending…" : "Send my idea"}
         </ActionButton>
-        <p className="text-xs leading-relaxed text-warmgrey">
+        <p className="text-[13px] leading-relaxed text-warmgrey">
           Nothing is charged and nothing is committed. We will call to talk it through, and quote
           against the gold rate on the day the work is agreed. Would rather use WhatsApp?{" "}
           <a
@@ -452,14 +412,11 @@ function CustomOrderForm() {
 }
 
 const fieldClass =
-  "w-full rounded-field border border-gold/40 bg-ivory px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-gold";
+  "min-h-12 w-full rounded-field border border-gold/50 bg-ivory px-4 py-2.5 text-base text-ink outline-none transition-colors placeholder:text-warmgrey/80 focus:border-gold-deep";
 
 function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
-    <label
-      htmlFor={htmlFor}
-      className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey"
-    >
+    <label htmlFor={htmlFor} className="text-sm font-medium text-ink">
       {children}
     </label>
   );
@@ -468,7 +425,7 @@ function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNo
 function FieldError({ message }: { message?: string | undefined }) {
   if (!message) return null;
   return (
-    <span role="alert" className="mt-1.5 block text-xs text-destructive">
+    <span role="alert" className="mt-1.5 block text-sm text-destructive">
       {message}
     </span>
   );
@@ -497,14 +454,11 @@ function PhotoField({
     <div role="group" aria-labelledby="co-photo-label">
       {/* A span, not a <p>: inline, so the caption keeps the 24px line box the
           <label> had and the trigger does not move up by 8px. */}
-      <span
-        id="co-photo-label"
-        className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey"
-      >
+      <span id="co-photo-label" className="text-sm font-medium text-ink">
         Show us a picture
       </span>
       {photo ? (
-        <div className="mt-2 flex flex-wrap items-center gap-4 border border-gold/40 bg-ivory p-4">
+        <div className="mt-2 flex flex-wrap items-center gap-4 border border-gold/40 bg-ivory p-4 rounded-xl">
           <img
             src={photo.preview}
             alt="The picture you attached"
@@ -512,14 +466,14 @@ function PhotoField({
           />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm text-ink">{photo.file.name}</p>
-            <p className="nums text-xs text-warmgrey">
+            <p className="nums text-[13px] text-warmgrey">
               {(photo.file.size / 1024 / 1024).toFixed(1)} MB
             </p>
           </div>
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex items-center gap-1.5 rounded border border-gold/40 px-3 py-2 text-xs text-ink transition-colors hover:border-gold hover:text-primary"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-action border border-gold/50 px-4 text-sm text-ink transition-colors hover:border-gold hover:text-primary"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Remove
@@ -529,7 +483,7 @@ function PhotoField({
         <button
           type="button"
           onClick={onPick}
-          className="mt-2 flex w-full items-center justify-center gap-3 border border-dashed border-gold/60 bg-ivory px-4 py-8 text-sm text-warmgrey transition-colors hover:border-gold hover:text-primary"
+          className="mt-2 flex w-full items-center justify-center gap-3 border border-dashed border-gold/60 bg-ivory px-4 py-8 text-sm text-warmgrey transition-colors hover:border-gold hover:text-primary rounded-xl"
         >
           <ImagePlus className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
           Choose a photograph
@@ -593,7 +547,7 @@ function VoiceField({
         <div
           id="co-voice-pending"
           aria-hidden="true"
-          className="mt-2 h-[74px] w-full border border-dashed border-gold/30 bg-ivory"
+          className="mt-2 h-[74px] w-full border border-dashed border-gold/30 bg-ivory rounded-xl"
         />
       </div>
     );
@@ -603,7 +557,7 @@ function VoiceField({
     return (
       <div>
         <Label htmlFor="co-voice-unsupported">Or record a voice note</Label>
-        <p id="co-voice-unsupported" className="mt-2 text-sm leading-relaxed text-warmgrey">
+        <p id="co-voice-unsupported" className="mt-2 text-base leading-relaxed text-warmgrey">
           This browser cannot record. Write it above instead, or send us a voice note on WhatsApp —
           it reaches the same people.
         </p>
@@ -655,7 +609,7 @@ function VoiceField({
       <Label htmlFor="co-voice">Or record a voice note</Label>
 
       {voice ? (
-        <div className="mt-2 flex flex-wrap items-center gap-4 border border-gold/40 bg-ivory p-4">
+        <div className="mt-2 flex flex-wrap items-center gap-4 border border-gold/40 bg-ivory p-4 rounded-xl">
           <audio controls src={voice.url} className="h-10 min-w-0 flex-1">
             <track kind="captions" />
           </audio>
@@ -665,7 +619,7 @@ function VoiceField({
               URL.revokeObjectURL(voice.url);
               onChange(null);
             }}
-            className="inline-flex items-center gap-1.5 rounded border border-gold/40 px-3 py-2 text-xs text-ink transition-colors hover:border-gold hover:text-primary"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-action border border-gold/50 px-4 text-sm text-ink transition-colors hover:border-gold hover:text-primary"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Record again
@@ -677,7 +631,7 @@ function VoiceField({
           type="button"
           onClick={() => (recording ? stop() : void start())}
           className={cn(
-            "mt-2 flex w-full items-center justify-center gap-3 border px-4 py-6 text-sm transition-colors",
+            "mt-2 flex w-full items-center justify-center gap-3 border px-4 py-6 text-sm transition-colors rounded-xl",
             recording
               ? "border-destructive/50 bg-destructive/5 text-destructive"
               : "border-dashed border-gold/60 bg-ivory text-warmgrey hover:border-gold hover:text-primary",
@@ -697,7 +651,7 @@ function VoiceField({
         </button>
       )}
 
-      <p className="mt-1.5 text-xs leading-relaxed text-warmgrey">
+      <p className="mt-1.5 text-[13px] leading-relaxed text-warmgrey">
         Speak as you would on WhatsApp. Only we hear it.
       </p>
     </div>

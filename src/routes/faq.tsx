@@ -79,7 +79,7 @@ function FaqPage() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search the questions — e.g. CNIC, delivery, 22K"
                 autoComplete="off"
-                className="h-12 w-full rounded-field border border-gold/40 bg-card pl-11 pr-11 text-sm text-ink outline-none transition-colors placeholder:text-warmgrey/80 focus:border-gold [&::-webkit-search-cancel-button]:hidden"
+                className="h-12 w-full rounded-field border border-gold/40 bg-card pl-11 pr-11 text-base text-ink outline-none transition-colors placeholder:text-warmgrey/80 focus:border-gold [&::-webkit-search-cancel-button]:hidden"
               />
               {query ? (
                 <button
@@ -107,7 +107,7 @@ function FaqPage() {
                     <li key={topic.id}>
                       <a
                         href={`#${topic.id}`}
-                        className="inline-flex min-h-11 items-center rounded-action border border-gold/40 px-4 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:border-gold hover:bg-champagne/40"
+                        className="inline-flex min-h-11 items-center rounded-action border border-gold/40 px-4 text-[13px] font-semibold text-ink transition-colors hover:border-gold hover:bg-champagne/40"
                       >
                         {topic.title}
                       </a>
@@ -118,9 +118,9 @@ function FaqPage() {
             )}
 
             {needle && matches === 0 ? (
-              <div className="mt-10 border border-gold/30 bg-card p-6 sm:p-8">
-                <p className="font-display text-2xl font-light text-primary">Ask us instead</p>
-                <p className="mt-3 text-sm leading-relaxed text-ink/75">
+              <div className="mt-10 border border-gold/30 bg-card p-6 sm:p-8 rounded-xl">
+                <p className="type-sub text-primary">Ask us instead</p>
+                <p className="mt-3 text-base leading-relaxed text-ink/75">
                   Someone at the counter will answer on WhatsApp through shop hours.
                 </p>
                 <ActionLink
@@ -134,13 +134,10 @@ function FaqPage() {
               </div>
             ) : null}
 
-            <div className="mt-14 space-y-16">
+            <div className="mt-8 space-y-16">
               {shown.map((topic) => (
                 <Reveal key={topic.id} as="section">
-                  <h2
-                    id={topic.id}
-                    className="scroll-mt-28 font-display text-3xl font-light tracking-wide text-primary"
-                  >
+                  <h2 id={topic.id} className="type-heading scroll-mt-28 text-primary">
                     {topic.title}
                   </h2>
                   <div className="mt-6">
@@ -153,13 +150,9 @@ function FaqPage() {
 
           {/* Direct contact, kept in view beside the answers on wide screens */}
           <aside className="hidden lg:block" aria-label="Contact the shop">
-            <div className="sticky top-[calc(var(--header-h)+2rem)] border border-gold/30 bg-card p-6 shadow-[var(--shadow-soft)]">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-gold-deep">
-                Still unsure?
-              </p>
-              <p className="mt-3 font-display text-2xl font-light leading-snug text-primary">
-                Ask the shop directly
-              </p>
+            <div className="sticky top-[calc(var(--header-h)+2rem)] border border-gold/30 bg-card p-6 shadow-[var(--shadow-soft)] rounded-xl">
+              <p className="text-[13px] font-semibold text-gold-deep">Still unsure?</p>
+              <p className="mt-3 type-sub text-primary">Ask the shop directly</p>
               <ActionLink
                 className="mt-6 w-full"
                 href={whatsappLink(WHATSAPP_MESSAGE)}
@@ -204,7 +197,6 @@ function FaqPage() {
       </section>
 
       <CtaBand
-        eyebrow="Still have a question"
         title="Ask before you buy"
         description="A question answered now is worth more to both of us than a surprise later. We answer on WhatsApp through shop hours."
         whatsappMessage={WHATSAPP_MESSAGE}

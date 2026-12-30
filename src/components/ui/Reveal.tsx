@@ -10,7 +10,7 @@ type RevealProps = {
   as?: "div" | "section" | "li" | "article";
 };
 
-/** Fade-up 24px scroll reveal wrapper. Restrained, 500ms ease-out. */
+/** Scroll reveal wrapper: a settle of eight pixels. See `reveal` in styles.css. */
 export function Reveal({ children, className, delay = 0, as: Tag = "div" }: RevealProps) {
   const { ref, shown } = useReveal<HTMLDivElement>();
 

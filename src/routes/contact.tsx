@@ -1,8 +1,9 @@
+import { PageHero } from "@/components/page/PageHero";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, ChevronRight } from "lucide-react";
+import { Check } from "lucide-react";
 
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
@@ -86,73 +87,49 @@ function ContactPage() {
       <Header />
 
       <main>
-        <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
-                <li>
-                  <Link to="/" className="transition-colors hover:text-gold">
-                    {t("crumb.home")}
-                  </Link>
-                </li>
-                <ChevronRight
-                  className="h-3 w-3 rtl:-scale-x-100"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-                <li aria-current="page" className="text-gold">
-                  {t("contact.crumb")}
-                </li>
-              </ol>
-            </nav>
-            <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              {t("contact.title")}
-            </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">
-              {t("contact.lead")}
-            </p>
-          </div>
-        </section>
+        <PageHero
+          title={t("contact.title")}
+          intro={t("contact.lead")}
+          home={t("crumb.home")}
+          trail={[{ name: t("contact.crumb"), path: "/contact" }]}
+        />
 
         {/* Direct channels */}
-        <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="section-first mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-8 sm:grid-cols-3">
             <Reveal>
               <div className="border-t border-gold/40 pt-6">
-                <h2 className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                  {t("contact.whatsapp")}
-                </h2>
+                <h2 className="font-sans text-sm font-medium text-ink">{t("contact.whatsapp")}</h2>
                 <a
                   href={whatsappLink(t("contact.waQuestion"))}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="nums mt-3 block font-display text-2xl font-light text-primary transition-colors hover:text-gold"
+                  className="type-sub nums mt-2 flex min-h-11 items-center text-primary transition-colors hover:text-gold-deep"
                 >
                   <bdi>{SITE.whatsappDisplay}</bdi>
                 </a>
-                <p className="mt-2 text-xs text-warmgrey">{t("contact.sameDay")}</p>
+                <p className="mt-2 text-[13px] text-warmgrey">{t("contact.sameDay")}</p>
               </div>
             </Reveal>
 
             <Reveal delay={80}>
               <div className="border-t border-gold/40 pt-6">
-                <h2 className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                  {t("contact.phone")}
-                </h2>
-                <ul className="mt-3 space-y-1">
+                <h2 className="font-sans text-sm font-medium text-ink">{t("contact.phone")}</h2>
+                <ul className="mt-2">
                   {store.phones.map((phone) => (
                     <li key={phone}>
                       <a
                         href={`tel:${phone.replace(/\s/g, "")}`}
-                        className="nums font-display text-2xl font-light text-primary transition-colors hover:text-gold"
+                        className="type-sub nums inline-flex min-h-11 items-center text-primary transition-colors hover:text-gold-deep"
                       >
                         <bdi>{phone}</bdi>
                       </a>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-xs text-warmgrey">
-                  {t.lang === "ur" ? t("shop.hours") : store.hours} ·{" "}
+                <p className="mt-2 text-[13px] text-warmgrey">
+                  {t.lang === "ur" ? t("shop.hours") : store.hours}
+                  <br />
                   {t.lang === "ur" ? t("footer.closed") : store.closed}
                 </p>
               </div>
@@ -160,15 +137,13 @@ function ContactPage() {
 
             <Reveal delay={160}>
               <div className="border-t border-gold/40 pt-6">
-                <h2 className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-                  {t("contact.visit")}
-                </h2>
+                <h2 className="font-sans text-sm font-medium text-ink">{t("contact.visit")}</h2>
                 <address className="mt-3 not-italic leading-relaxed text-ink">
                   {t.lang === "ur" ? t("shop.address") : store.address}
                 </address>
                 <Link
                   to="/stores"
-                  className="mt-3 inline-block border-b border-gold pb-0.5 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold"
+                  className="mt-3 inline-flex min-h-11 items-center text-[15px] font-medium text-primary underline decoration-gold decoration-1 underline-offset-[6px] transition-colors hover:text-gold-deep"
                 >
                   {t("contact.map")}
                 </Link>
@@ -182,11 +157,7 @@ function ContactPage() {
         {/* FAQ */}
         <section id="faq" className="section-y scroll-mt-24">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <SectionHeading
-              eyebrow={t("contact.questions")}
-              title={t("contact.faq")}
-              description={t("contact.faqLead")}
-            />
+            <SectionHeading title={t("contact.faq")} description={t("contact.faqLead")} />
 
             <Accordion type="single" collapsible className="mt-12 border-t border-gold/30">
               {faqs.map((faq, i) => (
@@ -235,15 +206,13 @@ function ContactForm() {
 
   if (sent) {
     return (
-      <section className="section-y bg-champagne/25">
+      <section className="section-y bg-champagne/40">
         <div className="mx-auto max-w-2xl px-4 text-center sm:px-6 lg:px-8">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-gold">
             <Check className="h-6 w-6 text-primary" strokeWidth={2} />
           </span>
-          <h2 className="mt-8 font-display text-3xl font-light tracking-wide text-primary sm:text-4xl">
-            {t("contact.received")}
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-warmgrey">
+          <h2 className="mt-8 type-heading text-primary">{t("contact.received")}</h2>
+          <p className="mt-4 text-base leading-relaxed text-warmgrey">
             {t.rich("contact.thanks", {
               name: sent.name.trim().split(" ")[0],
               phone: (
@@ -270,15 +239,11 @@ function ContactForm() {
   }
 
   return (
-    <section className="section-y bg-champagne/25">
+    <section className="section-y bg-champagne/40">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading
-          eyebrow={t("contact.sendEyebrow")}
-          title={t("contact.help")}
-          description={t("contact.helpLead")}
-        />
+        <SectionHeading title={t("contact.help")} description={t("contact.helpLead")} />
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-12 space-y-6">
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 space-y-6">
           <div className="grid gap-6 sm:grid-cols-2">
             <Field label={t("contact.name")} error={err(errors.name?.message)} required>
               <input
@@ -335,7 +300,10 @@ function ContactForm() {
           </Field>
 
           {failure && (
-            <p role="alert" className="border border-rose/60 bg-rose/10 px-4 py-3 text-sm text-ink">
+            <p
+              role="alert"
+              className="border border-rose/60 bg-rose/10 px-4 py-3 text-sm text-ink rounded-xl"
+            >
               {failure}
             </p>
           )}
@@ -348,13 +316,13 @@ function ContactForm() {
               href={whatsappLink(t("contact.waQuestion"))}
               target="_blank"
               rel="noopener noreferrer"
-              className="border-b border-gold pb-0.5 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold"
+              className="inline-flex min-h-11 items-center text-[15px] font-medium text-primary underline decoration-gold decoration-1 underline-offset-[6px] transition-colors hover:text-gold-deep"
             >
               {t("contact.orWa")}
             </a>
           </div>
 
-          <p className="text-xs leading-relaxed text-warmgrey">{t("contact.privacy")}</p>
+          <p className="text-[13px] leading-relaxed text-warmgrey">{t("contact.privacy")}</p>
         </form>
       </div>
     </section>
@@ -362,7 +330,7 @@ function ContactForm() {
 }
 
 const inputClass =
-  "mt-2 w-full border border-gold/50 bg-ivory px-3 py-2.5 text-sm text-ink placeholder:text-warmgrey/60 focus-visible:border-gold focus-visible:outline-none";
+  "mt-2 min-h-12 w-full rounded-field border border-gold/50 bg-ivory px-4 py-2.5 text-base text-ink placeholder:text-warmgrey/80 focus-visible:border-gold-deep focus-visible:outline-none";
 
 function Field({
   label,
@@ -377,13 +345,13 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
+      <span className="text-sm font-medium text-ink">
         {label}
         {required && <span className="ms-1 text-gold-deep">*</span>}
       </span>
       {children}
       {error && (
-        <span role="alert" className="mt-2 block text-xs text-rose">
+        <span role="alert" className="mt-2 block text-sm text-rose">
           {error}
         </span>
       )}

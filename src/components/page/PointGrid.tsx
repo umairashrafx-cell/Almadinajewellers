@@ -26,14 +26,7 @@ export function PointGrid({ points }: { points: PointItem[] }) {
             {point.icon ? (
               <point.icon className="h-6 w-6 text-gold" strokeWidth={1.3} aria-hidden="true" />
             ) : null}
-            <h3
-              className={cn(
-                "font-display text-2xl font-light tracking-wide text-primary",
-                point.icon && "mt-4",
-              )}
-            >
-              {point.title}
-            </h3>
+            <h3 className={cn("type-sub text-primary", point.icon && "mt-4")}>{point.title}</h3>
             <p className="mt-3 text-[15px] leading-relaxed text-ink/80">{point.body}</p>
           </div>
         </Reveal>

@@ -132,30 +132,24 @@ function DeliveryPaymentPage() {
           >
             Order on WhatsApp
           </ActionLink>
-          <ActionLink variant="ghostLight" href="/collections">
+          <ActionLink variant="outline" href="/collections">
             Browse the collections
           </ActionLink>
         </div>
       </PageHero>
 
       <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading
-          eyebrow="What we promise"
-          title="Buying from home, with confidence"
-          strong
-        />
+        <SectionHeading title="Buying from home, with confidence" />
         <div className="mt-14">
           <PointGrid points={PROMISES} />
         </div>
       </section>
 
-      <section className="section-y bg-champagne/25">
+      <section className="section-y bg-champagne/40">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="Ordering from home"
             title="How it works"
             description="The same care as buying at the counter, over WhatsApp."
-            strong
           />
           <div className="mt-14">
             <StepList steps={STEPS} />
@@ -164,7 +158,7 @@ function DeliveryPaymentPage() {
       </section>
 
       <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading eyebrow="The details" title="Timing, price and fit" strong />
+        <SectionHeading title="Timing, price and fit" />
         <div className="mt-14">
           <PointGrid points={DETAILS} />
         </div>
@@ -173,7 +167,6 @@ function DeliveryPaymentPage() {
       <FaqSection topics={[faqTopic("delivery"), faqTopic("ordering")]} name="delivery-faq" />
 
       <CtaBand
-        eyebrow="Ready to order"
         title="Tell us which piece"
         description="Send the piece's name or a screenshot on WhatsApp, and we will reply with photographs, the weight and today's price."
         whatsappMessage={WHATSAPP_MESSAGE}

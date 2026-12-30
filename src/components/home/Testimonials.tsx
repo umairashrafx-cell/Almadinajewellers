@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Star } from "lucide-react";
 
 import { Reveal } from "@/components/ui/Reveal";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { fetchFeaturedReviews, type FeaturedReview } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/strings/site";
@@ -18,7 +19,7 @@ function shorten(text: string): { quote: string; cut: boolean } {
 }
 
 /**
- * Real customer reviews in Cormorant italic on champagne.
+ * Real customer reviews, on the one warm band of the page.
  *
  * These used to be three quotes written into the code. Now they are the most
  * recent reviews customers left on the site and the shop approved, rated four
@@ -41,34 +42,18 @@ export function Testimonials({ initial }: { initial?: FeaturedReview[] | undefin
   if (!reviews || reviews.length === 0) return null;
 
   return (
-    <section className="section-y bg-champagne" aria-labelledby="testimonials-heading">
+    <section className="section-y bg-champagne/45">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <h2
-          id="testimonials-heading"
-          className="text-center font-sans text-[11px] font-normal uppercase tracking-[0.3em] text-primary/80"
-        >
-          {t("home.inTheirWords")}
-        </h2>
-        {/*
-          The ornament, as under every other section heading. On champagne it
-          is drawn in the deep gold rather than the metal: bright gold on this
-          ground is the one place the palette falls under AA, and a hairline
-          nobody can see is not decoration.
-        */}
-        <div aria-hidden="true" className="ornament mt-3.5 text-gold-deep">
-          <span className="block h-[5px] w-[5px] rotate-45 bg-current" />
-        </div>
-
+        <SectionHeading title={t("home.inTheirWords")} />
         <div
           className={cn(
-            "mx-auto mt-14 grid gap-12",
-            reviews.length === 1 && "max-w-xl",
-            reviews.length === 2 && "max-w-4xl md:grid-cols-2",
+            "mt-8 grid gap-10 lg:mt-12 lg:gap-14",
+            reviews.length === 2 && "md:grid-cols-2",
             reviews.length >= 3 && "md:grid-cols-3",
           )}
         >
-          {reviews.map((review, i) => (
-            <ReviewQuote key={review.id} review={review} delay={i * 80} />
+          {reviews.map((review) => (
+            <ReviewQuote key={review.id} review={review} />
           ))}
         </div>
       </div>
@@ -76,55 +61,48 @@ export function Testimonials({ initial }: { initial?: FeaturedReview[] | undefin
   );
 }
 
-function ReviewQuote({ review, delay }: { review: FeaturedReview; delay: number }) {
+function ReviewQuote({ review }: { review: FeaturedReview }) {
   const { quote, cut } = shorten(review.body);
   const t = useT();
 
   return (
-    <Reveal delay={delay} as="article" className="text-center">
+    <Reveal as="article" className="flex max-w-2xl flex-col">
       {/*
         The rating is spelled out in a span of its own rather than in an
         aria-label on this paragraph. A <p> maps to the `paragraph` role, and
         ARIA forbids naming that role — so a screen reader is free to drop the
-        label and announce nothing at all where the stars are. sr-only takes
-        the span out of flow, leaving the row of stars exactly as it was.
+        label and announce nothing at all where the stars are.
       */}
-      <p className="flex justify-center gap-1">
+      <p className="flex gap-1">
         <span className="sr-only">{t("home.rated", { n: review.rating })}</span>
         {Array.from({ length: 5 }).map((_, i) => (
           <Star
             key={i}
             className={cn(
-              "h-3.5 w-3.5",
-              i < review.rating ? "fill-primary text-primary" : "text-primary/30",
+              "h-4 w-4",
+              i < review.rating ? "fill-gold-deep text-gold-deep" : "text-primary/30",
             )}
             strokeWidth={1.5}
             aria-hidden="true"
           />
         ))}
       </p>
-      <blockquote className="mt-5 font-display text-xl font-light italic leading-relaxed text-primary">
+      <blockquote className="mt-4 type-sub text-primary" dir="auto">
         “{quote}”
       </blockquote>
-      <div className="mx-auto mt-6 h-px w-10 bg-gold" />
-      <p className="mt-4 text-[11px] uppercase tracking-[0.25em] text-primary/80">
+      <p className="mt-5 text-[15px] font-semibold text-ink">
         {review.name}
-        {review.city ? ` · ${review.city}` : ""}
-        {review.verified_purchase ? t("home.verified") : ""}
+        {review.city ? <span className="font-normal text-ink/75">, {review.city}</span> : null}
       </p>
+      {review.verified_purchase ? (
+        <p className="mt-0.5 text-sm text-ink/75">{t("home.verified")}</p>
+      ) : null}
       {review.product ? (
         <Link
           to="/products/$slug"
           params={{ slug: review.product.slug }}
-          /*
-            tap-44 rather than real height: the home page carries twenty-two
-            of these, one under each review, and giving every one of them a
-            44px box added six hundred pixels to a page that is already
-            twelve screens tall. Nothing around this link takes a tap — the
-            attribution above it and the card's padding below are both plain
-            text — so the target reaches out and the page does not move.
-          */
-          className="tap-44 mt-2 inline-block text-xs text-primary/80 underline-offset-4 transition-colors hover:text-primary hover:underline"
+          /* tap-44: the target reaches out and the page does not move. */
+          className="tap-44 mt-2 self-start text-sm text-primary underline decoration-primary/30 underline-offset-4 transition-colors hover:decoration-primary"
         >
           {cut ? t("home.readFull") : t("home.on")}
           {review.product.name}

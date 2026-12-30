@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BadgeCheck, RefreshCcw, Truck } from "lucide-react";
+import { BadgeCheck, RefreshCcw, Truck } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { CtaBand } from "@/components/page/CtaBand";
@@ -90,7 +90,7 @@ function ServicesPage() {
           >
             Ask on WhatsApp
           </ActionLink>
-          <ActionLink variant="ghostLight" href="/stores">
+          <ActionLink variant="outline" href="/stores">
             Find the shop
           </ActionLink>
         </div>
@@ -98,34 +98,23 @@ function ServicesPage() {
 
       <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          eyebrow="What we do"
           title="Three things, done at the counter"
           description="Nothing here is quoted over the phone and settled later. The piece is in front of you, the scale is on the counter, and the figure is agreed before any work or any payment."
-          strong
         />
-        <div className="mt-14 grid gap-5 md:grid-cols-3">
+        <div className="mt-8 grid gap-5 md:grid-cols-3">
           {SERVICES.map((service, i) => {
             const Icon = serviceIcon(service.path);
             return (
               <Reveal key={service.path} delay={i * 80}>
                 <Link
                   to={service.path}
-                  className="group flex h-full flex-col border border-gold/30 bg-card p-6 shadow-[var(--shadow-soft)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-gold hover:shadow-[var(--shadow-lift)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid sm:p-8"
+                  className="group flex h-full flex-col border border-gold/30 bg-card p-6 shadow-[var(--shadow-soft)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-gold hover:shadow-[var(--shadow-lift)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid sm:p-8 rounded-xl"
                 >
-                  <span className="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-champagne to-champagne/40">
-                    <Icon className="h-6 w-6 text-gold-deep" strokeWidth={1.6} />
-                  </span>
-                  <h2 className="mt-7 font-display text-3xl font-light text-primary">
-                    {service.title}
-                  </h2>
+                  <Icon className="h-7 w-7 text-gold-deep" strokeWidth={1.3} />
+                  <h2 className="mt-6 type-sub text-primary">{service.title}</h2>
                   <p className="mt-3 text-[15px] leading-relaxed text-ink/80">{service.blurb}</p>
-                  <span className="mt-6 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-deep">
+                  <span className="mt-auto pt-6 text-[15px] font-medium text-primary underline decoration-gold decoration-1 underline-offset-[6px] transition-colors group-hover:text-gold-deep">
                     Read more
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180"
-                      strokeWidth={1.8}
-                      aria-hidden="true"
-                    />
                   </span>
                 </Link>
               </Reveal>
@@ -136,23 +125,21 @@ function ServicesPage() {
 
       <GoldRateStrip />
 
-      <section className="section-y bg-champagne/25">
+      <section className="section-y bg-champagne/40">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="Also worth knowing"
             title="What usually comes next"
             description="The three questions customers ask once the piece is theirs."
-            strong
           />
-          <div className="mt-14 grid gap-5 md:grid-cols-3">
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
             {ALSO.map((item, i) => (
               <Reveal key={item.to} delay={i * 80}>
                 <Link
                   to={item.to}
-                  className="group flex h-full flex-col border border-gold/25 bg-card p-6 transition-colors duration-300 hover:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid"
+                  className="group flex h-full flex-col border-t border-gold/50 pt-6 transition-colors duration-300 hover:border-gold-deep focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-mid"
                 >
                   <item.icon className="h-6 w-6 text-gold-deep" strokeWidth={1.6} />
-                  <h3 className="mt-5 font-display text-2xl font-light text-primary transition-colors group-hover:text-gold-deep">
+                  <h3 className="mt-5 type-sub text-primary transition-colors group-hover:text-gold-deep">
                     {item.title}
                   </h3>
                   <p className="mt-2 text-[15px] leading-relaxed text-ink/80">{item.body}</p>
@@ -164,7 +151,6 @@ function ServicesPage() {
       </section>
 
       <CtaBand
-        eyebrow="Before you make the trip"
         title="Ask us first"
         description="Send a photograph or a question on WhatsApp — whether a ring can be resized, what your old gold is worth today, or how long a custom piece takes — and we will answer before you come."
         whatsappMessage={WHATSAPP_MESSAGE}

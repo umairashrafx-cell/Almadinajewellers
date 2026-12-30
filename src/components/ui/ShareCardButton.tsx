@@ -153,7 +153,7 @@ export function ShareCardButton({
   );
 
   const sharp =
-    "btn-surface inline-flex h-11 items-center justify-center gap-2.5 rounded-action border border-gold px-7 text-[12px] font-semibold uppercase tracking-widest text-ink hover:-translate-y-px hover:bg-champagne/50 active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-55";
+    "btn-surface inline-flex h-11 items-center justify-center gap-2.5 rounded-action border border-gold btn-label px-7 text-ink hover:-translate-y-px hover:bg-champagne/50 active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-55";
 
   return (
     <span className={cn("inline-flex flex-col items-start gap-1", tile && "w-full items-stretch")}>
@@ -165,7 +165,7 @@ export function ShareCardButton({
           tile
             ? shareTile
             : plain
-              ? "inline-flex min-h-11 items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-gold disabled:opacity-70"
+              ? "inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink transition-colors hover:text-gold-deep disabled:opacity-70"
               : shape === "pill"
                 ? buttonVariants({ variant: "outline" })
                 : sharp,

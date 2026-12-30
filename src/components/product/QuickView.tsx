@@ -32,7 +32,7 @@ export function QuickView({ product }: { product: Product }) {
   const onSale = !sold && typeof product.salePricePkr === "number";
 
   return (
-    <DialogContent className="max-w-3xl gap-0 overflow-hidden border-gold/30 bg-ivory p-0">
+    <DialogContent className="max-w-3xl gap-0 overflow-hidden border-gold/30 bg-ivory p-0 [&>button]:right-2 [&>button]:top-2 [&>button]:z-10 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:bg-ivory/90 [&>button]:opacity-100">
       {/* The name is the panel's title; the heading below is the visible one. */}
       <DialogTitle className="sr-only">{product.name}</DialogTitle>
 
@@ -51,21 +51,14 @@ export function QuickView({ product }: { product: Product }) {
             className="absolute inset-0 h-full w-full object-cover"
           />
           {sold ? (
-            <span className="absolute end-0 top-0 bg-ink px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-ivory">
+            <span className="absolute start-3 top-3 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold leading-none text-ivory">
               {t("card.sold")}
             </span>
           ) : null}
         </div>
 
         <div className="flex flex-col p-6 sm:p-7">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-warmgrey">
-            <bdi>{product.category}</bdi>
-          </p>
-
-          <h2
-            dir="auto"
-            className="mt-2 font-display text-xl font-normal leading-snug tracking-wide text-primary"
-          >
+          <h2 dir="auto" className="type-sub pe-8 text-[1.75rem] text-primary">
             {product.name}
           </h2>
 
@@ -80,7 +73,7 @@ export function QuickView({ product }: { product: Product }) {
             </p>
           )}
 
-          <dl className="mt-5 space-y-2.5 text-sm">
+          <dl className="mt-5 space-y-2.5 text-[15px]">
             <Row label={t("compare.karat")} value={product.karat} />
             <Row label={t("compare.weight")} value={formatGrams(listedWeightG(product))} />
             {/* Plenty of pieces are plain gold, and an empty row reads as a
@@ -110,7 +103,7 @@ export function QuickView({ product }: { product: Product }) {
             <Link
               to="/products/$slug"
               params={{ slug: product.slug }}
-              className="mt-1 text-center text-xs font-semibold uppercase tracking-widest text-gold-deep underline-offset-4 hover:underline"
+              className="grid min-h-11 place-items-center text-sm font-medium text-primary underline decoration-gold underline-offset-4 transition-colors hover:text-gold-deep"
             >
               {t("quick.full")}
             </Link>
@@ -146,7 +139,7 @@ function AddToCart({ sku }: { sku: string }) {
     return (
       <Link
         to="/checkout"
-        className="inline-flex h-11 items-center justify-center gap-2.5 rounded-action bg-primary px-7 text-[12px] font-semibold uppercase tracking-widest text-ivory transition-colors hover:bg-primary/90"
+        className="inline-flex h-11 items-center justify-center gap-2.5 rounded-action bg-primary px-7 text-sm font-semibold text-ivory transition-colors hover:bg-primary/90"
       >
         {t("order.in", { n: count })}
         <ArrowRight className="h-4 w-4 rtl:-scale-x-100" strokeWidth={1.8} aria-hidden="true" />

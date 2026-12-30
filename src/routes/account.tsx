@@ -95,9 +95,9 @@ function AccountPage() {
       <EnglishMain className="band-y px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl">
           {status === "loading" ? (
-            <div className="space-y-4">
-              <Skeleton className="h-40 w-full" />
-              <Skeleton className="h-64 w-full" />
+            <div className="space-y-4" aria-busy="true">
+              <Skeleton className="h-40 w-full rounded-2xl" />
+              <Skeleton className="h-64 w-full rounded-2xl" />
             </div>
           ) : status === "signed-out" ? (
             <SignIn onSignedIn={refresh} />
@@ -141,7 +141,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="font-display text-3xl font-light tracking-wide text-primary">My Account</h1>
+      <h1 className="type-title text-primary">My Account</h1>
       <p className="mt-2 text-sm text-ink/70">Apna hisaab dekhein — liya, diya, sona aur chandi.</p>
 
       <form onSubmit={submit} noValidate className="mt-8 space-y-4">
@@ -169,7 +169,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
             maxLength={PIN_LENGTH}
             value={pin}
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-            className="nums mt-1.5 tracking-[0.3em]"
+            className="nums mt-1.5"
           />
         </div>
 
@@ -192,7 +192,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         numbers are public knowledge is a form that hands over a neighbour's
         ledger to whoever fills it in.
       */}
-      <p className="mt-8 text-sm leading-relaxed text-warmgrey">
+      <p className="mt-8 text-base leading-relaxed text-warmgrey">
         Account dukaan se khulta hai. Agar PIN bhool gaye hain ya account nahi bana, dukaan par
         raabta karein —{" "}
         <a
@@ -210,8 +210,8 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
 function NoLedger({ message }: { message: string | null }) {
   return (
     <div className="mx-auto max-w-md text-center">
-      <h1 className="font-display text-2xl font-light tracking-wide text-primary">No account</h1>
-      <p className="mt-3 text-sm leading-relaxed text-ink/70">
+      <h1 className="type-title text-primary">No account</h1>
+      <p className="mt-3 text-base leading-relaxed text-ink/70">
         {message ?? "This sign-in has no customer account against it."}
       </p>
       <Button variant="outline" className="mt-6" onClick={() => void signOutCustomer()}>
@@ -296,18 +296,11 @@ function BalancePart({
         <LedgerIcon subject={subject} className="h-8 w-8" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] leading-snug font-semibold tracking-[0.2em] text-champagne/70 uppercase md:flex md:min-h-[2.75em] md:items-end">
+        <p className="text-[13px] leading-snug font-semibold text-champagne/80 md:flex md:min-h-[2.75em] md:items-end">
           {label}
         </p>
-        <p
-          className={cn(
-            "nums mt-1 font-display text-3xl leading-tight font-light md:mt-2",
-            figureClass,
-          )}
-        >
-          {figure}
-        </p>
-        <p className="nums mt-0.5 text-xs text-champagne/70 md:mt-1 md:text-sm">{sub}</p>
+        <p className={cn("type-sub nums mt-1 md:mt-2", figureClass)}>{figure}</p>
+        <p className="nums mt-0.5 text-[13px] text-champagne/80 md:mt-1 md:text-sm">{sub}</p>
       </div>
     </div>
   );
@@ -355,12 +348,8 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold-deep">
-            Mera hisaab
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-light tracking-wide text-primary">
-            {customer.name}
-          </h1>
+          <p className="text-[13px] font-semibold text-gold-deep">Mera hisaab</p>
+          <h1 className="mt-1 type-title text-primary">{customer.name}</h1>
           <p className="nums mt-1 text-sm text-warmgrey">+{customer.phone}</p>
         </div>
         <div className="flex gap-2">
@@ -389,7 +378,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
           aria-hidden="true"
         />
         {isPending ? (
-          <p className="nums relative font-display text-5xl font-light text-champagne/60">—</p>
+          <p className="type-heading nums relative text-champagne/60">—</p>
         ) : (
           <div className="relative grid auto-rows-fr gap-3 md:grid-cols-3">
             {parts.map((part) =>
@@ -432,19 +421,15 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
         {!isPending && entries.length > 0 ? (
           <dl className="relative mt-8 grid grid-cols-2 gap-4 border-t border-white/10 pt-5">
             <div>
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.2em] text-champagne/60">
-                Kul liya
-              </dt>
-              <dd className="nums mt-1 flex items-center gap-2 font-display text-xl font-light text-rate-ivory sm:text-2xl">
+              <dt className="text-[13px] font-semibold text-champagne/80">Kul liya</dt>
+              <dd className="type-sub nums mt-1 flex items-center gap-2 text-rate-ivory">
                 <span className={cn("h-1.5 w-1.5 rounded-full", DOT.owes)} aria-hidden="true" />
                 {formatLedgerPKR(totals.owedAdded)}
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.2em] text-champagne/60">
-                Kul diya
-              </dt>
-              <dd className="nums mt-1 flex items-center gap-2 font-display text-xl font-light text-rate-ivory sm:text-2xl">
+              <dt className="text-[13px] font-semibold text-champagne/80">Kul diya</dt>
+              <dd className="type-sub nums mt-1 flex items-center gap-2 text-rate-ivory">
                 <span className={cn("h-1.5 w-1.5 rounded-full", DOT.credit)} aria-hidden="true" />
                 {formatLedgerPKR(totals.owedCleared)}
               </dd>
@@ -502,15 +487,13 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
       ) : null}
 
       <div className="mt-10 mb-3 flex items-center gap-3">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold-deep">
-          Hisaab
-        </h2>
+        <h2 className="font-sans text-[13px] font-semibold text-gold-deep">Hisaab</h2>
         <span
           className="h-px flex-1 bg-gradient-to-r from-gold/40 to-transparent"
           aria-hidden="true"
         />
         {!isPending && entries.length > 0 ? (
-          <span className="nums text-[11px] text-warmgrey">{entries.length}</span>
+          <span className="nums text-xs text-warmgrey">{entries.length}</span>
         ) : null}
       </div>
 
@@ -544,11 +527,11 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
                 <ToneMark tone={tone} subject={ledgerSubjectOf(entry.kind)} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-ink">{row.title}</span>
-                  <span className="nums block text-[11px] leading-snug tracking-wide text-warmgrey">
+                  <span className="nums block text-[13px] leading-snug text-warmgrey">
                     {row.detail}
                   </span>
                   {row.note ? (
-                    <span className="nums mt-0.5 block text-[11px] leading-snug text-gold-deep/80">
+                    <span className="nums mt-0.5 block text-[13px] leading-snug text-gold-deep/80">
                       {row.note}
                     </span>
                   ) : null}
@@ -631,7 +614,7 @@ function ChangePin() {
             maxLength={PIN_LENGTH}
             value={pin}
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-            className="nums mt-1.5 tracking-[0.3em]"
+            className="nums mt-1.5"
           />
           <Label htmlFor="new-pin-2" className="mt-3 block">
             Dobara
@@ -643,7 +626,7 @@ function ChangePin() {
             maxLength={PIN_LENGTH}
             value={again}
             onChange={(e) => setAgain(e.target.value.replace(/\D/g, ""))}
-            className="nums mt-1.5 tracking-[0.3em]"
+            className="nums mt-1.5"
           />
           {fault ? (
             <p role="alert" className="mt-2 text-xs font-medium text-destructive">
