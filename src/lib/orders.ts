@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Product } from "@/data/products";
 import { PHONE } from "@/lib/phone";
+import { listedWeightG } from "@/lib/pricing";
 import type { RateSnapshot } from "@/lib/rates";
 import { SITE, formatGrams, formatPKR, productUrl } from "@/lib/site";
 import { throttleMessage } from "@/lib/throttle";
@@ -187,7 +188,7 @@ export function orderWhatsAppMessage(
   const body = lines.map(
     (l) =>
       `${l.quantity} x ${l.product.name} (${l.product.sku})\n` +
-      `    ${l.product.karat} · ${formatGrams(l.product.grossWeightG)} · ${formatPKR(lineTotal(l))}`,
+      `    ${l.product.karat} · ${formatGrams(listedWeightG(l.product))} · ${formatPKR(lineTotal(l))}`,
   );
 
   return [
