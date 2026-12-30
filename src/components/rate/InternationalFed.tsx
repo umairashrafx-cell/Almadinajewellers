@@ -47,12 +47,7 @@ export function InternationalFed({ fed }: { fed: FedSnapshot | undefined }) {
             <Landmark className="h-6 w-6 text-rate-gold-deep" strokeWidth={1.6} />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold tracking-[0.22em] text-rate-gold-deep uppercase">
-              US Federal Reserve
-            </p>
-            <h3 className="mt-1 font-display text-[26px] leading-tight font-light tracking-wide text-rate-emerald sm:text-3xl">
-              Interest rate
-            </h3>
+            <h3 className="type-sub text-rate-emerald">US Federal Reserve interest rate</h3>
           </div>
         </header>
 
@@ -68,7 +63,8 @@ export function InternationalFed({ fed }: { fed: FedSnapshot | undefined }) {
                   {typeof target.effr === "number" ? (
                     <>
                       {" "}
-                      · effective{" "}
+                      <br />
+                      Effective{" "}
                       <span className="nums font-semibold">{target.effr.toFixed(2)}%</span>
                       {target.day ? <> on {dayName(target.day)}</> : null}
                     </>
@@ -111,20 +107,18 @@ function Meeting({ meeting, now }: { meeting: FomcMeeting; now: Date | null }) {
   return (
     <div className="mt-5 rounded-xl border border-rate-gold/30 bg-rate-gold/5 px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[11px] font-semibold tracking-[0.2em] text-rate-gold-deep uppercase">
-          Next decision
-        </p>
+        <p className="text-[13px] font-semibold text-rate-gold-deep">Next decision</p>
         {countdown ? (
-          <p className="nums text-xs font-semibold text-rate-emerald">{countdown}</p>
+          <p className="nums text-[13px] font-semibold text-rate-emerald">{countdown}</p>
         ) : null}
       </div>
       <p className="nums mt-1.5 text-lg font-bold text-rate-emerald">
         {dayName(pktDay(meeting.statementAt))}, {pktTime(meeting.statementAt)}{" "}
-        <span className="text-xs font-semibold text-rate-ink/60">PKT</span>
+        <span className="text-[13px] font-semibold text-rate-ink/60">PKT</span>
       </p>
-      <p className="mt-1 text-xs text-rate-ink/65">
+      <p className="mt-1 text-[13px] text-rate-ink/65">
         FOMC meeting {span}
-        {meeting.projections ? " · with the Fed's projections" : ""}
+        {meeting.projections ? ", with the Fed's projections" : ""}
       </p>
     </div>
   );
@@ -145,9 +139,7 @@ function Odds({ odds }: { odds: FedOdds }) {
 
   return (
     <div>
-      <p className="text-[11px] font-semibold tracking-[0.2em] text-rate-gold-deep uppercase">
-        Market odds for this meeting
-      </p>
+      <p className="text-[13px] font-semibold text-rate-gold-deep">Market odds for this meeting</p>
 
       <div
         className="mt-3 flex h-3 overflow-hidden rounded-full bg-rate-gold/15"
@@ -176,9 +168,7 @@ function Odds({ odds }: { odds: FedOdds }) {
                 : "border-rate-gold/20",
             )}
           >
-            <dt className="text-[10px] font-semibold tracking-wide text-rate-ink/65 uppercase">
-              {bucket.label}
-            </dt>
+            <dt className="text-[13px] font-semibold text-rate-ink/65">{bucket.label}</dt>
             <dd className={cn("nums text-xl leading-tight font-bold", bucket.text)}>
               {pct(index)}%
             </dd>
@@ -187,7 +177,7 @@ function Odds({ odds }: { odds: FedOdds }) {
       </dl>
 
       {likely ? (
-        <p className="mt-3 text-xs leading-snug text-rate-ink/75">
+        <p className="mt-3 text-[13px] leading-snug text-rate-ink/75">
           Most likely:{" "}
           <span className="nums font-semibold text-rate-emerald">
             {formatRange(likely.from, likely.to)}

@@ -25,7 +25,7 @@ export function FaqList({ items, name }: { items: FaqItem[]; name: string }) {
     <div className="divide-y divide-gold/30 border-y border-gold/30">
       {items.map((item) => (
         <details key={item.q} name={name} className="group">
-          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-5 text-left font-display text-xl leading-snug text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:text-[22px] [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 text-left font-sans text-base font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
             {item.q}
             <span
               className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-gold/50 text-primary transition-[transform,background-color] duration-300 group-open:rotate-180 group-hover:bg-gold/15 motion-reduce:transition-none"
@@ -39,7 +39,7 @@ export function FaqList({ items, name }: { items: FaqItem[]; name: string }) {
             {item.more ? (
               <Link
                 to={item.more.to}
-                className="mt-4 inline-block border-b border-gold pb-0.5 text-[11px] font-semibold uppercase tracking-widest text-ink transition-colors hover:text-primary"
+                className="mt-2 inline-flex min-h-11 items-center text-[15px] font-medium text-primary underline decoration-gold decoration-1 underline-offset-[6px] transition-colors hover:text-gold-deep"
               >
                 {item.more.label}
               </Link>
@@ -70,20 +70,18 @@ export function FaqSection({
   return (
     <section className="section-y">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading eyebrow="Questions" title={title} strong />
+        <SectionHeading title={title} />
         <div className="mt-12 space-y-12">
           {topics.map((topic) => (
             <div key={topic.id}>
               {topics.length > 1 ? (
-                <h3 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.3em] text-gold-deep">
-                  {topic.title}
-                </h3>
+                <h3 className="mb-3 type-sub text-primary">{topic.title}</h3>
               ) : null}
               <FaqList items={topic.items} name={name} />
             </div>
           ))}
         </div>
-        <p className="mt-10 text-center text-sm text-ink/75">
+        <p className="mt-8 text-[15px] text-ink/75">
           More answers on the{" "}
           <Link to="/faq" className="text-primary underline underline-offset-4 hover:text-gold">
             full FAQ page

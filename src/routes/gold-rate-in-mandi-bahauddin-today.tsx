@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
 
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
+import { PageHero } from "@/components/page/PageHero";
 import { ActionLink } from "@/components/ui/ActionButton";
 import { ButtonIcon } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
@@ -155,8 +155,10 @@ function RateViewSwitch({ view, onChange }: { view: RateView; onChange: (to: Rat
             /* What the track measures the lozenge against. */
             data-here={view === choice.id}
             className={cn(
-              "relative z-10 min-w-[7.5rem] cursor-pointer rounded-full px-6 py-2.5 text-sm font-semibold tracking-wide transition-colors",
+              "relative z-10 min-w-[7.5rem] cursor-pointer rounded-full px-6 py-2.5 text-sm font-semibold transition-colors",
               view === choice.id ? "text-rate-ivory" : "text-rate-ink/70 hover:text-rate-emerald",
+              // Readable in the page as served, before the lozenge is measured.
+              view === choice.id && !pillStyle && "bg-rate-emerald",
             )}
           >
             {choice.label}
@@ -193,42 +195,19 @@ function GoldRatePage() {
       <Header />
 
       <main>
-        {/* Banner */}
-        <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
-                <li>
-                  <Link to="/" className="transition-colors hover:text-gold">
-                    {t("crumb.home")}
-                  </Link>
-                </li>
-                <ChevronRight
-                  className="h-3 w-3 rtl:-scale-x-100"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-                <li aria-current="page" className="text-gold">
-                  {t("crumb.goldRate")}
-                </li>
-              </ol>
-            </nav>
-
-            <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              {t("ratePage.title")}
-            </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">
-              {t("ratePage.lead")}
-            </p>
-
-            {/* Large last-updated stamp */}
-            <p className="nums mt-8 font-display text-2xl font-light text-gold">
-              {snapshot.date
-                ? t("home.updated", { stamp: formatRateStamp(snapshot, t.lang) })
-                : t("home.indicative")}
-            </p>
-          </div>
-        </section>
+        <PageHero
+          title={t("ratePage.title")}
+          intro={t("ratePage.lead")}
+          home={t("crumb.home")}
+          trail={[{ name: t("crumb.goldRate"), path: "/gold-rate-in-mandi-bahauddin-today" }]}
+        >
+          <p className="nums flex items-center gap-2.5 text-[15px] font-medium text-ink">
+            <span className="live-dot text-gold-deep" aria-hidden="true" />
+            {snapshot.date
+              ? t("home.updated", { stamp: formatRateStamp(snapshot, t.lang) })
+              : t("home.indicative")}
+          </p>
+        </PageHero>
 
         <RateViewSwitch view={view} onChange={setView} />
 
@@ -244,7 +223,7 @@ function GoldRatePage() {
         */}
         <div hidden={view !== "local"}>
           {/* Rate table */}
-          <section className="section-y mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <section className="section-first mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             {/*
             The board itself, not a table of it.
 
@@ -258,14 +237,14 @@ function GoldRatePage() {
             </Reveal>
 
             <Reveal delay={80}>
-              <p className="mt-8 max-w-2xl text-xs leading-relaxed text-warmgrey">
+              <p className="mt-6 max-w-2xl text-sm leading-relaxed text-warmgrey">
                 {t("ratePage.tolaNote", { grams: TOLA_IN_GRAMS })}
               </p>
               {/*
               Four actions: the row wraps rather than squeezing each label onto
               two lines.
             */}
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:[&>*]:whitespace-nowrap">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:[&>*]:whitespace-nowrap max-sm:[&>span]:w-full">
                 {/* Share first: this is the page the shop forwards every morning. */}
                 <ActionLink
                   href={shareOnWhatsApp(rateText)}
@@ -288,6 +267,7 @@ function GoldRatePage() {
                 as a wall of text under an image that had already said it.
               */}
                 <ShareCardButton
+                  className="w-full sm:w-auto"
                   render={() => renderRateCard(snapshot)}
                   title={t("ratePage.cardTitle")}
                   text={`${SITE.origin}/gold-rate-in-mandi-bahauddin-today`}
@@ -342,21 +322,13 @@ function GoldRatePage() {
 function Calculator({ snapshot }: { snapshot: RateSnapshot }) {
   const t = useT();
   return (
-    <section
-      id="calculator"
-      className="section-y scroll-mt-24 bg-champagne/15 px-4 sm:px-6 lg:px-8"
-    >
-      <div className="mx-auto max-w-6xl">
-        <SectionHeading
-          strong
-          eyebrow={t("ratePage.calcEyebrow")}
-          title={t("ratePage.calcTitle")}
-          description={t("ratePage.calcLead")}
-        />
+    <section id="calculator" className="section-y scroll-mt-24 bg-champagne/40">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <SectionHeading title={t("ratePage.calcTitle")} description={t("ratePage.calcLead")} />
 
         <GoldValueCalculator snapshot={snapshot} side="buy" />
 
-        <p className="mx-auto mt-6 max-w-3xl text-center text-[13px] leading-relaxed text-ink/80">
+        <p className="mt-5 max-w-3xl text-sm leading-relaxed text-ink/80">
           {t("ratePage.calcNote")}
         </p>
       </div>
@@ -393,52 +365,52 @@ function RateHistory({
 
   return (
     <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <SectionHeading
-        eyebrow={t("ratePage.history")}
-        title={t("ratePage.recent")}
-        description={t("ratePage.perTolaPkr")}
-        align="left"
-      />
+      <SectionHeading title={t("ratePage.recent")} description={t("ratePage.perTolaPkr")} />
 
       <RateTrend initial={series} />
 
-      <h3 className="mt-12 text-[11px] font-semibold tracking-[0.2em] text-warmgrey uppercase">
-        {t("ratePage.lastTen")}
-      </h3>
+      <h3 className="mt-12 font-sans text-base font-semibold text-ink">{t("ratePage.lastTen")}</h3>
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[520px] text-start">
-          <thead>
-            <tr className="border-b border-gold text-[11px] uppercase tracking-[0.2em] text-warmgrey">
-              <th scope="col" className="py-4 font-medium">
-                {t("ratePage.date")}
+      {/* Four figures across a phone: the date gives up its year and the
+          figures their padding before anything is pushed out of sight. */}
+      <table className="mt-3 w-full table-fixed text-start">
+        <thead>
+          <tr className="border-b border-gold/60 text-[13px] text-warmgrey">
+            <th scope="col" className="w-[28%] py-3 text-start font-medium">
+              {t("ratePage.date")}
+            </th>
+            {GOLD_KARATS.map((k) => (
+              <th key={k} scope="col" className="py-3 text-end font-medium">
+                <bdi>{k}</bdi>
               </th>
-              {GOLD_KARATS.map((k) => (
-                <th key={k} scope="col" className="py-4 text-end font-medium">
-                  {k}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {history.map((day) => (
-              <tr key={day.date} className="border-b border-gold/20">
-                <th scope="row" className="py-4 text-sm font-medium text-ink">
-                  {formatRateDate(day.date, t.lang)}
-                </th>
-                {GOLD_KARATS.map((k) => {
-                  const rate = rateFor(day, k);
-                  return (
-                    <td key={k} className="nums py-4 text-end text-sm text-ink">
-                      {rate ? rate.perTola.toLocaleString("en-US") : "—"}
-                    </td>
-                  );
-                })}
-              </tr>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </tr>
+        </thead>
+        <tbody>
+          {history.map((day) => (
+            <tr key={day.date} className="border-b border-gold/20">
+              <th
+                scope="row"
+                className="py-3.5 pe-2 text-start text-[13px] font-medium text-ink sm:text-[15px]"
+              >
+                {/* Ten days running need no year on a phone. */}
+                <span className="sm:hidden">
+                  {formatRateDate(day.date, t.lang).replace(/[\s,،]*\d{4}$/, "")}
+                </span>
+                <span className="hidden sm:inline">{formatRateDate(day.date, t.lang)}</span>
+              </th>
+              {GOLD_KARATS.map((k) => {
+                const rate = rateFor(day, k);
+                return (
+                  <td key={k} className="nums py-3.5 text-end text-[13px] text-ink sm:text-[15px]">
+                    {rate ? rate.perTola.toLocaleString("en-US") : "—"}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }
@@ -450,10 +422,8 @@ function RateError() {
       <AnnouncementBar />
       <Header />
       <div className="section-y mx-auto max-w-2xl px-4 text-center">
-        <h1 className="font-display text-4xl font-light tracking-wide text-primary">
-          {t("ratePage.errorTitle")}
-        </h1>
-        <p className="mt-4 text-sm leading-relaxed text-warmgrey">{t("ratePage.errorBody")}</p>
+        <h1 className="type-title text-primary">{t("ratePage.errorTitle")}</h1>
+        <p className="mt-4 text-base leading-relaxed text-warmgrey">{t("ratePage.errorBody")}</p>
         <ActionLink
           className="mt-10"
           href={whatsappLink(t("home.confirmWaMsg"))}

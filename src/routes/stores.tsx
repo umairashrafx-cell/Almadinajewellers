@@ -1,8 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Clock, MapPin, MessageCircle, Phone } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 
 import storeFront from "@/assets/store-front.webp";
 
+import { PageHero } from "@/components/page/PageHero";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -42,32 +43,13 @@ function StoresPage() {
       <StoreSchema />
 
       <EnglishMain>
-        <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
-                <li>
-                  <Link to="/" className="transition-colors hover:text-gold">
-                    Home
-                  </Link>
-                </li>
-                <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
-                <li aria-current="page" className="text-gold">
-                  Stores
-                </li>
-              </ol>
-            </nav>
-            <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              Visit Us
-            </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">
-              Come in and see the pieces in person. The whole range is at the counter, and every
-              weight is checked in front of you.
-            </p>
-          </div>
-        </section>
+        <PageHero
+          title="Visit us"
+          intro="Come in and see the pieces in person. The whole range is at the counter, and every weight is checked in front of you."
+          trail={[{ name: "Stores", path: "/stores" }]}
+        />
 
-        <section className="band-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="section-first mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="space-y-16">
             {STORES.map((store) => (
               <Reveal key={store.name}>
@@ -97,11 +79,11 @@ function StoresPage() {
                       loading="lazy"
                       width={1448}
                       height={1086}
-                      className="aspect-[4/3] w-full object-cover"
+                      className="aspect-[4/3] w-full rounded-2xl object-cover"
                     />
 
                     {/* Map */}
-                    <div className="mt-6 aspect-[4/3] w-full border border-gold/30">
+                    <div className="mt-6 aspect-[4/3] w-full overflow-hidden border border-gold/30 rounded-xl">
                       <iframe
                         title={`Map of ${SITE.name}, ${store.name}`}
                         src={mapEmbedUrl(store.mapEmbedQuery)}
@@ -113,11 +95,8 @@ function StoresPage() {
                   </div>
 
                   <div>
-                    <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-gold-deep">
-                      {store.city}
-                    </p>
-                    <h2 className="mt-4 font-display text-3xl font-light tracking-wide text-primary sm:text-4xl">
-                      {store.name}
+                    <h2 className="type-heading text-primary">
+                      {store.name}, {store.city}
                     </h2>
 
                     <dl className="mt-8 space-y-6 text-sm">
@@ -138,7 +117,7 @@ function StoresPage() {
                             <li key={phone}>
                               <a
                                 href={`tel:${phone.replace(/\s/g, "")}`}
-                                className="nums inline-flex min-h-11 items-center text-ink transition-colors hover:text-gold"
+                                className="nums inline-flex min-h-10 items-center text-ink transition-colors hover:text-gold-deep"
                               >
                                 {phone}
                               </a>
@@ -152,7 +131,7 @@ function StoresPage() {
                           href={`https://wa.me/${store.whatsapp}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="nums inline-flex min-h-11 items-center text-ink transition-colors hover:text-gold"
+                          className="nums inline-flex min-h-10 items-center text-ink transition-colors hover:text-gold-deep"
                         >
                           {SITE.whatsappDisplay}
                         </a>
@@ -165,14 +144,14 @@ function StoresPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        Get Directions
+                        Get directions
                       </ActionLink>
                       <ActionLink variant="outline" href="/bridal#consultation">
-                        Book a Consultation
+                        Book a consultation
                       </ActionLink>
                     </div>
 
-                    <p className="mt-8 text-xs leading-relaxed text-warmgrey">
+                    <p className="mt-8 text-[13px] leading-relaxed text-warmgrey">
                       Coming from out of town? Message us before you travel and we will have the
                       pieces you want to see ready at the counter.
                     </p>
@@ -182,13 +161,13 @@ function StoresPage() {
                       quiet line rather than a third button competing with the
                       two actions above.
                     */}
-                    <p className="mt-4 text-xs leading-relaxed text-warmgrey">
+                    <p className="mt-4 text-[13px] leading-relaxed text-warmgrey">
                       Bought from us before?{" "}
                       <a
                         href={reviewUrl(store.placeId)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="border-b border-gold/50 pb-0.5 text-ink transition-colors hover:text-gold"
+                        className="border-b border-gold/50 pb-0.5 text-ink transition-colors hover:text-gold-deep"
                       >
                         Leave a review on Google
                       </a>{" "}
@@ -221,9 +200,7 @@ function Detail({
     <div className="flex gap-4">
       <Icon className="mt-0.5 h-4 w-4 shrink-0 text-gold" strokeWidth={1.5} aria-hidden="true" />
       <div>
-        <dt className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-          {label}
-        </dt>
+        <dt className="text-sm font-medium text-ink">{label}</dt>
         <dd className="mt-1.5">{children}</dd>
       </div>
     </div>

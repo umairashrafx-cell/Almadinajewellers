@@ -107,7 +107,7 @@ function OurStoryPage() {
           />
           <div className="relative mx-auto w-full max-w-7xl px-4 pb-20 pt-40 sm:px-6 lg:px-8">
             <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
+              <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-champagne/70">
                 <li>
                   <Link to="/" className="transition-colors hover:text-gold">
                     Home
@@ -119,10 +119,10 @@ function OurStoryPage() {
                 </li>
               </ol>
             </nav>
-            <h1 className="mt-6 max-w-3xl font-display text-5xl font-light tracking-wide text-ivory sm:text-6xl">
+            <h1 className="mt-6 type-title max-w-3xl text-ivory">
               Three generations. One standard.
             </h1>
-            <p className="mt-6 max-w-xl text-sm leading-relaxed text-champagne/85 sm:text-base">
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-champagne/85 sm:text-base">
               A family jewellery house in Sarafa Market, Mandi Bahauddin — founded in 1980 by{" "}
               <Link
                 to="/our-story/founder"
@@ -138,22 +138,18 @@ function OurStoryPage() {
         {/* Timeline */}
         <section className="section-y">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <SectionHeading eyebrow="The House" title="How the shop was built" align="left" />
+            <SectionHeading title="How the shop was built" />
 
-            <ol className="mt-14 space-y-14 border-l border-gold/40 pl-8">
+            <ol className="mt-8 space-y-14 border-l border-gold/40 pl-8">
               {GENERATIONS.map((g, i) => (
                 <Reveal as="li" key={g.era} delay={(i % 3) * 80} className="relative">
                   <span
                     aria-hidden="true"
                     className="absolute -left-[38px] top-2 grid h-3 w-3 place-items-center rounded-full bg-gold"
                   />
-                  <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-gold-deep">
-                    {g.era}
-                  </p>
-                  <h3 className="mt-3 font-display text-2xl font-light tracking-wide text-primary sm:text-3xl">
-                    {g.title}
-                  </h3>
-                  <p className="mt-4 text-sm leading-relaxed text-warmgrey">{g.body}</p>
+                  <p className="text-[13px] font-medium text-gold-deep">{g.era}</p>
+                  <h3 className="mt-3 type-sub text-primary">{g.title}</h3>
+                  <p className="mt-4 text-base leading-relaxed text-warmgrey">{g.body}</p>
                 </Reveal>
               ))}
             </ol>
@@ -161,7 +157,7 @@ function OurStoryPage() {
         </section>
 
         {/* Craftsmanship */}
-        <section className="section-y bg-champagne/20">
+        <section className="section-y bg-champagne/40">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
               <Reveal>
@@ -169,17 +165,12 @@ function OurStoryPage() {
                   src={banglesImage}
                   alt="Hand-finished gold karay on the workbench"
                   loading="lazy"
-                  className="aspect-[4/5] w-full object-cover"
+                  className="aspect-[4/5] w-full rounded-2xl object-cover"
                 />
               </Reveal>
               <Reveal delay={80}>
-                <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-gold-deep">
-                  The Workshop
-                </p>
-                <h2 className="mt-4 font-display text-3xl font-light tracking-wide text-primary sm:text-4xl">
-                  Made by hand, a few pieces at a time
-                </h2>
-                <div className="mt-6 space-y-4 text-sm leading-relaxed text-warmgrey">
+                <h2 className="type-heading text-primary">Made by hand, a few pieces at a time</h2>
+                <div className="mt-6 space-y-4 text-base leading-relaxed text-warmgrey">
                   <p>
                     Work starts with the metal being weighed and alloyed to the karat the customer
                     has asked for. From there it is drawn, formed, soldered and filed at the bench —
@@ -207,19 +198,16 @@ function OurStoryPage() {
         <section id="standards" className="section-y scroll-mt-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
-              eyebrow="Certification & Hallmarking"
               title="What we stand behind"
               description="Four things a customer can hold us to, on every piece, every time."
             />
 
-            <div className="mt-14 grid gap-x-12 gap-y-10 sm:grid-cols-2">
+            <div className="mt-8 grid gap-x-12 gap-y-10 sm:grid-cols-2">
               {STANDARDS.map((s, i) => (
                 <Reveal key={s.title} delay={(i % 2) * 80}>
                   <div className="border-t border-gold/40 pt-6">
-                    <h3 className="font-display text-xl font-normal tracking-wide text-primary">
-                      {s.title}
-                    </h3>
-                    <p className="mt-3 text-sm leading-relaxed text-warmgrey">{s.body}</p>
+                    <h3 className="type-sub text-primary">{s.title}</h3>
+                    <p className="mt-3 text-base leading-relaxed text-warmgrey">{s.body}</p>
                   </div>
                 </Reveal>
               ))}
@@ -237,10 +225,8 @@ function OurStoryPage() {
             className="absolute inset-0 h-full w-full object-cover opacity-15"
           />
           <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-            <h2 className="font-display text-3xl font-light tracking-wide text-ivory sm:text-4xl">
-              Come and see the work
-            </h2>
-            <p className="mt-4 text-sm leading-relaxed text-champagne/80">
+            <h2 className="type-heading text-ivory">Come and see the work</h2>
+            <p className="mt-4 text-base leading-relaxed text-champagne/80">
               The full range is on the tray at the counter, and the scale is on the table. We are
               open Saturday to Thursday, 11:00am to 8:00pm, and closed on Friday.
             </p>

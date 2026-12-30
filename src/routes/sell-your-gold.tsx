@@ -1,6 +1,5 @@
 import { createFileRoute, createLink, Link } from "@tanstack/react-router";
 import {
-  ArrowRight,
   Banknote,
   CalendarCheck,
   Check,
@@ -30,6 +29,7 @@ import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { BreadcrumbSchema } from "@/components/seo/BreadcrumbSchema";
+import { StepList, type StepItem } from "@/components/page/StepList";
 import { BuyingRateCard } from "@/components/sell/BuyingRateCard";
 import { GoldValueCalculator } from "@/components/sell/GoldValueCalculator";
 import {
@@ -40,7 +40,6 @@ import {
   NecklaceIcon,
   RingIcon,
 } from "@/components/ui/JewelleryIcons";
-import { ProcessTimeline, type Step } from "@/components/sell/ProcessTimeline";
 import { RateComparison } from "@/components/sell/RateComparison";
 import { SellFaq, type Faq } from "@/components/sell/SellFaq";
 import { StickySellBar } from "@/components/sell/StickySellBar";
@@ -114,13 +113,6 @@ export const Route = createFileRoute("/sell-your-gold")({
   errorComponent: () => <SellYourGoldPage snapshot={FALLBACK_SNAPSHOT} />,
 });
 
-const HERO_POINTS = [
-  "Purity tested",
-  "Weight shown in front of you",
-  "Today's published rate",
-  "No obligation to sell",
-];
-
 const TRUST = [
   { title: "Tested", body: "Purity checked before valuation", icon: FlaskConical },
   { title: "Weighed", body: "Weight shown on the counter scale", icon: Scale },
@@ -129,41 +121,41 @@ const TRUST = [
 ];
 
 const GOLD_WE_BUY = [
-  { title: "Gold Rings", body: "Old, unwanted or unused rings.", icon: RingIcon },
-  { title: "Gold Chains", body: "Chains of different weights and designs.", icon: ChainIcon },
-  { title: "Gold Bangles", body: "Old and unused bangles.", icon: BangleIcon },
-  { title: "Gold Necklaces", body: "Complete sets or individual pieces.", icon: NecklaceIcon },
+  { title: "Gold rings", body: "Old, unwanted or unused rings.", icon: RingIcon },
+  { title: "Gold chains", body: "Chains of different weights and designs.", icon: ChainIcon },
+  { title: "Gold bangles", body: "Old and unused bangles.", icon: BangleIcon },
+  { title: "Gold necklaces", body: "Complete sets or individual pieces.", icon: NecklaceIcon },
   {
-    title: "Broken Gold",
+    title: "Broken gold",
     body: "Broken chains, damaged jewellery and incomplete pieces.",
     icon: BrokenGoldIcon,
   },
-  { title: "Single Earrings", body: "Individual or unmatched gold earrings.", icon: EarringIcon },
+  { title: "Single earrings", body: "Individual or unmatched gold earrings.", icon: EarringIcon },
 ];
 
-const STEPS: Step[] = [
+const STEPS: StepItem[] = [
   {
-    title: "Bring Your Gold",
+    title: "Bring your gold",
     body: "Bring your gold jewellery and your CNIC. No appointment is needed.",
     icon: IdCard,
   },
   {
-    title: "Purity Testing",
+    title: "Purity testing",
     body: "We check the purity of your gold and establish its karat.",
     icon: FlaskConical,
   },
   {
-    title: "Open Weighing",
+    title: "Open weighing",
     body: "Your gold is weighed on the counter scale in front of you.",
     icon: Scale,
   },
   {
-    title: "Transparent Quote",
+    title: "A clear quote",
     body: "We calculate the value from the current 20K buying rate and the weight and purity established at the counter.",
     icon: ReceiptText,
   },
   {
-    title: "You Decide",
+    title: "You decide",
     body: "Accept the offer or take your gold back. There is no obligation to sell.",
     icon: Hand,
   },
@@ -172,7 +164,7 @@ const STEPS: Step[] = [
 const PAYMENT = [
   { title: "Cash", body: "Paid at the counter after the valuation is agreed.", icon: Banknote },
   {
-    title: "Bank Transfer",
+    title: "Bank transfer",
     body: "Transferred to your account, if you would rather not carry cash.",
     icon: Landmark,
   },
@@ -187,7 +179,7 @@ const HERITAGE = [
 ];
 
 /**
- * Photographs of the counter at work, for "See How We Work".
+ * Photographs of the counter at work, for "See how we work".
  *
  * Empty until the shop supplies its own. A stock photograph of someone else's
  * scale has no place on a page whose whole argument is that you can watch
@@ -290,7 +282,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
 
           <div className="relative mx-auto max-w-7xl">
             <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/80">
+              <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-champagne/80">
                 <li>
                   <Link to="/" className="transition-colors hover:text-gold">
                     Home
@@ -305,11 +297,8 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
 
             <div className="mt-8 grid items-center gap-12 lg:mt-12 lg:grid-cols-[1.12fr_1fr] lg:gap-16">
               <div className="rise-in">
-                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-gold">
-                  Sell your gold in Mandi Bahauddin
-                </p>
-                <h1 className="mt-5 font-display text-[42px] font-light leading-[1.05] text-ivory sm:text-6xl lg:text-[64px] xl:text-[72px]">
-                  Sell Your Gold at Today&rsquo;s Buying Rate
+                <h1 className="type-title text-ivory">
+                  Sell your gold at today&rsquo;s buying rate
                 </h1>
                 <p className="mt-6 max-w-xl text-base leading-relaxed text-champagne/90 sm:text-lg">
                   Bring your old, broken or unwanted gold jewellery to {SITE.name} in Sarafa Market.
@@ -317,29 +306,12 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                   decide.
                 </p>
 
-                <ul className="mt-8 grid gap-x-8 gap-y-3.5 sm:grid-cols-2">
-                  {HERO_POINTS.map((point) => (
-                    <li
-                      key={point}
-                      className="flex items-center gap-3 text-[15px] text-ivory sm:text-base"
-                    >
-                      <span
-                        className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gold text-primary"
-                        aria-hidden="true"
-                      >
-                        <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
-                      </span>
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-
                 {/*
                   High on the page on purpose. Someone can read this far, decide
                   to come in, and never reach the questions below — and arriving
                   without a CNIC means the trip was wasted.
                 */}
-                <p className="mt-8 inline-flex items-start gap-3 border border-gold/50 bg-primary-deep/40 px-4 py-3.5 text-[15px] text-champagne">
+                <p className="mt-8 inline-flex items-start gap-3 border border-gold/50 bg-primary-deep/40 px-4 py-3.5 text-[15px] text-champagne rounded-xl">
                   <IdCard
                     className="mt-0.5 h-5 w-5 shrink-0 text-gold"
                     strokeWidth={1.5}
@@ -366,48 +338,38 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
         */}
         <section
           aria-labelledby="confidence-heading"
-          className="border-b border-gold/30 bg-ivory px-4 py-14 sm:px-6 lg:px-8"
+          className="border-b border-gold/30 bg-ivory px-4 py-10 sm:px-6 lg:px-8 lg:py-12"
         >
           <div className="mx-auto max-w-7xl">
-            <h2
-              id="confidence-heading"
-              className="text-center font-display text-3xl font-light text-primary sm:text-4xl"
-            >
-              Sell Your Gold with Confidence
+            <h2 id="confidence-heading" className="sr-only">
+              Sell your gold with confidence
             </h2>
-            <ol className="mt-10 grid grid-cols-2 border-l border-t border-gold/30 lg:grid-cols-4">
-              {TRUST.map((item, i) => (
-                <li key={item.title} className="border-b border-r border-gold/30 p-5 sm:p-7">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-display text-3xl font-light tabular-nums lining-nums text-rate-gold-deep">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <item.icon
-                      className="h-6 w-6 text-primary"
-                      strokeWidth={1.3}
-                      aria-hidden="true"
-                    />
+            <ul className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+              {TRUST.map((item) => (
+                <li key={item.title} className="flex gap-4">
+                  <item.icon
+                    className="mt-0.5 h-6 w-6 shrink-0 text-gold-deep"
+                    strokeWidth={1.3}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <h3 className="font-sans text-base font-semibold text-primary">{item.title}</h3>
+                    <p className="mt-1 text-[15px] leading-snug text-ink/80">{item.body}</p>
                   </div>
-                  <h3 className="mt-5 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-[15px] leading-snug text-ink/80">{item.body}</p>
                 </li>
               ))}
-            </ol>
+            </ul>
           </div>
         </section>
 
         {/* Calculator */}
         <section
           id="calculator"
-          className="section-y scroll-mt-24 bg-champagne/15 px-4 sm:px-6 lg:px-8"
+          className="section-y scroll-mt-24 bg-champagne/40 px-4 sm:px-6 lg:px-8"
         >
           <div className="mx-auto max-w-6xl">
             <SectionHeading
-              strong
-              eyebrow="Gold value calculator"
-              title="Calculate Your Gold Value"
+              title="Calculate your gold value"
               description="Get an approximate metal value before visiting the shop."
             />
 
@@ -425,28 +387,19 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
         <section className="section-y px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <SectionHeading
-              strong
-              eyebrow="What we buy"
-              title="We Buy All Types of Gold Jewellery"
+              title="We buy all types of gold jewellery"
               description={`${SITE.name} has been a gold buyer in Mandi Bahauddin since ${SITE.founded}. Sell old gold, broken gold jewellery or pieces you no longer wear — gold is valued on its purity and weight, so a piece does not need to be complete, wearable or bought from us.`}
             />
 
-            <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            <ul className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {GOLD_WE_BUY.map((item, i) => (
                 <Reveal as="li" key={item.title} delay={(i % 3) * 80}>
-                  {/*
-                    The hover lives on the inner card: Reveal's stagger is a
-                    transition delay, and on the same element it would hold
-                    back the hover as well.
-                  */}
-                  <div className="group flex h-full gap-5 border border-gold/35 bg-card p-6 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-gold hover:shadow-[var(--shadow-soft)] motion-reduce:hover:translate-y-0 sm:p-7">
-                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-gold/50 bg-ivory text-primary transition-colors duration-300 group-hover:border-gold group-hover:bg-champagne/40">
+                  <div className="flex h-full items-start gap-4 border-t border-gold/40 pt-5">
+                    <span className="shrink-0 text-gold-deep">
                       <item.icon className="h-7 w-7" />
                     </span>
                     <div>
-                      <h3 className="font-display text-2xl font-light leading-tight text-primary">
-                        {item.title}
-                      </h3>
+                      <h3 className="type-sub text-primary">{item.title}</h3>
                       <p className="mt-1.5 text-[15px] leading-relaxed text-ink/80">{item.body}</p>
                     </div>
                   </div>
@@ -454,7 +407,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
               ))}
             </ul>
 
-            <Reveal className="mt-10 border-l-2 border-gold bg-champagne/15 px-5 py-4">
+            <Reveal className="mt-10 rounded-xl bg-champagne/40 px-5 py-4">
               <p className="text-[15px] leading-relaxed text-ink/85">
                 <span className="font-semibold text-ink">
                   Silver and stone-set jewellery are assessed differently.
@@ -478,11 +431,12 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
           <div className="mx-auto max-w-7xl">
             <SectionHeading
               tone="light"
-              eyebrow="At the counter"
-              title="How Selling Your Gold Works"
+              title="How selling your gold works"
               description="Simple, transparent and completed at the counter."
             />
-            <ProcessTimeline steps={STEPS} />
+            <div className="mt-10 lg:mt-14">
+              <StepList steps={STEPS} tone="light" />
+            </div>
           </div>
         </section>
 
@@ -490,9 +444,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
         <section className="section-y px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-5xl">
             <SectionHeading
-              strong
-              eyebrow="Two rates, one reason"
-              title="Why Is the Buying Rate Different From the Jewellery Rate?"
+              title="Why is the buying rate different from the jewellery rate?"
               description="When jewellery is sold back, the gold has to be tested, melted and prepared again before it can become jewellery. Making and workshop costs cannot be recovered as gold."
             />
 
@@ -502,40 +454,32 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
               </Reveal>
             ) : null}
 
-            <Reveal className="mx-auto mt-10 max-w-2xl text-center">
-              <p className="font-display text-2xl font-light italic leading-snug text-primary">
+            <Reveal className="mt-8 max-w-2xl">
+              <p className="text-base leading-relaxed text-ink/80">
                 The difference reflects the work required to turn old jewellery back into usable
                 metal and remake it.
               </p>
               <Link
                 to="/gold-rate-in-mandi-bahauddin-today"
-                className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 transition-colors hover:text-rate-gold-deep hover:underline"
+                className="mt-4 inline-flex min-h-11 items-center text-[15px] font-medium text-primary underline decoration-gold decoration-1 underline-offset-[6px] transition-colors hover:text-gold-deep"
               >
                 Today&rsquo;s gold rate in Mandi Bahauddin
-                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
               </Link>
             </Reveal>
           </div>
         </section>
 
         {/* Ours, or anyone's */}
-        <section className="section-y bg-champagne/15 px-4 sm:px-6 lg:px-8">
+        <section className="section-y bg-champagne/40 px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <SectionHeading
-              strong
-              eyebrow="Ours, or anyone's"
-              title="Two Types of Gold We Buy"
+              title="Two types of gold we buy"
               description="The rate is the same either way. What differs is how much has to be established at the counter — a piece with our bill arrives already weighed."
             />
 
-            <div className="mt-14 grid gap-6 md:grid-cols-2">
-              <Reveal className="flex flex-col border border-gold bg-ivory p-7 sm:p-10">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-rate-gold-deep">
-                  Bought from Al-Madina
-                </p>
-                <h3 className="mt-3 font-display text-3xl font-light text-primary">
-                  Lifetime Buy-Back
-                </h3>
+            <div className="mt-8 grid gap-6 md:grid-cols-2">
+              <Reveal className="flex flex-col border border-gold bg-ivory p-7 sm:p-10 rounded-xl">
+                <h3 className="type-sub text-primary">Bought from Al-Madina: lifetime buy-back</h3>
                 <p className="mt-4 text-[15px] leading-relaxed text-ink/85">
                   Every piece we sell carries a lifetime buy-back, at the 20K rate on the day you
                   return it rather than the day you bought it. Bring the piece and the bill to{" "}
@@ -544,20 +488,17 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                 </p>
                 <div className="mt-auto pt-8">
                   <ActionRouteLink to="/policies" hash="exchange" variant="outline">
-                    View Buy-Back Terms
+                    Read the buy-back terms
                   </ActionRouteLink>
                 </div>
               </Reveal>
 
               <Reveal
                 delay={80}
-                className="flex flex-col border border-gold/40 bg-card p-7 sm:p-10"
+                className="flex flex-col border border-gold/40 bg-card p-7 sm:p-10 rounded-xl"
               >
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-rate-gold-deep">
-                  Bought somewhere else
-                </p>
-                <h3 className="mt-3 font-display text-3xl font-light text-primary">
-                  Tested, Weighed &amp; Quoted
+                <h3 className="type-sub text-primary">
+                  Bought somewhere else: tested, weighed and quoted
                 </h3>
                 <p className="mt-4 text-[15px] leading-relaxed text-ink/85">
                   Gold purchased from another jeweller, inherited jewellery and old jewellery can
@@ -589,23 +530,21 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
         <section className="section-y px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <SectionHeading
-              strong
-              eyebrow="However suits you"
-              title="Choose How You Receive Your Value"
+              title="Choose how you are paid"
               description="Decide once the figure is agreed. You are not committed to any of these by walking in."
             />
 
-            <ul className="mt-14 grid gap-4 md:grid-cols-3 lg:gap-6">
+            <ul className="mt-10 grid gap-8 md:grid-cols-3">
               {PAYMENT.map((option, i) => (
                 <Reveal as="li" key={option.title} delay={i * 80}>
-                  <div className="h-full border border-gold/40 bg-card p-7 text-center transition-[border-color,box-shadow] duration-300 hover:border-gold hover:shadow-[var(--shadow-soft)] sm:p-8">
-                    <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-champagne/40 text-primary">
-                      <option.icon className="h-6 w-6" strokeWidth={1.3} aria-hidden="true" />
-                    </span>
-                    <h3 className="mt-5 text-sm font-semibold uppercase tracking-[0.2em] text-primary">
-                      {option.title}
-                    </h3>
-                    <p className="mt-3 text-[15px] leading-relaxed text-ink/80">{option.body}</p>
+                  <div className="h-full border-t border-gold/50 pt-6">
+                    <option.icon
+                      className="h-6 w-6 text-gold-deep"
+                      strokeWidth={1.3}
+                      aria-hidden="true"
+                    />
+                    <h3 className="mt-4 type-sub text-primary">{option.title}</h3>
+                    <p className="mt-2 text-[15px] leading-relaxed text-ink/80">{option.body}</p>
                   </div>
                 </Reveal>
               ))}
@@ -618,19 +557,11 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
           the one authentic photograph of the business in the project, and the
           right one for a section about whose name is above the door.
         */}
-        <section className="relative overflow-hidden bg-primary-deep px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+        <section className="section-y relative overflow-hidden bg-primary-deep px-4 sm:px-6 lg:px-8">
           <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
             <Reveal>
               <figure className="mx-auto w-full max-w-sm lg:max-w-md">
-                {/*
-                  The offset frame belongs to the photograph alone. Drawn around
-                  the whole figure, its edge ran through the caption.
-                */}
                 <div className="relative">
-                  <div
-                    className="absolute inset-0 translate-x-3 translate-y-3 border border-gold/40 sm:translate-x-4 sm:translate-y-4"
-                    aria-hidden="true"
-                  />
                   <img
                     src={founderPortrait}
                     alt={`${SITE.founder}, who founded ${SITE.name} in ${SITE.founded}`}
@@ -638,10 +569,10 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                     height={1356}
                     loading="lazy"
                     decoding="async"
-                    className="relative aspect-[1160/1356] w-full object-cover"
+                    className="aspect-[1160/1356] w-full object-cover"
                   />
                 </div>
-                <figcaption className="mt-8 text-sm leading-relaxed text-champagne/85">
+                <figcaption className="mt-8 text-base leading-relaxed text-champagne/85">
                   {SITE.founder}, who opened the shop in Sarafa Market in {SITE.founded}.{" "}
                   <Link
                     to="/our-story/founder"
@@ -654,12 +585,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
             </Reveal>
 
             <div>
-              <SectionHeading
-                tone="light"
-                align="left"
-                eyebrow={`Since ${SITE.founded}`}
-                title="The Scale Is On Your Side of the Counter"
-              />
+              <SectionHeading tone="light" title="The scale is on your side of the counter" />
               <Reveal>
                 <p className="mt-6 max-w-xl text-base leading-relaxed text-champagne/90 sm:text-lg">
                   {SITE.name} has bought and sold gold in Sarafa Market since {SITE.founded}. The
@@ -671,7 +597,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                   {HERITAGE.map((item) => (
                     <li
                       key={item.label}
-                      className="flex items-center gap-3 border border-gold/25 bg-primary/40 p-4"
+                      className="flex items-center gap-3 border-t border-gold/25 pt-4"
                     >
                       <item.icon
                         className="h-5 w-5 shrink-0 text-gold"
@@ -687,10 +613,9 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
 
                 <Link
                   to="/our-story"
-                  className="mt-10 inline-flex min-h-11 items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-gold transition-colors hover:text-rate-gold-light"
+                  className="mt-8 inline-flex min-h-11 items-center text-[15px] font-medium text-gold underline decoration-1 underline-offset-[6px] transition-colors hover:text-rate-gold-light"
                 >
                   Our story
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                 </Link>
               </Reveal>
             </div>
@@ -700,8 +625,8 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
         {photos.length > 0 ? (
           <section className="section-y px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-7xl">
-              <SectionHeading strong eyebrow="At the counter" title="See How We Work" />
-              <ul className="mt-14 grid gap-6 md:grid-cols-3">
+              <SectionHeading title="See how we work" />
+              <ul className="mt-8 grid gap-6 md:grid-cols-3">
                 {photos.map((photo, i) => (
                   <Reveal as="li" key={photo.caption} delay={i * 80}>
                     <figure>
@@ -728,12 +653,11 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
           came from a real customer, so this points to the ones customers have
           posted themselves rather than putting words in anyone's mouth.
         */}
-        <section className="section-y bg-champagne/15 px-4 sm:px-6 lg:px-8">
+        <section className="section-y bg-champagne/40 px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
             <SectionHeading
-              strong
-              eyebrow="In our customers' words"
-              title="Trusted By Our Customers"
+              align="center"
+              title="Reviews from our customers"
               description="We only show reviews that customers have posted publicly themselves. Read what they say about us on Google — and if you have bought or sold gold with us, we would be grateful for yours."
             />
             <Reveal className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
@@ -743,7 +667,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View Our Google Reviews
+                Read our Google reviews
               </ActionLink>
               <ActionLink
                 variant="outline"
@@ -751,7 +675,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Leave a Review
+                Leave a review
               </ActionLink>
             </Reveal>
           </div>
@@ -760,13 +684,9 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
         {/* Questions */}
         <section className="section-y px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl">
-            <SectionHeading
-              strong
-              eyebrow="Before you come in"
-              title="Frequently Asked Questions"
-            />
+            <SectionHeading title="Questions we are asked" />
             <SellFaq faqs={FAQS} />
-            <p className="mt-8 text-center text-[15px] text-ink/80">
+            <p className="mt-8 text-[15px] text-ink/80">
               Something not covered here?{" "}
               <Link
                 to="/contact"
@@ -783,9 +703,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
         <section id={CLOSING_ID} className="band-y scroll-mt-24 bg-primary px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-5xl">
             <div className="text-center">
-              <h2 className="font-display text-4xl font-light text-ivory sm:text-5xl">
-                Know What Your Gold Is Worth?
-              </h2>
+              <h2 className="type-heading text-ivory">Know what your gold is worth?</h2>
               <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-champagne/90 sm:text-lg">
                 Bring your gold to {SITE.name} in Sarafa Market, Mandi Bahauddin. We will test it,
                 weigh it in front of you and explain the valuation.
@@ -796,14 +714,14 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                   <ButtonIcon tone="onGold">
                     <WhatsAppIcon className="h-4 w-4" />
                   </ButtonIcon>
-                  WhatsApp Us
+                  Ask on WhatsApp
                 </ActionLink>
                 {phone ? (
                   <ActionLink variant="ghostLight" href={`tel:${phone.replace(/\s/g, "")}`}>
                     <ButtonIcon tone="ivory">
                       <Phone strokeWidth={1.6} aria-hidden="true" />
                     </ButtonIcon>
-                    Call Now
+                    Call now
                   </ActionLink>
                 ) : null}
                 <ActionLink
@@ -815,14 +733,14 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                   <ButtonIcon tone="ivory">
                     <MapPin strokeWidth={1.6} aria-hidden="true" />
                   </ButtonIcon>
-                  Get Directions
+                  Get directions
                 </ActionLink>
               </div>
             </div>
 
-            <dl className="mt-14 grid gap-px overflow-hidden border border-gold/25 bg-gold/25 sm:grid-cols-3">
+            <dl className="mt-8 grid gap-px overflow-hidden border border-gold/25 bg-gold/25 sm:grid-cols-3 rounded-xl">
               <div className="bg-primary p-6 sm:p-7">
-                <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+                <dt className="flex items-center gap-2 text-[13px] font-semibold text-gold">
                   <MapPin className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                   Visit
                 </dt>
@@ -833,7 +751,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                 </dd>
               </div>
               <div className="bg-primary p-6 sm:p-7">
-                <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+                <dt className="flex items-center gap-2 text-[13px] font-semibold text-gold">
                   <Clock className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                   Open
                 </dt>
@@ -846,7 +764,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                 </dd>
               </div>
               <div className="bg-primary p-6 sm:p-7">
-                <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+                <dt className="flex items-center gap-2 text-[13px] font-semibold text-gold">
                   <IdCard className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                   Before you come
                 </dt>
@@ -863,10 +781,9 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
             <p className="mt-8 text-center text-sm text-champagne/85">
               <Link
                 to="/contact"
-                className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 transition-colors hover:text-gold hover:underline"
+                className="inline-flex min-h-11 items-center underline underline-offset-4 transition-colors hover:text-gold"
               >
                 More ways to reach us
-                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
               </Link>
             </p>
           </div>

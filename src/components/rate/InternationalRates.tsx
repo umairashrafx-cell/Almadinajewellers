@@ -66,12 +66,10 @@ export function InternationalRates({ initial }: { initial: MarketSnapshot | null
   return (
     <section
       id="international-rates"
-      className="section-y scroll-mt-24 bg-champagne/15 px-4 sm:px-6 lg:px-8"
+      className="section-y scroll-mt-24 bg-champagne/40 px-4 sm:px-6 lg:px-8"
     >
       <div className="mx-auto max-w-5xl">
         <SectionHeading
-          strong
-          eyebrow="Reference board · indicative"
           title="International Rates"
           description="What gold, silver and the dollar are doing in the world markets — the same board our Android app shows. None of this is our counter rate; it is the context behind it."
         />

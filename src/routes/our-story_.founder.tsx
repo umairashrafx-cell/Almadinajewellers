@@ -72,7 +72,7 @@ function FounderPage() {
           <div className="mx-auto grid max-w-7xl gap-0 px-4 sm:px-6 lg:grid-cols-[1fr_auto] lg:gap-12 lg:px-8">
             <div className="band-y flex flex-col justify-center lg:py-28">
               <nav aria-label="Breadcrumb">
-                <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
+                <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-champagne/70">
                   <li>
                     <Link to="/" className="transition-colors hover:text-gold">
                       Home
@@ -91,21 +91,14 @@ function FounderPage() {
                 </ol>
               </nav>
 
-              <p className="mt-8 text-[11px] font-medium uppercase tracking-[0.3em] text-gold">
-                The Founder
-              </p>
-              <h1 className="mt-4 font-display text-4xl font-light leading-tight tracking-wide text-ivory sm:text-5xl lg:text-6xl">
-                {SITE.founder}
-              </h1>
+              <h1 className="mt-8 type-title text-ivory">{SITE.founder}</h1>
 
-              <div className="hairline mt-8 max-w-24" />
-
-              <p className="mt-8 max-w-xl text-base leading-relaxed text-champagne/85">
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-champagne/85">
                 He opened Al-Madina Jewellers in {FOUNDED}, on a single counter in Sarafa Market,
                 Mandi Bahauddin — after years of struggle that did not look, at the time, like they
                 were leading anywhere.
               </p>
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/70">
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-champagne/85">
                 Four and a half decades later the shop is run by the third generation of his family,
                 from the same market. What he built was not a shopfront. It was a way of dealing
                 with people that his sons and grandsons have not found a reason to change.
@@ -135,21 +128,16 @@ function FounderPage() {
           </div>
         </section>
 
-        {/* The year, set as a single editorial statement. */}
-        <section className="section-y bg-champagne/25">
+        {/* His rule, set as a single editorial statement. */}
+        <section className="section-y bg-champagne/40">
           <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
             <Reveal>
-              <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-gold-deep">
-                Established
-              </p>
-              <p className="nums mt-4 font-display text-6xl font-light tracking-wide text-primary sm:text-7xl">
-                {FOUNDED}
-              </p>
-              <p className="mx-auto mt-8 max-w-2xl text-base leading-relaxed text-ink">
+              <blockquote className="type-title text-primary">
                 “The weight on the bill is the weight in your hand.”
-              </p>
-              <p className="mt-4 text-xs uppercase tracking-widest text-warmgrey">
-                The rule he repeated to every customer
+              </blockquote>
+              <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink/75">
+                The rule he repeated to every customer. He opened the shop in{" "}
+                <span className="nums">{FOUNDED}</span>.
               </p>
             </Reveal>
           </div>
@@ -159,22 +147,16 @@ function FounderPage() {
         <section className="section-y">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
-              eyebrow="What he left"
               title="Three rules, still running the counter"
               description="Nothing here is a policy the shop adopted later. Each one is his, and each one is still checkable by anyone who walks in."
             />
 
-            <div className="mt-14 grid gap-10 md:grid-cols-3">
+            <div className="mt-8 grid gap-10 md:grid-cols-3">
               {PRINCIPLES.map((principle, i) => (
                 <Reveal key={principle.title} delay={(i % 3) * 80}>
-                  <article>
-                    <p className="nums font-display text-4xl font-light text-gold-deep">
-                      {String(i + 1).padStart(2, "0")}
-                    </p>
-                    <h3 className="mt-4 font-display text-2xl font-light tracking-wide text-primary">
-                      {principle.title}
-                    </h3>
-                    <p className="mt-4 text-sm leading-relaxed text-warmgrey">{principle.body}</p>
+                  <article className="border-t border-gold/50 pt-6">
+                    <h3 className="type-sub text-primary">{principle.title}</h3>
+                    <p className="mt-4 text-base leading-relaxed text-warmgrey">{principle.body}</p>
                   </article>
                 </Reveal>
               ))}
@@ -186,11 +168,10 @@ function FounderPage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
               tone="light"
-              eyebrow="Continue"
               title="Three generations of the same standard"
               description="How a single counter in Sarafa Market became a workshop, and what has stayed exactly as he set it."
             />
-            <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <ActionLink href="/our-story">Read our story</ActionLink>
               <ActionLink variant="ghostLight" href="/stores">
                 Visit the shop

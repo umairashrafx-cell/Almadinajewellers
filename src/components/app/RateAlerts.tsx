@@ -70,11 +70,11 @@ export function RateAlerts() {
   };
 
   return (
-    <div className="mt-10 border border-gold/35 bg-champagne/20 p-6 sm:p-7">
+    <div className="mt-10 rounded-[var(--radius-panel)] border border-gold/35 bg-champagne/20 p-6 sm:p-7">
       <div className="flex items-start gap-4">
         <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-gold-deep" aria-hidden />
         <div className="min-w-0">
-          <h2 className="font-display text-xl font-light tracking-wide text-primary">
+          <h2 className="font-display text-xl [font-weight:var(--display-weight)] tracking-wide text-primary">
             {state !== "on"
               ? t("alerts.askTitle")
               : every

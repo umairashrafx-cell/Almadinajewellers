@@ -73,7 +73,7 @@ function Home() {
       <AnnouncementBar />
       <Header overHero />
       <main>
-        <Hero />
+        <Hero rates={rates} />
         <TrustStrip />
         <CategoryTiles initial={categories} />
         <SignatureBridal initial={rails} />

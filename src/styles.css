@@ -139,8 +139,6 @@
    */
   --font-display: "Cormorant Garamond", "AMJ Urdu", Georgia, serif;
   --font-sans: "Inter", "AMJ Urdu", ui-sans-serif, system-ui, sans-serif;
-  /* The header navigation only. */
-  --font-nav: "Montserrat", "AMJ Urdu", Arial, sans-serif;
 
   /* Elevation */
   --shadow-lift: 0 18px 40px -24px oklch(0.22 0.006 80 / 0.45);
@@ -343,18 +341,33 @@
  * up by exactly this, so the two can never drift apart again.
  */
 :root {
-  --header-h: 72px;
+  --header-h: 68px;
+
+  /*
+   * How a button's words are set: sentence case at 14px. As tokens because the
+   * Android app draws the same ActionButton and keeps its own small capitals;
+   * it says so in mobile/app/src/index.css.
+   */
+  --btn-case: none;
+  --btn-size: 0.875rem;
+  --btn-track: 0.005em;
+
+  /*
+   * The same split for the labels on the few pieces the app shares with the
+   * site: the rate board, the calculator, the share tiles. Here they are in
+   * sentence case and never under thirteen pixels.
+   */
+  --label-case: none;
+  --caps: 0;
+  --label-min: 13px;
+  --display-weight: 500;
+  --figures: lining-nums tabular-nums;
+  --radius-panel: 1rem;
 }
 
 @media (width >= 48rem) {
   :root {
-    --header-h: 80px;
-  }
-}
-
-@media (width >= 80rem) {
-  :root {
-    --header-h: 96px;
+    --header-h: 76px;
   }
 }
 
@@ -405,7 +418,7 @@ html[data-lang-pending] body {
 
 /* Digits align in prices and gram weights */
 @utility nums {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--figures);
 }
 
 /*
@@ -449,31 +462,127 @@ html[data-lang-pending] body {
  * rhythm is set in one place rather than re-decided per page.
  */
 
-/* Dark-green page header band, and other secondary bands. */
+/* Bands that hold one thing: a grid under its page title, a closing strip. */
 @utility band-y {
-  padding-block: 4rem;
+  padding-block: 2.5rem;
+
+  @media (width >= 48rem) {
+    padding-block: 3.5rem;
+  }
 
   @media (width >= 64rem) {
-    padding-block: 5rem;
+    padding-block: 4rem;
   }
 }
 
 /* Main content sections. The home page rhythm, now used everywhere. */
 @utility section-y {
-  padding-block: 6rem;
+  padding-block: 4rem;
+
+  @media (width >= 48rem) {
+    padding-block: 5.5rem;
+  }
 
   @media (width >= 64rem) {
     padding-block: 7rem;
   }
 }
 
-/* Scroll reveal: fade-up 24px, 500ms ease-out */
+/* What follows a page's title: close under it, and a full section's room below. */
+@utility section-first {
+  padding-block: 2rem 4rem;
+
+  @media (width >= 64rem) {
+    padding-block: 3rem 7rem;
+  }
+}
+
+/*
+ * ---------- Type ----------
+ *
+ * The scale, defined once. The home page had thirteen to seventeen sizes and as
+ * many letter-spacings on it, and most of the words smaller than 12px were in
+ * tracked capitals. There are two families now and each has a job: Cormorant
+ * for a title, Inter for everything a customer reads or checks.
+ *
+ *   type-hero     the front door's headline, once
+ *   type-title    a page's own title
+ *   type-heading  a section's heading
+ *   type-sub      a title inside a section: a panel, a step, a question
+ *
+ * All four are one weight. Cormorant at 300 is a hairline face, and at 20px on
+ * ivory it was fainter than the grey text under it; 500 holds at every size
+ * here. Below type-sub nothing is set in it.
+ *
+ * Under them: 16px to read, 14px for controls and tables, 13px for labels, 12px
+ * for a footnote, and nothing smaller.
+ */
+@utility type-hero {
+  font-family: var(--font-display);
+  font-size: clamp(2.875rem, 1.5rem + 3.9vw, 5.75rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+@utility type-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.375rem, 1.85rem + 2.2vw, 3.75rem);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+@utility type-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.9375rem, 1.6rem + 1.4vw, 2.75rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+@utility type-sub {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+/*
+ * Naskh stacks its marks above and below the line, so the tight leading that
+ * suits a Latin title would run one line of Urdu into the next.
+ */
+:is(.type-hero, .type-title, .type-heading, .type-sub):lang(ur) {
+  line-height: 1.45;
+}
+
+/* A button's words. See the --btn-* tokens. */
+@utility btn-label {
+  font-size: var(--btn-size);
+  font-weight: 600;
+  letter-spacing: var(--btn-track);
+  text-transform: var(--btn-case);
+}
+
+/* A label that is small capitals in the app and plain words here. */
+@utility caps {
+  text-transform: var(--label-case);
+}
+
+/*
+ * Scroll reveal. Eight pixels and mostly opacity: enough to settle, not enough
+ * to watch.
+ */
 @utility reveal {
   opacity: 0;
-  transform: translateY(24px);
+  transform: translateY(8px);
   transition:
-    opacity 500ms ease-out,
-    transform 500ms ease-out;
+    opacity 600ms ease-out,
+    transform 600ms ease-out;
 }
 
 @utility reveal-in {
@@ -566,128 +675,43 @@ html[data-lang-pending] body {
   }
 }
 
-@utility no-scrollbar {
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
+/*
+ * Something on its way. Drawn in the site's own warm paper with a slow band of
+ * light across it, in the shape of what is coming, so the page does not jump
+ * when it lands. The grey-green blocks this replaces read as broken pictures.
+ */
+@utility skeleton {
+  background-color: color-mix(in oklab, var(--gold) 16%, transparent);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--gold-light) 22%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  animation: skeleton 1.8s ease-in-out infinite;
 }
 
-/*
- * ---------- The piece card ----------
- *
- * A product card used to be a white rectangle butted straight against the
- * ivory page: at the top of the grid you could not tell where one card ended
- * and the next began, and the only thing separating two pieces of jewellery
- * was the gap between their photographs. A jeweller's tray has an edge.
- *
- * So the card is given one — a gold hairline at low alpha, the same line the
- * site already draws between sections — over a surface that lifts a shade off
- * the page rather than matching it. The hover state raises it and warms the
- * edge, which is the only thing that moves; the photograph's own scale is
- * handled on the image, as before.
- *
- * The corner comes from --radius-xl rather than a number written here, so the
- * tray edge and everything else on the page round together. It clips, because
- * the photograph goes to the card's own edge and a square picture inside a
- * round frame shows its corners through.
- */
-@utility piece-card {
-  position: relative;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: linear-gradient(to bottom, oklch(1 0 0) 0%, oklch(0.985 0.004 85) 100%);
-  border: 1px solid oklch(0.72 0.1 85 / 0.22);
-  transition:
-    border-color 400ms ease,
-    box-shadow 500ms ease,
-    transform 400ms ease;
-
-  &:hover {
-    border-color: oklch(0.72 0.1 85 / 0.55);
-    box-shadow: var(--shadow-lift);
-    transform: translateY(-3px);
+@keyframes skeleton {
+  from {
+    background-position: 140% 0;
   }
-
-  &:focus-within {
-    border-color: oklch(0.72 0.1 85 / 0.55);
-  }
-}
-
-/*
- * The same tray edge on the dark green ground, where a white card would be a
- * hole in the page. Used by the bridal rail.
- */
-@utility piece-card-dark {
-  position: relative;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: oklch(0.16 0.035 160 / 0.55);
-  border: 1px solid oklch(0.72 0.1 85 / 0.22);
-  transition:
-    border-color 400ms ease,
-    box-shadow 500ms ease,
-    transform 400ms ease;
-
-  &:hover {
-    border-color: oklch(0.72 0.1 85 / 0.6);
-    box-shadow: 0 24px 50px -28px rgb(0 0 0 / 0.75);
-    transform: translateY(-3px);
+  to {
+    background-position: -60% 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .piece-card:hover,
-  .piece-card-dark:hover {
-    transform: none;
+  .skeleton {
+    animation: none;
+    background-image: none;
   }
 }
 
-/*
- * ---------- The house ornament ----------
- *
- * A hairline out to each side of a small gold lozenge, under a section's
- * eyebrow. The brand mark is a diamond and the site had no small form of it:
- * every section opened with tracked capitals and then a serif line, which is
- * correct but anonymous — it could be any luxury template. This is the one
- * piece of decoration the pages share, so a visitor moving between them is
- * looking at the same house.
- *
- * Drawn in CSS rather than as an image: it is two pseudo-elements and a
- * rotated square, it inherits its colour, and it costs no request.
- */
-@utility ornament {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.625rem;
-  color: var(--gold);
-
-  &::before,
-  &::after {
-    content: "";
-    display: block;
-    height: 1px;
-    width: 2rem;
-    background: linear-gradient(to right, transparent, currentColor);
-  }
-
-  &::after {
-    background: linear-gradient(to left, transparent, currentColor);
-  }
-}
-
-/* The same ornament against the left edge, for a left-aligned heading. */
-@utility ornament-left {
-  justify-content: flex-start;
-
-  &::before {
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
     display: none;
-  }
-
-  &::after {
-    width: 3.5rem;
-    background: linear-gradient(to left, transparent, currentColor);
   }
 }
 

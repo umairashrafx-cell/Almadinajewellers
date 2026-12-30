@@ -37,7 +37,6 @@ export const SITE_STRINGS = defineStrings({
   "nav.orderCount": ["Your cart, {n} pieces", "آپ کی کارٹ، {n} زیور"],
   "nav.orderCountOne": ["Your cart, {n} piece", "آپ کی کارٹ، {n} زیور"],
   "nav.whatsapp": ["Chat on WhatsApp", "واٹس ایپ پر بات کریں"],
-  "nav.playStore": ["Get our app on Google Play", "گوگل پلے سے ہماری ایپ لیں"],
   "nav.openMenu": ["Open menu", "مینو کھولیں"],
   "nav.closeMenu": ["Close menu", "مینو بند کریں"],
   "nav.getApp": ["Get the App", "ایپ لیں"],
@@ -47,7 +46,6 @@ export const SITE_STRINGS = defineStrings({
     "Insured delivery, confirmed on WhatsApp",
     "انشورڈ ڈیلیوری، تصدیق واٹس ایپ پر",
   ],
-  "bar.whatsapp": ["WhatsApp {number}", "واٹس ایپ {number}"],
   "wa.knowMore": [
     "Assalam-o-Alaikum, I would like to know more about {shop}.",
     "السلام علیکم، مجھے {shop} کے بارے میں مزید جاننا ہے۔",
@@ -97,7 +95,6 @@ export const SITE_STRINGS = defineStrings({
   "footer.builtBy": ["Project built by", "تیار کردہ"],
 
   // 404 and the error page
-  "nf.eyebrow": ["Error 404", "خرابی 404"],
   "nf.title": ["We could not find that page", "یہ صفحہ نہیں ملا"],
   "nf.body": [
     "The address may have changed, or the piece you were looking at has been sold. Tell us what you were after and we will send photographs and a current price.",
@@ -125,12 +122,11 @@ export const SITE_STRINGS = defineStrings({
   "err.home": ["Go home", "ہوم پر جائیں"],
 
   // Home
-  "home.market": ["Sarafa Market · Mandi Bahauddin", "صرافہ بازار · منڈی بہاءالدین"],
   "home.heroLead": [
     "The rate is posted daily. The weight is shown openly. The making charge is told upfront.",
     "ریٹ روز لگتا ہے۔ وزن سامنے دکھایا جاتا ہے۔ بنوائی پہلے بتائی جاتی ہے۔",
   ],
-  "home.explore": ["Explore Collections", "کلیکشن دیکھیں"],
+  "home.explore": ["Explore collections", "کلیکشن دیکھیں"],
   "home.bookBridal": ["Book a Bridal Consultation", "برائیڈل مشورے کا وقت لیں"],
   "home.trust.hallmarked": ["Hallmarked 22K Gold", "ہال مارک شدہ 22 قیراط سونا"],
   "home.trust.silver": ["925 Certified Silver", "925 تصدیق شدہ چاندی"],
@@ -139,15 +135,15 @@ export const SITE_STRINGS = defineStrings({
     "Insured Delivery, Confirmed On WhatsApp",
     "انشورڈ ڈیلیوری، تصدیق واٹس ایپ پر",
   ],
-  "home.house": ["The House", "ہمارا گھرانہ"],
   "home.byCategory": ["Shop by Category", "قسم کے حساب سے دیکھیں"],
   "home.browse": ["Browse {name}", "{name} دیکھیں"],
-  "home.flagship": ["Flagship", "خاص"],
-  "home.signature": ["Signature Bridal", "خاص برائیڈل"],
+  "home.signature": ["Signature bridal", "خاص برائیڈل"],
   "home.signatureLead": [
     "Our heaviest, most intricate sets. Each one is made to order and ready within ten days.",
     "ہمارے سب سے بھاری اور باریک کام والے سیٹ۔ ہر سیٹ آرڈر پر بنتا ہے اور دس دن میں تیار ہوتا ہے۔",
   ],
+  "home.railBack": ["Previous sets", "پچھلے سیٹ"],
+  "home.railNext": ["More sets", "مزید سیٹ"],
   "home.storyEyebrow": ["Our Story", "ہماری کہانی"],
   "home.storyTitle": ["Three generations. One standard.", "تین نسلیں۔ ایک معیار۔"],
   "home.story1": [
@@ -164,20 +160,19 @@ export const SITE_STRINGS = defineStrings({
   ],
   "home.founder": ["Haji Ashraf Siddiqui", "حاجی اشرف صدیقی"],
   "home.from": ["From {price}", "{price} سے"],
-  "home.everyday": ["Everyday", "روزمرہ"],
-  "home.everydayGold": ["Everyday Gold", "روزمرہ کا سونا"],
+  "home.everydayGold": ["Everyday gold", "روزمرہ کا سونا"],
   "home.everydayLead": [
     "Light, wearable pieces for daily use and gifting — same hallmark, same buy-back.",
     "روز پہننے اور تحفے کے لیے ہلکے زیور — وہی ہال مارک، وہی واپس خرید۔",
   ],
-  "home.todayRates": ["Today's Rates", "آج کے ریٹ"],
-  "home.liveRate": ["Live Gold Rate", "سونے کا تازہ ریٹ"],
+  "home.todayRates": ["Today's gold rate, per tola", "آج کا سونے کا ریٹ، فی تولہ"],
+  "home.liveRate": ["Live gold rate", "سونے کا تازہ ریٹ"],
   "home.updated": ["Updated {stamp}", "تازہ ترین: {stamp}"],
   "home.indicative": ["Indicative rates", "اندازاً ریٹ"],
   "home.loadingRates": ["Loading rates…", "ریٹ آ رہے ہیں…"],
   "home.rate": ["Rate", "ریٹ"],
-  "home.perGram": ["Per Gram", "فی گرام"],
-  "home.perTola": ["Per Tola", "فی تولہ"],
+  "home.perGram": ["Per gram", "فی گرام"],
+  "home.perTola": ["Per tola", "فی تولہ"],
   "home.rateNote": [
     "Rates are indicative. Your final price is confirmed against the day's rate at the time of purchase, and every piece is weighed in front of you.",
     "ریٹ اندازاً ہیں۔ آخری قیمت خریداری کے وقت اس دن کے ریٹ پر طے ہوتی ہے، اور ہر زیور آپ کے سامنے تولا جاتا ہے۔",
@@ -192,9 +187,9 @@ export const SITE_STRINGS = defineStrings({
     "Assalam-o-Alaikum, please confirm today's gold rate.",
     "السلام علیکم، آج کے سونے کے ریٹ کی تصدیق کر دیں۔",
   ],
-  "home.inTheirWords": ["In Their Words", "گاہکوں کی زبانی"],
+  "home.inTheirWords": ["In their words", "گاہکوں کی زبانی"],
   "home.rated": ["Rated {n} out of 5", "5 میں سے {n}"],
-  "home.verified": [" · Verified purchase", " · تصدیق شدہ خریداری"],
+  "home.verified": ["Verified purchase", "تصدیق شدہ خریداری"],
   "home.readFull": ["Read the full review on ", "پورا تبصرہ پڑھیں: "],
   "home.on": ["On ", "زیور: "],
   "home.newsTitle": ["New arrivals, first", "نئے زیور، سب سے پہلے"],
@@ -213,7 +208,6 @@ export const SITE_STRINGS = defineStrings({
     "صرف اسی ای میل کے لیے۔ جب چاہیں فہرست سے نکلوا لیں — {link}۔",
   ],
   "home.privacy": ["privacy policy", "پرائیویسی پالیسی"],
-  "home.waCommunity": ["WhatsApp Community", "واٹس ایپ کمیونٹی"],
   "home.waTitle": ["Daily rates and new pieces", "روز کے ریٹ اور نئے زیور"],
   "home.waLead": [
     "Join our broadcast list for the morning gold rate and photos of freshly finished work.",
@@ -277,7 +271,6 @@ export const SITE_STRINGS = defineStrings({
   "ratePage.share": ["Share today's rate", "آج کا ریٹ بھیجیں"],
   "ratePage.copy": ["Copy rates", "ریٹ کاپی کریں"],
   "ratePage.cardTitle": ["Today's Gold Rate", "آج کا سونے کا ریٹ"],
-  "ratePage.calcEyebrow": ["Gold value calculator", "سونے کی قیمت کا کیلکولیٹر"],
   "ratePage.calcTitle": ["What is my gold worth?", "میرے سونے کی قیمت کیا ہے؟"],
   "ratePage.calcLead": [
     "Enter a weight and choose a purity for the metal value at today's rate.",
@@ -287,7 +280,6 @@ export const SITE_STRINGS = defineStrings({
     "This figure is the metal value at today's indicative rate. A finished piece also carries making charges for the workshop's labour, plus the value of any stones. For an exact quote on a specific piece, send us the design on WhatsApp.",
     "یہ آج کے اندازاً ریٹ پر صرف سونے کی قیمت ہے۔ تیار زیور پر ورکشاپ کی بنوائی اور نگینوں کی قیمت الگ ہوتی ہے۔ کسی خاص زیور کی ٹھیک قیمت کے لیے ڈیزائن واٹس ایپ پر بھیجیں۔",
   ],
-  "ratePage.history": ["History", "پچھلے ریٹ"],
   "ratePage.viewSwitch": ["Which rates", "کون سے ریٹ"],
   "ratePage.viewLocal": ["Local", "مقامی"],
   "ratePage.viewIntl": ["International", "بین الاقوامی"],
@@ -311,7 +303,7 @@ export const SITE_STRINGS = defineStrings({
     "دوسرے دن کا ریٹ لگتے ہی چارٹ شروع ہو جائے گی۔",
   ],
   "ratePage.lastTen": ["The last ten days", "پچھلے دس دن"],
-  "ratePage.recent": ["Recent Rates", "حالیہ ریٹ"],
+  "ratePage.recent": ["Recent rates", "حالیہ ریٹ"],
   "ratePage.perTolaPkr": ["Per tola, in Pakistani rupees.", "فی تولہ، پاکستانی روپے میں۔"],
   "ratePage.date": ["Date", "تاریخ"],
   "ratePage.errorTitle": ["Today's rate isn't loading", "آج کا ریٹ نہیں کھل رہا"],
@@ -326,6 +318,7 @@ export const SITE_STRINGS = defineStrings({
     "Bridal sets, gold bangles, rings, earrings, lockets and 925 silver essentials. Hallmarked, weighed and priced against the day's gold rate.",
     "برائیڈل سیٹ، سونے کی چوڑیاں، انگوٹھیاں، بالیاں، لاکٹ اور 925 چاندی۔ ہال مارک شدہ، تولے ہوئے، اور روز کے سونے کے ریٹ پر قیمت۔",
   ],
+  "coll.byKind": ["Sets, rings and earrings by kind", "سیٹ، انگوٹھیاں اور بالیاں، قسم کے حساب سے"],
   "coll.browseCatalogue": ["Browse the catalogue", "زیورات دیکھیں"],
   "coll.kindsOf": ["Kinds of {name}", "{name} کی اقسام"],
   "coll.loading": ["Loading…", "لوڈ ہو رہا ہے…"],
@@ -378,7 +371,7 @@ export const SITE_STRINGS = defineStrings({
 
   // Wishlist
   "wish.crumb": ["Wishlist", "پسندیدہ"],
-  "wish.title": ["My Wishlist", "میری پسند"],
+  "wish.title": ["My wishlist", "میری پسند"],
   "wish.lead": [
     "Saved on this device. Send the list to us on WhatsApp and we will come back with current weights, prices and photographs.",
     "اس ڈیوائس پر محفوظ ہے۔ فہرست واٹس ایپ پر بھیجیں، ہم آج کے وزن، قیمت اور تصویریں بھیج دیں گے۔",
@@ -405,7 +398,7 @@ export const SITE_STRINGS = defineStrings({
 
   // Contact
   "contact.crumb": ["Contact", "رابطہ"],
-  "contact.title": ["Contact Us", "ہم سے رابطہ کریں"],
+  "contact.title": ["Contact us", "ہم سے رابطہ کریں"],
   "contact.lead": [
     "WhatsApp is the fastest way to reach us. Or send the form below and we will call you back.",
     "ہم تک پہنچنے کا سب سے تیز طریقہ واٹس ایپ ہے۔ یا نیچے فارم بھیجیں، ہم آپ کو کال کریں گے۔",
@@ -419,8 +412,7 @@ export const SITE_STRINGS = defineStrings({
   "contact.phone": ["Phone", "فون"],
   "contact.visit": ["Visit", "تشریف لائیں"],
   "contact.map": ["Map & directions", "نقشہ اور راستہ"],
-  "contact.questions": ["Questions", "سوالات"],
-  "contact.faq": ["Frequently Asked", "اکثر پوچھے جانے والے"],
+  "contact.faq": ["Questions we are asked", "اکثر پوچھے جانے والے"],
   "contact.faqLead": [
     "Ordering, pricing, delivery and buy-back.",
     "آرڈر، قیمت، ڈیلیوری اور واپس خرید۔",
@@ -437,7 +429,6 @@ export const SITE_STRINGS = defineStrings({
   "contact.waName": ["Name: {name}", "نام: {name}"],
   "contact.waAbout": ["About: {subject}", "موضوع: {subject}"],
   "contact.continueWa": ["Continue on WhatsApp", "واٹس ایپ پر بات جاری رکھیں"],
-  "contact.sendEyebrow": ["Send a Message", "پیغام بھیجیں"],
   "contact.help": ["How can we help?", "ہم کیسے مدد کر سکتے ہیں؟"],
   "contact.helpLead": [
     "Tell us what you are looking for and we will come back to you with weights, prices and photographs.",
@@ -453,7 +444,7 @@ export const SITE_STRINGS = defineStrings({
     "زیور، وزن، موقع — جو بھی ٹھیک جواب دینے میں مدد دے۔",
   ],
   "contact.sending": ["Sending…", "بھیجا جا رہا ہے…"],
-  "contact.send": ["Send Message", "پیغام بھیجیں"],
+  "contact.send": ["Send message", "پیغام بھیجیں"],
   "contact.orWa": ["Or message on WhatsApp", "یا واٹس ایپ پر پیغام بھیجیں"],
   "contact.privacy": [
     "We use your details only to answer this enquiry. Nothing is shared with anyone else.",
@@ -466,7 +457,6 @@ export const SITE_STRINGS = defineStrings({
     "This piece has found its home. We often have something close to it at the counter, and the workshop can make one to the same design.",
     "یہ زیور بک چکا ہے۔ اکثر کاؤنٹر پر اس سے ملتا جلتا کچھ ہوتا ہے، اور ورکشاپ اسی ڈیزائن پر بنا بھی سکتی ہے۔",
   ],
-  "pp.sku": ["SKU {sku} · {stones}", "SKU {sku} · {stones}"],
   "pp.askSimilar": ["Ask for something similar", "ایسا ہی کچھ پوچھیں"],
   "pp.haveMade": ["Have one made", "بنوائیں"],
   "pp.browseCat": ["Browse {name}", "{name} دیکھیں"],

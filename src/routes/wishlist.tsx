@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Heart } from "lucide-react";
+import { Heart } from "lucide-react";
 
+import { PageHero } from "@/components/page/PageHero";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -58,35 +59,14 @@ function WishlistPage() {
       <Header />
 
       <main>
-        <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
-                <li>
-                  <Link to="/" className="transition-colors hover:text-gold">
-                    {t("crumb.home")}
-                  </Link>
-                </li>
-                <ChevronRight
-                  className="h-3 w-3 rtl:-scale-x-100"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-                <li aria-current="page" className="text-gold">
-                  {t("wish.crumb")}
-                </li>
-              </ol>
-            </nav>
-            <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              {t("wish.title")}
-            </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">
-              {t("wish.lead")}
-            </p>
-          </div>
-        </section>
+        <PageHero
+          title={t("wish.title")}
+          intro={t("wish.lead")}
+          home={t("crumb.home")}
+          trail={[{ name: t("wish.crumb"), path: "/wishlist" }]}
+        />
 
-        <section className="band-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="section-first mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {loading ? (
             <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:gap-x-6 xl:grid-cols-4">
               {Array.from({ length: Math.min(skus.length, 8) }).map((_, i) => (
@@ -124,7 +104,7 @@ function WishlistPage() {
                 ))}
               </div>
 
-              <p className="mt-12 text-xs leading-relaxed text-warmgrey">{t("wish.note")}</p>
+              <p className="mt-12 text-[13px] leading-relaxed text-warmgrey">{t("wish.note")}</p>
             </>
           )}
         </section>
@@ -143,10 +123,8 @@ function EmptyWishlist() {
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-gold/50">
         <Heart className="h-6 w-6 text-gold" strokeWidth={1.4} />
       </span>
-      <h2 className="mt-8 font-display text-3xl font-light tracking-wide text-primary">
-        {t("wish.emptyTitle")}
-      </h2>
-      <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-warmgrey">
+      <h2 className="mt-8 type-heading text-primary">{t("wish.emptyTitle")}</h2>
+      <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-warmgrey">
         {t("wish.emptyBody")}
       </p>
       <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">

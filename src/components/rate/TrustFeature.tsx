@@ -16,7 +16,7 @@ export function TrustFeature({
   return (
     <li className="flex items-center justify-center gap-3 sm:justify-start">
       <Icon className="h-5 w-5 shrink-0 text-rate-gold-deep" strokeWidth={1.5} aria-hidden={true} />
-      <span className="text-[11px] font-semibold uppercase leading-tight tracking-[0.14em] text-rate-ink/90">
+      <span className="text-[length:max(11px,var(--label-min))] font-semibold caps leading-tight tracking-[calc(0.14em*var(--caps))] text-rate-ink/90">
         {children}
       </span>
     </li>

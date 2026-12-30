@@ -41,6 +41,20 @@
   --color-border: var(--border);
 }
 
+/* The website's buttons and labels are in sentence case; the app keeps its
+   small capitals, its lighter titles and its own corners. */
+:root {
+  --btn-case: uppercase;
+  --btn-size: 0.75rem;
+  --btn-track: 0.1em;
+  --label-case: uppercase;
+  --caps: 1;
+  --label-min: 0px;
+  --display-weight: 300;
+  --figures: tabular-nums;
+  --radius-panel: 0px;
+}
+
 :where(html:not([data-theme])) {
   color-scheme: light;
 }

@@ -39,23 +39,19 @@ function connectionAllows(): boolean {
 /**
  * The homepage film: eight seconds of a pendant set in close-up.
  *
- * It is a portrait film, so it is shown in the two places a portrait film
- * belongs. On a phone or an upright tablet it fills the hero behind the
- * headline. On a wide landscape screen it stands in a gold-edged arch beside
- * the headline, over the still photograph — stretched across a laptop it would
- * lose two thirds of the frame. On a landscape screen too narrow for the arch,
- * it is not shown and never downloaded.
+ * It fills the hero's picture, whichever shape that is: the band above the
+ * headline on an upright screen, the arch beside it on a wide one. On a
+ * landscape screen too narrow to be worth 1.2 MB it is never downloaded and the
+ * still frame under it is what shows.
  *
- * It costs nothing until it plays. The element is served with preload="none"
- * and a poster, so the page arrives with a still image; the film is only
- * fetched and started once the browser confirms it is on screen, motion is
- * welcome, the connection can afford 1.2 MB and the visitor has not asked to
- * save data. It pauses when scrolled
- * away, and a button pauses it outright — a film that loops for longer than
- * five seconds beside other content has to offer that.
+ * It costs nothing until it plays. The element is served with preload="none",
+ * so the page arrives with a still image; the film is only fetched and started
+ * once the browser confirms it is on screen, motion is welcome, the connection
+ * can afford it and the visitor has not asked to save data. It pauses when
+ * scrolled away, and a button pauses it outright — a film that loops for longer
+ * than five seconds beside other content has to offer that.
  *
- * Decorative, so it is hidden from assistive technology; the hero's headline
- * says what the page is.
+ * Decorative, so it is hidden from assistive technology.
  */
 export function HeroMotion() {
   const video = useRef<HTMLVideoElement>(null);
@@ -119,30 +115,26 @@ export function HeroMotion() {
 
   return (
     <>
-      <div className="pointer-events-none absolute inset-0 z-0 hidden portrait:block panel:z-10 panel:mx-auto panel:flex panel:max-w-7xl panel:items-center panel:justify-end panel:px-8 panel:pt-[var(--header-h)]">
-        <div className="h-full w-full panel:aspect-[9/16] panel:h-[min(66vh,720px)] panel:w-auto panel:overflow-hidden panel:rounded-t-full panel:border panel:border-gold/60 panel:shadow-[0_30px_80px_-30px_rgb(0_0_0/0.7)] panel:outline panel:outline-1 panel:outline-offset-[10px] panel:outline-gold/25">
-          <video
-            ref={video}
-            poster={heroMotionPoster}
-            muted
-            loop
-            playsInline
-            preload="none"
-            disablePictureInPicture
-            aria-hidden="true"
-            className="h-full w-full object-cover"
-          >
-            <source src={heroMotion} type="video/mp4" />
-          </video>
-        </div>
-      </div>
+      <video
+        ref={video}
+        poster={heroMotionPoster}
+        muted
+        loop
+        playsInline
+        preload="none"
+        disablePictureInPicture
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full object-cover"
+      >
+        <source src={heroMotion} type="video/mp4" />
+      </video>
 
       {live ? (
         <button
           type="button"
           onClick={toggle}
           aria-label={paused ? "Play the background film" : "Pause the background film"}
-          className="absolute right-4 top-[calc(var(--header-h)+1rem)] z-20 grid h-11 w-11 place-items-center rounded-full border border-ivory/30 bg-primary-deep/40 text-ivory backdrop-blur-sm transition-colors hover:border-gold hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:right-6 lg:right-8"
+          className="absolute end-4 top-[calc(var(--header-h)+0.75rem)] z-10 grid h-11 w-11 place-items-center rounded-full border border-ivory/30 bg-primary-deep/50 text-ivory transition-colors hover:border-gold hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:end-6 landscape:bottom-6 landscape:top-auto"
         >
           {paused ? (
             <Play className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />

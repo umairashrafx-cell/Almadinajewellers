@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  ArrowRight,
   Check,
   Loader2,
   Mail,
@@ -94,16 +93,14 @@ function CheckoutPage() {
 
   return (
     <Shell>
-      <section className="mx-auto max-w-7xl px-4 pb-24 pt-10 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8 lg:pb-28 lg:pt-12">
         <OrderSteps at={2} />
-        <h1 className="mt-8 font-display text-4xl font-light tracking-wide text-primary sm:text-5xl">
-          Checkout
-        </h1>
+        <h1 className="mt-8 type-title text-primary">Checkout</h1>
 
         {loading ? (
-          <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_24rem]">
-            <Skeleton className="h-96 w-full" />
-            <Skeleton className="h-72 w-full" />
+          <div className="mt-8 grid items-start gap-10 lg:grid-cols-[1fr_24rem]" aria-busy="true">
+            <Skeleton className="h-96 w-full rounded-xl" />
+            <Skeleton className="h-72 w-full rounded-xl" />
           </div>
         ) : (
           <CheckoutForm lines={orderLines} onPlaced={setPlaced} />
@@ -237,7 +234,7 @@ function CheckoutForm({
                       "flex cursor-pointer items-center gap-3 rounded-field border p-4 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gold",
                       chosen
                         ? "border-primary bg-primary text-ivory"
-                        : "border-gold/50 text-ink hover:border-gold hover:bg-champagne/20",
+                        : "border-gold/50 text-ink hover:border-gold hover:bg-champagne/40",
                     )}
                   >
                     <input
@@ -253,7 +250,7 @@ function CheckoutForm({
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold">{RECEIVING[key]}</span>
-                      <span className="mt-0.5 block text-xs opacity-80">{note}</span>
+                      <span className="mt-0.5 block text-[13px] opacity-85">{note}</span>
                     </span>
                     <span
                       aria-hidden="true"
@@ -314,7 +311,7 @@ function CheckoutForm({
             />
             <div>
               <p className="text-sm font-semibold text-ink">{PAYMENT[receiving].title}</p>
-              <p className="mt-1 max-w-prose text-sm leading-relaxed text-warmgrey">
+              <p className="mt-1 max-w-prose text-base leading-relaxed text-warmgrey">
                 {PAYMENT[receiving].body}
               </p>
             </div>
@@ -338,14 +335,13 @@ function CheckoutForm({
             <WhatsAppIcon className="h-4 w-4" />
           )}
           Place order via WhatsApp
-          <ArrowRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
         </ActionButton>
         <p className="mt-3 text-center text-sm text-ink">
           Your order opens in WhatsApp. Press Send there.
         </p>
 
         <Assurances className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2" />
-        <p className="mt-4 text-center text-xs leading-relaxed text-warmgrey">
+        <p className="mt-4 text-center text-[13px] leading-relaxed text-warmgrey">
           Your details are saved by our shop. See our{" "}
           <Link to="/privacy-policy" className="underline underline-offset-2 hover:text-gold-deep">
             privacy policy
@@ -388,7 +384,7 @@ function OrderAtAGlance({ lines }: { lines: OrderLine[] }) {
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="py-7 xl:grid xl:grid-cols-[9.5rem_1fr] xl:gap-6">
-      <h2 className="font-display text-2xl leading-tight text-primary">{title}</h2>
+      <h2 className="type-sub text-primary">{title}</h2>
       <div className="mt-5 space-y-5 xl:mt-0">{children}</div>
     </section>
   );
@@ -452,9 +448,7 @@ function OrderPlaced({ reference, whatsapp, lines, receiving }: Placed) {
       <section className="mx-auto grid max-w-5xl items-start gap-10 px-4 pb-24 pt-10 sm:px-6 lg:grid-cols-[1fr_24rem] lg:gap-16 lg:px-8">
         <div>
           <OrderSteps at={3} />
-          <h1 className="mt-8 font-display text-4xl font-light tracking-wide text-primary sm:text-5xl">
-            Order received
-          </h1>
+          <h1 className="mt-8 type-title text-primary">Order received</h1>
           <p className="mt-5 max-w-md text-base leading-relaxed text-ink">
             Press Send in WhatsApp so we can confirm the piece and today's rate with you.
           </p>

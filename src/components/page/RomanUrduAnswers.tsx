@@ -20,17 +20,15 @@ import type { UrduAnswers } from "@/lib/roman-urdu";
  */
 export function RomanUrduAnswers({ answers }: { answers: UrduAnswers }) {
   return (
-    <section className="section-y bg-champagne/20">
+    <section className="section-y bg-champagne/40">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading eyebrow="Roman Urdu" title={answers.title} align="left" />
+        <SectionHeading title={answers.title} />
 
-        <dl lang="ur-Latn" className="mt-12 space-y-10">
+        <dl lang="ur-Latn" dir="ltr" className="mt-12 space-y-10">
           {answers.items.map((item) => (
             <div key={item.q}>
-              <dt className="font-display text-xl font-light tracking-wide text-primary">
-                {item.q}
-              </dt>
-              <dd className="mt-3 text-sm leading-relaxed text-ink/80">{item.a}</dd>
+              <dt className="type-sub text-primary">{item.q}</dt>
+              <dd className="mt-3 text-base leading-relaxed text-ink/80">{item.a}</dd>
             </div>
           ))}
         </dl>

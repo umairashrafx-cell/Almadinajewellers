@@ -1,20 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { Reveal } from "@/components/ui/Reveal";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SITE, whatsappLink } from "@/lib/site";
+import { TextLink } from "@/components/ui/TextLink";
+import { whatsappLink } from "@/lib/site";
 import {
   FALLBACK_SNAPSHOT,
-  RATE_BOARD,
   rateBoard,
   fetchRateSnapshot,
   formatRateStamp,
-  goldOnly,
-  type MetalRate,
   type RateSnapshot,
 } from "@/lib/rates";
 import { metalLabel } from "@/lib/strings/shared";
 import { useT } from "@/lib/strings/site";
+import { cn } from "@/lib/utils";
 
 /**
  * Dark green band with today's per-gram and per-tola rates.
@@ -51,119 +50,100 @@ export function GoldRateStrip({ initial }: { initial?: RateSnapshot | undefined 
     ? t("home.updated", { stamp: formatRateStamp(snapshot, t.lang) })
     : t("home.indicative");
 
+  const note = (
+    <>
+      {t("home.rateNote")}
+      {isError && t("home.rateFailed")}
+    </>
+  );
+  const links = (
+    <div className="flex flex-wrap gap-x-8 gap-y-1">
+      <TextLink to="/gold-rate-in-mandi-bahauddin-today" tone="light">
+        {t("home.fullTable")}
+      </TextLink>
+      <TextLink href={whatsappLink(t("home.confirmWaMsg"))} tone="light">
+        {t("home.confirmWa")}
+      </TextLink>
+    </div>
+  );
+  const cell = "nums py-4 text-end sm:py-5";
+
   return (
     <section className="section-y bg-primary">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Reveal className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            {/*
-              The dot is decoration and is hidden from assistive technology:
-              the heading and the stamp beside it already say that these are
-              today's figures. It is here because a column of numbers with no
-              sign of life reads as a number somebody typed in once, and these
-              are the figures a visitor is checking against another board.
-            */}
-            <p className="flex items-center gap-2.5 text-[11px] uppercase tracking-[0.3em] text-gold">
-              <span className="live-dot" aria-hidden="true" />
-              {t("home.todayRates")}
-            </p>
-            <h2 className="mt-3 font-display text-[clamp(1.875rem,1.3rem+2.1vw,3.25rem)] font-light leading-[1.08] tracking-wide text-ivory">
-              {t("home.liveRate")}
-            </h2>
-          </div>
-          <p className="nums text-xs text-champagne/70">
-            {isPending ? t("home.loadingRates") : `${stamp} · PKR`}
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
+        <div className="lg:col-span-5">
+          <SectionHeading title={t("home.liveRate")} tone="light" />
+          {/*
+            The dot is decoration: the heading and the stamp already say these
+            are today's figures. It is here because a column of numbers with no
+            sign of life reads as a number somebody typed in once.
+          */}
+          <p className="nums mt-4 flex items-center gap-2.5 text-sm text-champagne/85">
+            <span className="live-dot text-gold" aria-hidden="true" />
+            {isPending ? t("home.loadingRates") : stamp}
           </p>
-        </Reveal>
+          <p className="mt-6 hidden max-w-[48ch] text-base leading-relaxed text-champagne/80 lg:block">
+            {note}
+          </p>
+          <div className="mt-6 hidden lg:block">{links}</div>
+        </div>
 
-        <Reveal
-          delay={80}
-          className="mt-10 overflow-x-auto border border-gold/25 bg-primary-deep/35 px-5 py-2 shadow-[0_30px_60px_-40px_rgb(0_0_0/0.8)] sm:px-8 sm:py-4"
-        >
-          <table className="w-full min-w-[420px] text-start">
+        <Reveal className="lg:col-span-7">
+          <table className="w-full text-start" aria-busy={isPending}>
+            <caption className="sr-only">{t("home.liveRate")}, PKR</caption>
             <thead>
-              <tr className="border-b border-gold/40 text-[11px] uppercase tracking-[0.2em] text-champagne/70">
-                <th scope="col" className="py-3 font-medium">
+              <tr className="border-b border-gold/40 text-[13px] text-champagne/75">
+                <th scope="col" className="pb-3 text-start font-medium">
                   {t("home.rate")}
                 </th>
-                <th scope="col" className="py-3 text-end font-medium">
+                <th scope="col" className="pb-3 text-end font-medium">
                   {t("home.perGram")}
                 </th>
-                <th scope="col" className="py-3 text-end font-medium">
+                <th scope="col" className="pb-3 text-end font-medium">
                   {t("home.perTola")}
                 </th>
               </tr>
             </thead>
             <tbody>
-              {isPending
-                ? RATE_BOARD.map((row) => (
-                    <tr key={row.karat} className="border-b border-gold/15">
-                      <th scope="row" className="py-5 font-display text-2xl font-normal text-ivory">
-                        {t.lang === "ur" ? metalLabel(row.karat, row.name, t.lang) : row.name}
-                      </th>
-                      <td className="py-5">
-                        <Skeleton className="ms-auto h-4 w-20 bg-champagne/20" />
-                      </td>
-                      <td className="py-5">
-                        <Skeleton className="ms-auto h-4 w-24 bg-champagne/20" />
-                      </td>
-                    </tr>
-                  ))
-                : board.map((row) => (
-                    <tr
-                      key={row.karat}
-                      className="border-b border-gold/15 transition-colors duration-300 last:border-0 hover:bg-gold/5"
-                    >
-                      <th
-                        scope="row"
-                        className="py-5 font-display text-2xl font-normal text-ivory sm:text-[26px]"
-                      >
-                        {t.lang === "ur" ? metalLabel(row.karat, row.name, t.lang) : row.name}
-                        {/* Same lockup as the full board: the trade name reads
-                            first, the purity settles it. */}
-                        <span className="nums ms-1.5 align-middle text-[10px] lowercase tracking-widest text-champagne/70">
-                          {row.mark}
-                        </span>
-                      </th>
-                      <td className="nums py-5 text-end text-base text-champagne">
-                        {row.rate ? row.rate.perGram.toLocaleString("en-US") : "—"}
-                      </td>
-                      {/*
-                        The tola figure carries the weight: it is the one
-                        quoted across the counter, and it was set in the same
-                        size and colour as everything beside it.
-                      */}
-                      <td className="nums py-5 text-end text-lg font-semibold text-ivory sm:text-xl">
-                        {row.rate ? row.rate.perTola.toLocaleString("en-US") : "—"}
-                      </td>
-                    </tr>
-                  ))}
+              {(isPending ? rateBoard(undefined) : board).map((row) => (
+                <tr key={row.karat} className="border-b border-gold/15 last:border-0">
+                  {/* Same lockup as the full board: the trade name reads first,
+                      the purity settles it. */}
+                  <th scope="row" className="py-4 text-start font-normal sm:py-5">
+                    <span className="block text-[17px] font-medium text-ivory sm:inline sm:text-xl">
+                      {t.lang === "ur" ? metalLabel(row.karat, row.name, t.lang) : row.name}
+                    </span>
+                    <bdi className="nums text-[13px] text-champagne/75 sm:ms-2.5 sm:text-sm">
+                      {row.mark}
+                    </bdi>
+                  </th>
+                  <td className={cn(cell, "text-[15px] text-champagne/85 sm:text-lg")}>
+                    {isPending ? (
+                      <Skeleton className="ms-auto h-5 w-16" />
+                    ) : (
+                      (row.rate?.perGram.toLocaleString("en-US") ?? "—")
+                    )}
+                  </td>
+                  {/* The tola figure carries the weight: it is the one quoted
+                      across the counter. */}
+                  <td className={cn(cell, "text-lg font-semibold text-ivory sm:text-2xl")}>
+                    {isPending ? (
+                      <Skeleton className="ms-auto h-6 w-24" />
+                    ) : (
+                      (row.rate?.perTola.toLocaleString("en-US") ?? "—")
+                    )}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </Reveal>
 
-        <p className="mt-8 max-w-xl text-xs leading-relaxed text-champagne/75">
-          {t("home.rateNote")}
-          {isError && t("home.rateFailed")}
-        </p>
-
-        <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3">
-          <Link
-            to="/gold-rate-in-mandi-bahauddin-today"
-            className="inline-flex min-h-11 items-center text-[12px] font-semibold uppercase tracking-widest text-gold transition-colors hover:text-champagne"
-          >
-            <span className="border-b border-gold pb-1">{t("home.fullTable")}</span>
-          </Link>
-          <a
-            href={whatsappLink(t("home.confirmWaMsg"))}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center text-[12px] font-semibold uppercase tracking-widest text-champagne/80 transition-colors hover:text-gold"
-          >
-            <span className="border-b border-gold/40 pb-1">{t("home.confirmWa")}</span>
-          </a>
+        {/* On a phone the figures come first and the words after them. */}
+        <div className="lg:hidden">
+          <p className="text-[15px] leading-relaxed text-champagne/80">{note}</p>
+          <div className="mt-3">{links}</div>
         </div>
-        <span className="sr-only">{SITE.whatsappDisplay}</span>
       </div>
     </section>
   );

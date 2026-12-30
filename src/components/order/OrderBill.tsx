@@ -37,14 +37,12 @@ export function OrderBill({
       className="rounded-lg border border-gold/40 bg-white px-5 pb-5 pt-6 text-left text-sm text-ink shadow-[var(--shadow-lift)] sm:px-6"
     >
       <header className="border-b-[3px] border-double border-primary/50 pb-4 text-center">
-        <p className="font-display text-[26px] font-semibold leading-tight text-primary">
-          {SITE.name}
-        </p>
-        <p className="mt-1 text-xs text-ink">{SITE.proprietor}</p>
-        <p className="mt-0.5 text-xs text-warmgrey">Sarafa Market, Mandi Bahauddin</p>
+        <p className="type-sub text-primary">{SITE.name}</p>
+        <p className="mt-1 text-[13px] text-ink">{SITE.proprietor}</p>
+        <p className="mt-0.5 text-[13px] text-warmgrey">Sarafa Market, Mandi Bahauddin</p>
       </header>
 
-      <dl className="nums flex flex-wrap justify-between gap-x-4 gap-y-1 py-3 text-xs">
+      <dl className="nums flex flex-wrap justify-between gap-x-4 gap-y-1 py-3 text-[13px]">
         {reference ? (
           <div className="flex gap-1.5">
             <dt className="text-warmgrey">Order no.</dt>
@@ -61,7 +59,7 @@ export function OrderBill({
 
       <table className="w-full">
         <thead>
-          <tr className="border-y border-ink/70 text-left text-xs">
+          <tr className="border-y border-ink/70 text-left text-[13px]">
             {photos ? (
               <th className="w-14">
                 <span className="sr-only">Photo</span>
@@ -112,7 +110,7 @@ export function OrderBill({
           <dd className="text-xl font-semibold text-primary">{formatPKR(orderTotal(lines))}</dd>
         </div>
       </dl>
-      <p className="mt-2 text-xs text-warmgrey">Final price at the rate on the day you buy.</p>
+      <p className="mt-2 text-[13px] text-warmgrey">Final price at the rate on the day you buy.</p>
     </section>
   );
 }

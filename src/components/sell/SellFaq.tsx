@@ -20,7 +20,7 @@ export function SellFaq({ faqs }: { faqs: Faq[] }) {
     <div className="mt-12 divide-y divide-gold/30 border-y border-gold/30">
       {faqs.map((faq) => (
         <details key={faq.q} name="sell-your-gold-faq" className="group">
-          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-5 text-left font-display text-xl leading-snug text-primary transition-colors hover:text-rate-gold-deep focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:text-[22px] [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 text-left font-sans text-base font-medium text-ink transition-colors hover:text-rate-gold-deep focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
             {faq.q}
             <span
               className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-gold/50 text-primary transition-transform duration-300 group-open:rotate-180 motion-reduce:transition-none"

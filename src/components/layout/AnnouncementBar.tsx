@@ -1,34 +1,37 @@
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { SITE } from "@/lib/site";
 import { useT } from "@/lib/strings/site";
 
-/** Slim green bar above the header. */
+/** The strip above the header: one promise, and the two ways to reach us. */
 export function AnnouncementBar() {
   const t = useT();
   return (
-    <div className="bg-primary text-ivory">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 text-[11px] tracking-widest sm:px-6 lg:px-8">
-        <p className="uppercase">{t.lang === "ur" ? t("bar.announcement") : SITE.announcement}</p>
-        {/*
-          tap-44: the number is 11px type, seventeen pixels tall, and this
-          strip sits on every page. Giving the link real height would push the
-          bar down the page each time — and at 375px, where the message beside
-          it wraps to three lines, the bar is already sixty-six pixels of
-          every screen. The target reaches out to 44 instead; the strip does
-          not move, and the one thing on it a thumb is meant to hit is now big
-          enough to hit. Nothing else in the bar takes a tap.
-        */}
-        <a
-          href={`https://wa.me/${SITE.whatsapp}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="tap-44 whitespace-nowrap text-champagne transition-colors hover:text-gold nums"
-        >
-          {t.lang === "ur" ? (
-            t.rich("bar.whatsapp", { number: <bdi>{SITE.whatsappDisplay}</bdi> })
-          ) : (
-            <>WhatsApp {SITE.whatsappDisplay}</>
-          )}
-        </a>
+    <div className="bg-primary-deep text-champagne/85">
+      <div className="mx-auto flex min-h-9 max-w-7xl items-center justify-center gap-x-4 px-4 py-1.5 text-xs sm:justify-between sm:px-6 sm:text-[13px] lg:px-8">
+        <p>{t.lang === "ur" ? t("bar.announcement") : SITE.announcement}</p>
+        {/* From a tablet up. On a phone the strip is one line long, and both of
+            these are in the menu, with WhatsApp at the foot of the screen. */}
+        <div className="hidden shrink-0 items-center gap-6 sm:flex">
+          <a
+            href={SITE.playStore}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hide-in-app tap-44 transition-colors hover:text-gold"
+          >
+            {t("nav.getApp")}
+          </a>
+          {/* tap-44: the target reaches out to 44px and the strip stays thin. */}
+          <a
+            href={`https://wa.me/${SITE.whatsapp}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`WhatsApp ${SITE.whatsappDisplay}`}
+            className="tap-44 nums inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-ivory transition-colors hover:text-gold"
+          >
+            <WhatsAppIcon className="h-3.5 w-3.5 text-gold" />
+            <bdi>{SITE.whatsappDisplay}</bdi>
+          </a>
+        </div>
       </div>
     </div>
   );

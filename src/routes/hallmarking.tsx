@@ -118,7 +118,7 @@ function HallmarkingPage() {
             Today&rsquo;s gold rate
           </ActionLink>
           <ActionLink
-            variant="ghostLight"
+            variant="outline"
             href={whatsappLink(WHATSAPP_MESSAGE)}
             target="_blank"
             rel="noopener noreferrer"
@@ -130,36 +130,30 @@ function HallmarkingPage() {
 
       <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          eyebrow="What we stand behind"
           title="From the tray to your bill"
           description="Four things a customer can hold us to, on every piece, every time."
-          strong
         />
         <div className="mt-14">
           <StepList steps={STEPS} />
         </div>
-        <p className="mx-auto mt-10 max-w-2xl text-center text-sm leading-relaxed text-ink/75">
+        <p className="mt-10 max-w-2xl text-base leading-relaxed text-ink/75">
           Ordering for delivery? The piece is shown weighed on video before it is dispatched.
         </p>
       </section>
 
-      <section className="section-y bg-champagne/25">
+      <section className="section-y bg-champagne/40">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="Reading the stamp"
             title="What the numbers mean"
             description="A karat is one twenty-fourth part. Pure gold is 24 karat, so the karat says how many of every 24 parts are gold. Silver is marked in parts per thousand."
-            strong
           />
 
-          <div className="mt-14 grid gap-5 md:grid-cols-3">
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
             {MARKS.map((mark, i) => (
               <Reveal key={mark.stamp} delay={i * 80}>
-                <article className="h-full border border-gold/30 bg-card p-6 shadow-[var(--shadow-soft)] sm:p-8">
+                <article className="h-full border border-gold/30 bg-card p-6 shadow-[var(--shadow-soft)] sm:p-8 rounded-xl">
                   <div className="flex items-baseline justify-between gap-4">
-                    <p className="nums font-display text-6xl font-light leading-none text-primary">
-                      {mark.stamp}
-                    </p>
+                    <p className="type-heading nums text-primary">{mark.stamp}</p>
                     <p className="nums text-sm font-semibold text-ink">{mark.purity.toFixed(1)}%</p>
                   </div>
                   <div
@@ -168,16 +162,12 @@ function HallmarkingPage() {
                     aria-label={`${mark.purity.toFixed(1)} percent pure`}
                   >
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-gold to-rate-gold-deep"
+                      className="h-full rounded-full bg-gold-deep"
                       style={{ width: `${mark.purity}%` }}
                     />
                   </div>
-                  <h3 className="mt-6 font-display text-2xl font-light text-primary">
-                    {mark.name}
-                  </h3>
-                  <p className="nums mt-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-deep">
-                    {mark.parts}
-                  </p>
+                  <h3 className="mt-6 type-sub text-primary">{mark.name}</h3>
+                  <p className="nums mt-1 text-sm text-ink/75">{mark.parts}</p>
                   <p className="mt-4 text-[15px] leading-relaxed text-ink/80">{mark.used}</p>
                 </article>
               </Reveal>
@@ -193,7 +183,6 @@ function HallmarkingPage() {
       <RomanUrduAnswers answers={PURITY_ANSWERS} />
 
       <CtaBand
-        eyebrow="See it for yourself"
         title="The scale is on the counter"
         description="Come to the counter and see any of our pieces stamped and weighed in front of you. Or ask on WhatsApp and we will send photographs and the weight."
         whatsappMessage={WHATSAPP_MESSAGE}

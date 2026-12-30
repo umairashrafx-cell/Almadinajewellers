@@ -47,7 +47,8 @@ function customKarat(value: string): string | undefined {
   return `${karat}K`;
 }
 
-const label = "text-xs font-semibold uppercase tracking-[0.2em] text-ink/80";
+const label =
+  "text-[length:max(0.75rem,var(--label-min))] leading-4 font-semibold caps tracking-[calc(0.2em*var(--caps))] text-ink/80";
 
 /*
  * A choice drawn as a button but built as a radio. The native input keeps the
@@ -253,7 +254,7 @@ export function GoldValueCalculator({
     .join("\n");
 
   return (
-    <div className="mt-12 grid overflow-hidden border border-gold/50 bg-ivory shadow-[var(--shadow-soft)] lg:grid-cols-[1.1fr_1fr]">
+    <div className="mt-12 grid overflow-hidden rounded-[var(--radius-panel)] border border-gold/50 bg-ivory shadow-[var(--shadow-soft)] lg:grid-cols-[1.1fr_1fr]">
       <form
         aria-label={t("calc.aria")}
         onSubmit={(e) => e.preventDefault()}
@@ -402,7 +403,7 @@ export function GoldValueCalculator({
       <div className="flex flex-col bg-primary p-6 text-ivory sm:p-8 lg:p-10">
         {rate ? (
           <>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+            <p className="text-[length:max(0.75rem,var(--label-min))] leading-4 font-semibold caps tracking-[calc(0.2em*var(--caps))] text-gold">
               {selling ? t("calc.buyingRate") : t("calc.todaysRate")} · {purityName}
             </p>
             <p className="nums mt-3 text-xl text-ivory">
@@ -414,7 +415,7 @@ export function GoldValueCalculator({
             </p>
 
             <div className="mt-8 border-t border-gold/25 pt-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+              <p className="text-[length:max(0.75rem,var(--label-min))] leading-4 font-semibold caps tracking-[calc(0.2em*var(--caps))] text-gold">
                 {t("calc.estimated")}
               </p>
               {/*
@@ -450,7 +451,7 @@ export function GoldValueCalculator({
             </div>
           </>
         ) : (
-          <p className="font-display text-2xl font-light leading-snug text-ivory">
+          <p className="font-display text-2xl [font-weight:var(--display-weight)] leading-snug text-ivory">
             {usingCustomPurity && !selectedCustomKarat
               ? t("calc.enterCustom")
               : selling
@@ -474,7 +475,7 @@ export function GoldValueCalculator({
 
           {result && rate ? (
             <div className="mt-8 border-t border-gold/25 pt-6">
-              <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-gold">
+              <p className="flex items-center gap-3 text-[length:max(10px,var(--label-min))] font-semibold caps tracking-[calc(0.25em*var(--caps))] text-gold">
                 <span
                   aria-hidden="true"
                   className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/45 rtl:rotate-180"

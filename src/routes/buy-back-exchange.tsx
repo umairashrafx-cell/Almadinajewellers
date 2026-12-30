@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
-  ArrowRight,
   Banknote,
   FlaskConical,
   Gem,
@@ -141,7 +140,7 @@ function BuyBackPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
             Estimate your gold&rsquo;s value
           </ActionLink>
           <ActionLink
-            variant="ghostLight"
+            variant="outline"
             href={whatsappLink(WHATSAPP_MESSAGE)}
             target="_blank"
             rel="noopener noreferrer"
@@ -156,24 +155,19 @@ function BuyBackPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-16">
           <div>
             <SectionHeading
-              eyebrow="Two ways to use your gold"
               title="Sell it back, or trade it in"
               description="Both start the same way: the piece is tested and weighed in front of you and valued at the day's rate."
-              align="left"
-              strong
             />
             <div className="mt-10 grid gap-5 sm:grid-cols-2">
               {OPTIONS.map((option, i) => (
                 <Reveal key={option.title} delay={i * 80}>
-                  <article className="h-full border border-gold/30 bg-card p-6 shadow-[var(--shadow-soft)]">
+                  <article className="h-full border border-gold/30 bg-card p-6 shadow-[var(--shadow-soft)] rounded-xl">
                     <option.icon
                       className="h-6 w-6 text-gold"
                       strokeWidth={1.3}
                       aria-hidden="true"
                     />
-                    <h3 className="mt-4 font-display text-2xl font-light text-primary">
-                      {option.title}
-                    </h3>
+                    <h3 className="mt-4 type-sub text-primary">{option.title}</h3>
                     <p className="mt-3 text-[15px] leading-relaxed text-ink/80">{option.body}</p>
                   </article>
                 </Reveal>
@@ -184,26 +178,17 @@ function BuyBackPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
           <Reveal delay={120}>
             <aside
               aria-labelledby="buy-rate-title"
-              className="relative border border-gold/60 bg-card p-6 shadow-[var(--shadow-lift)] sm:p-8"
+              className="relative border border-gold/60 bg-card p-6 shadow-[var(--shadow-lift)] sm:p-8 rounded-xl"
             >
-              <div
-                className="pointer-events-none absolute inset-2 border border-gold/20"
-                aria-hidden="true"
-              />
               <div className="relative">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-gold-deep">
-                  The 20K rate · paid for jewellery
-                </p>
-                <h2
-                  id="buy-rate-title"
-                  className="mt-3 font-display text-3xl font-light leading-tight text-primary"
-                >
+                <h2 id="buy-rate-title" className="type-sub text-primary">
                   Today&rsquo;s buying rate
                 </h2>
+                <p className="mt-1 text-sm text-ink/75">The 20K rate, paid for jewellery</p>
 
                 {buyRate ? (
                   <div className="mt-6 border-y border-gold/30 py-6">
-                    <p className="nums font-display text-5xl font-normal leading-none text-primary">
+                    <p className="type-heading nums text-primary">
                       Rs. {buyRate.perTola.toLocaleString("en-US")}
                       <span className="ml-2 font-sans text-base font-normal text-ink/70">
                         <span aria-hidden="true">/</span>
@@ -219,7 +204,7 @@ function BuyBackPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                     </p>
                   </div>
                 ) : (
-                  <p className="mt-6 border-y border-gold/30 py-6 font-display text-2xl font-light text-primary">
+                  <p className="mt-6 type-sub border-y border-gold/30 py-6 text-primary">
                     Ask us for today&rsquo;s figure — we will send it on WhatsApp.
                   </p>
                 )}
@@ -232,16 +217,15 @@ function BuyBackPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                     </time>
                   </p>
                 ) : null}
-                <p className="mt-2 text-sm leading-relaxed text-ink/75">
+                <p className="mt-2 text-base leading-relaxed text-ink/75">
                   The final figure is confirmed after testing and weighing at the shop.
                 </p>
 
                 <Link
                   to="/sell-your-gold"
-                  className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 transition-colors hover:text-gold-deep hover:underline"
+                  className="mt-5 inline-flex min-h-11 items-center text-[15px] font-medium text-primary underline decoration-gold decoration-1 underline-offset-[6px] transition-colors hover:text-gold-deep"
                 >
                   Estimate on the Sell Your Gold page
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                 </Link>
               </div>
             </aside>
@@ -249,13 +233,11 @@ function BuyBackPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
         </div>
       </section>
 
-      <section className="section-y bg-champagne/25">
+      <section className="section-y bg-champagne/40">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="At the counter"
             title="How it works"
             description="Usually a few minutes from start to finish, and nothing is decided until you have seen the weight and the figure."
-            strong
           />
           <div className="mt-14">
             <StepList steps={STEPS} />
@@ -264,11 +246,11 @@ function BuyBackPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
       </section>
 
       <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading eyebrow="Good to know" title="Before you come in" strong />
+        <SectionHeading title="Before you come in" />
         <div className="mt-14">
           <PointGrid points={GOOD_TO_KNOW} />
         </div>
-        <p className="mx-auto mt-12 max-w-2xl text-center text-sm leading-relaxed text-ink/75">
+        <p className="mt-10 max-w-2xl text-base leading-relaxed text-ink/75">
           Selling silver or a stone-set piece? These are assessed differently, so ask us on WhatsApp
           before making the trip.
         </p>
@@ -277,7 +259,6 @@ function BuyBackPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
       <FaqSection topics={[faqTopic("selling")]} name="buy-back-faq" />
 
       <CtaBand
-        eyebrow="Today's figure"
         title="Ask before you make the trip"
         description="Message us on WhatsApp and we will confirm today's buying rate before you make the trip."
         whatsappMessage={WHATSAPP_MESSAGE}

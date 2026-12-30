@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 
+import { PageHero } from "@/components/page/PageHero";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -326,36 +326,17 @@ function PrivacyPolicyPage() {
       <Header />
 
       <EnglishMain>
-        <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
-                <li>
-                  <Link to="/" className="transition-colors hover:text-gold">
-                    Home
-                  </Link>
-                </li>
-                <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
-                <li aria-current="page" className="text-gold">
-                  Privacy Policy
-                </li>
-              </ol>
-            </nav>
-            <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              Privacy Policy
-            </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">
-              What we collect through our website and app, why, and how to ask us to delete it.
-            </p>
-            <p className="nums mt-6 text-xs uppercase tracking-widest text-champagne/70">
-              Last updated {LAST_UPDATED}
-            </p>
-          </div>
-        </section>
+        <PageHero
+          title="Privacy policy"
+          intro="What we collect through our website and app, why, and how to ask us to delete it."
+          trail={[{ name: "Privacy Policy", path: "/privacy-policy" }]}
+        >
+          <p className="nums text-sm text-warmgrey">Last updated {LAST_UPDATED}</p>
+        </PageHero>
 
-        <section className="section-y mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+        <section className="section-first mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <nav aria-label="On this page" className="border-b border-gold/30 pb-6">
-            <ul className="flex flex-wrap gap-x-8 gap-y-2 text-[11px] uppercase tracking-widest text-warmgrey">
+            <ul className="flex flex-wrap gap-x-8 gap-y-2 text-[13px] text-warmgrey">
               {SECTIONS.map((section) => (
                 <li key={section.id}>
                   <a href={`#${section.id}`} className="transition-colors hover:text-primary">
@@ -366,13 +347,10 @@ function PrivacyPolicyPage() {
             </ul>
           </nav>
 
-          <div className="mt-16 space-y-14">
+          <div className="mt-8 space-y-14">
             {SECTIONS.map((section) => (
               <Reveal key={section.id} as="article">
-                <h2
-                  id={section.id}
-                  className="scroll-mt-28 font-display text-3xl font-light tracking-wide text-primary"
-                >
+                <h2 id={section.id} className="type-heading scroll-mt-28 text-primary">
                   {section.title}
                 </h2>
                 <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-ink/85 [&_li]:border-l [&_li]:border-gold/40 [&_li]:pl-5 [&_strong]:font-semibold [&_strong]:text-ink [&_ul]:space-y-4">
@@ -382,10 +360,8 @@ function PrivacyPolicyPage() {
             ))}
           </div>
 
-          <Reveal className="mt-16 border border-gold/40 bg-champagne/20 p-6 sm:p-8">
-            <h2 className="font-display text-2xl font-light text-primary">
-              Contact us about privacy
-            </h2>
+          <Reveal className="mt-16 border border-gold/40 bg-champagne/40 p-6 sm:p-8 rounded-xl">
+            <h2 className="type-sub text-primary">Contact us about privacy</h2>
             <p className="mt-3 text-[15px] leading-relaxed text-ink/85">
               {SITE.name}, {store?.address ?? SITE.address}
               {phone ? (

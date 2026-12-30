@@ -97,7 +97,7 @@ function BridalPage() {
 
           <div className="relative mx-auto w-full max-w-7xl px-4 pb-20 pt-40 sm:px-6 lg:px-8 lg:pb-28">
             <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
+              <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-champagne/70">
                 <li>
                   <Link to="/" className="transition-colors hover:text-gold">
                     Home
@@ -110,17 +110,15 @@ function BridalPage() {
               </ol>
             </nav>
 
-            <h1 className="mt-6 max-w-3xl font-display text-5xl font-light tracking-wide text-ivory sm:text-6xl">
-              The Bridal Collection
-            </h1>
-            <p className="mt-6 max-w-xl text-sm leading-relaxed text-champagne/85 sm:text-base">
+            <h1 className="mt-6 type-title max-w-3xl text-ivory">The bridal collection</h1>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-champagne/85 sm:text-base">
               A bridal set is worn once and kept for a lifetime. Ours are made to order in our own
               workshop, hallmarked, and weighed in front of you before they are billed.
             </p>
             <div className="mt-10 flex flex-wrap gap-4">
-              <ActionLink href="#consultation">Book a Consultation</ActionLink>
+              <ActionLink href="#consultation">Book a consultation</ActionLink>
               <ActionLink variant="ghostLight" href="#sets">
-                View the Sets
+                View the sets
               </ActionLink>
             </div>
           </div>
@@ -135,17 +133,14 @@ function BridalPage() {
                   src={workshopImage}
                   alt="Goldsmith finishing a bridal piece by hand in the workshop"
                   loading="lazy"
-                  className="aspect-[4/5] w-full object-cover"
+                  className="aspect-[4/5] w-full rounded-2xl object-cover"
                 />
               </Reveal>
               <Reveal delay={80}>
-                <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-gold-deep">
-                  Made to Order
-                </p>
-                <h2 className="mt-4 font-display text-3xl font-light tracking-wide text-primary sm:text-4xl">
-                  Within ten days, start to finish
+                <h2 className="type-heading text-primary">
+                  Made to order within ten days, start to finish
                 </h2>
-                <div className="mt-6 space-y-4 text-sm leading-relaxed text-warmgrey">
+                <div className="mt-6 space-y-4 text-base leading-relaxed text-warmgrey">
                   <p>
                     Bridal work is not bought off a shelf. We start from the design you bring us — a
                     photograph, a family piece, or a sketch — and quote it against the day's gold
@@ -167,15 +162,14 @@ function BridalPage() {
         </section>
 
         {/* Bridal sets grid */}
-        <section id="sets" className="section-y scroll-mt-24 bg-champagne/20">
+        <section id="sets" className="section-y scroll-mt-24 bg-champagne/40">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
-              eyebrow="The Collection"
-              title="Bridal Sets"
+              title="Bridal sets"
               description="Complete suites in 22K gold. Weight, purity and stone detail on every piece."
             />
 
-            <div className="mt-14 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:gap-x-6 xl:grid-cols-4">
+            <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:gap-x-6 xl:grid-cols-4">
               {isPending
                 ? Array.from({ length: 8 }).map((_, i) => (
                     <div key={i}>
@@ -185,11 +179,7 @@ function BridalPage() {
                       <Skeleton className="mt-3 h-4 w-1/3" />
                     </div>
                   ))
-                : sets.map((product, i) => (
-                    <Reveal key={product.id} delay={(i % 4) * 80}>
-                      <ProductCard product={product} />
-                    </Reveal>
-                  ))}
+                : sets.map((product) => <ProductCard key={product.id} product={product} />)}
             </div>
 
             {!isPending && sets.length > 0 && (
@@ -245,15 +235,13 @@ function Consultation() {
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-gold">
             <Check className="h-6 w-6 text-primary" strokeWidth={2} />
           </span>
-          <h2 className="mt-8 font-display text-3xl font-light tracking-wide text-primary sm:text-4xl">
-            Your consultation is requested
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-warmgrey">
+          <h2 className="mt-8 type-heading text-primary">Your consultation is requested</h2>
+          <p className="mt-4 text-base leading-relaxed text-warmgrey">
             Thank you, {submitted.name.trim().split(" ")[0]}. We will call you on{" "}
             <span className="nums">{submitted.phone.trim()}</span> to confirm a time. We are open
             Saturday to Thursday, 11:00am to 8:00pm, at {SITE.address}.
           </p>
-          <p className="mt-6 text-sm leading-relaxed text-warmgrey">
+          <p className="mt-6 text-base leading-relaxed text-warmgrey">
             If it is easier, send the same details on WhatsApp and we will reply there.
           </p>
           <ActionLink
@@ -273,13 +261,12 @@ function Consultation() {
     <section id="consultation" className="section-y scroll-mt-24 bg-primary">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          eyebrow="Private Appointment"
           title="The Bridal Consultation"
           description="An hour at the counter with the full range out on the tray, the day's rate in front of you, and no obligation. Tell us when suits and we will keep the time free."
           tone="light"
         />
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-12 space-y-6">
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 space-y-6">
           <div className="grid gap-6 sm:grid-cols-2">
             <Field label="Your name" error={errors.name?.message} required>
               <input
@@ -313,7 +300,11 @@ function Consultation() {
             </Field>
 
             <Field label="Wedding date" error={errors.weddingDate?.message}>
-              <input {...register("weddingDate")} type="date" className={cn(inputClass, "nums")} />
+              <input
+                {...register("weddingDate")}
+                type="date"
+                className={cn(inputClass, "nums [color-scheme:dark]")}
+              />
             </Field>
 
             <Field label="Budget range" error={errors.budgetRange?.message}>
@@ -351,7 +342,7 @@ function Consultation() {
           {failure && (
             <p
               role="alert"
-              className="border border-rose/60 bg-rose/10 px-4 py-3 text-sm text-champagne"
+              className="border border-rose/60 bg-rose/10 px-4 py-3 text-sm text-champagne rounded-xl"
             >
               {failure}
             </p>
@@ -359,7 +350,7 @@ function Consultation() {
 
           <div className="flex flex-wrap items-center gap-6 pt-2">
             <ActionButton type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Sending…" : "Request Consultation"}
+              {isSubmitting ? "Sending…" : "Request a consultation"}
             </ActionButton>
             <a
               href={whatsappLink(
@@ -367,13 +358,13 @@ function Consultation() {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="border-b border-gold pb-0.5 text-[11px] font-semibold uppercase tracking-widest text-gold transition-colors hover:text-champagne"
+              className="border-b border-gold pb-0.5 text-[13px] font-semibold text-gold transition-colors hover:text-champagne"
             >
               Or book on WhatsApp
             </a>
           </div>
 
-          <p className="text-xs leading-relaxed text-champagne/60">
+          <p className="text-[13px] leading-relaxed text-champagne/60">
             We use these details only to arrange your appointment. Nothing is shared with anyone
             else.
           </p>
@@ -384,7 +375,7 @@ function Consultation() {
 }
 
 const inputClass =
-  "mt-2 w-full border border-gold/50 bg-transparent px-3 py-2.5 text-sm text-ivory placeholder:text-champagne/40 focus-visible:border-gold focus-visible:outline-none";
+  "mt-2 min-h-12 w-full rounded-field border border-gold/50 bg-transparent px-4 py-2.5 text-base text-ivory placeholder:text-champagne/60 focus-visible:border-gold focus-visible:outline-none";
 
 function Field({
   label,
@@ -399,13 +390,13 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-[11px] font-semibold uppercase tracking-widest text-champagne/80">
+      <span className="text-[13px] font-semibold text-champagne/80">
         {label}
         {required && <span className="ml-1 text-gold">*</span>}
       </span>
       {children}
       {error && (
-        <span role="alert" className="mt-2 block text-xs text-rose">
+        <span role="alert" className="mt-2 block text-sm text-rose">
           {error}
         </span>
       )}

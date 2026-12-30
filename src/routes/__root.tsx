@@ -52,46 +52,50 @@ function NotFoundComponent() {
       <Header />
 
       <main>
-        <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-[11px] uppercase tracking-widest text-gold">{t("nf.eyebrow")}</p>
-            <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              {t("nf.title")}
-            </h1>
-            <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-champagne/80">
-              {t("nf.body")}
-            </p>
-            <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-              <ActionLink href={whatsappLink(t("nf.wa"))} target="_blank" rel="noopener noreferrer">
-                {t("nf.ask")}
-              </ActionLink>
-              <ActionLink variant="ghostLight" href="/collections">
-                {t("nf.browse")}
-              </ActionLink>
-            </div>
-          </div>
-        </section>
-
-        <section className="section-y mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-          <h2 className="font-display text-2xl font-light tracking-wide text-primary">
-            {t("nf.start")}
-          </h2>
-          <div className="hairline mx-auto mt-6 max-w-24" />
-          <ul className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm">
-            {RECOVERY_LINKS.map((link) => (
-              <li key={link.to}>
-                <Link
-                  to={link.to}
-                  className="text-warmgrey underline-offset-4 transition-colors hover:text-primary hover:underline"
+        <section className="section-y mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-14 lg:grid-cols-12 lg:gap-16">
+            <div className="lg:col-span-7">
+              <h1 className="type-title text-primary">{t("nf.title")}</h1>
+              <p className="mt-5 max-w-[58ch] text-base leading-relaxed text-ink/80">
+                {t("nf.body")}
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <ActionLink
+                  href={whatsappLink(t("nf.wa"))}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  {t(link.label)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-10 text-xs text-warmgrey">
-            {t("shop.address")} · <span dir="ltr">{SITE.whatsappDisplay}</span>
-          </p>
+                  {t("nf.ask")}
+                </ActionLink>
+                <ActionLink variant="outline" href="/collections">
+                  {t("nf.browse")}
+                </ActionLink>
+              </div>
+            </div>
+
+            <nav aria-labelledby="nf-start" className="lg:col-span-5">
+              <h2 id="nf-start" className="type-sub text-primary">
+                {t("nf.start")}
+              </h2>
+              <ul className="mt-4 divide-y divide-gold/30 border-y border-gold/30">
+                {RECOVERY_LINKS.map((link) => (
+                  <li key={link.to}>
+                    <Link
+                      to={link.to}
+                      className="flex min-h-12 items-center text-base text-ink transition-colors hover:text-gold-deep"
+                    >
+                      {t(link.label)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5 text-sm leading-relaxed text-warmgrey">
+                {t("shop.address")}
+                <br />
+                <span dir="ltr">{SITE.whatsappDisplay}</span>
+              </p>
+            </nav>
+          </div>
         </section>
       </main>
 
@@ -114,8 +118,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">{t("err.title")}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t("err.body")}</p>
+        <h1 className="type-heading text-primary">{t("err.title")}</h1>
+        <p className="mt-3 text-base leading-relaxed text-ink/80">{t("err.body")}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -187,7 +191,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Inter:wght@400;500;600&family=Montserrat:wght@500&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap",
       },
       // The .ico carries 16/32/48 so browser chrome picks a real size rather
       // than badly downscaling a large PNG.

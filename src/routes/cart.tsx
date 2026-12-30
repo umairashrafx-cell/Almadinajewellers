@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { Plus, ShoppingBag, Trash2 } from "lucide-react";
 
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
@@ -45,11 +45,11 @@ function CartPage() {
       <Header />
 
       <EnglishMain>
-        <section className="mx-auto max-w-7xl px-4 pb-24 pt-10 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8 lg:pb-28 lg:pt-12">
           {loading ? (
-            <div className="space-y-4">
+            <div className="space-y-4" aria-busy="true">
               {Array.from({ length: Math.max(1, Math.min(chosen, 4)) }).map((_, i) => (
-                <Skeleton key={i} className="h-40 w-full" />
+                <Skeleton key={i} className="h-40 w-full rounded-xl" />
               ))}
             </div>
           ) : orderLines.length === 0 ? (
@@ -57,9 +57,7 @@ function CartPage() {
           ) : (
             <>
               <OrderSteps at={1} />
-              <h1 className="mt-8 font-display text-4xl font-light tracking-wide text-primary sm:text-5xl">
-                Your cart
-              </h1>
+              <h1 className="mt-8 type-title text-primary">Your cart</h1>
 
               <div className="mt-8 grid items-start gap-10 lg:grid-cols-[1fr_24rem]">
                 <div>
@@ -82,7 +80,6 @@ function CartPage() {
                   <OrderBill lines={orderLines} />
                   <ActionLink href="/checkout" className="mt-5 h-12 w-full">
                     Checkout
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                   </ActionLink>
                   <Assurances className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2" />
                 </aside>
@@ -114,16 +111,13 @@ function CartPiece({ line, onRemove }: { line: OrderLine; onRemove: () => void }
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col sm:py-1">
-        <Link
-          {...page}
-          className="font-display text-xl leading-snug text-primary transition-colors hover:text-gold-deep sm:text-2xl"
-        >
+        <Link {...page} className="type-sub text-primary transition-colors hover:text-gold-deep">
           {product.name}
         </Link>
         <p className="nums mt-1.5 text-sm text-ink">
           {product.karat}, {formatGrams(listedWeightG(product))}
         </p>
-        <p className="nums mt-0.5 text-xs text-warmgrey">{product.sku}</p>
+        <p className="nums mt-0.5 text-[13px] text-warmgrey">{product.sku}</p>
 
         {/* No quantity to choose: each piece is the only one (lib/cart.ts). */}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 pt-2">
@@ -151,10 +145,8 @@ function EmptyCart() {
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-gold/50">
         <ShoppingBag className="h-6 w-6 text-gold" strokeWidth={1.4} />
       </span>
-      <h1 className="mt-8 font-display text-3xl font-light tracking-wide text-primary">
-        Your cart is empty
-      </h1>
-      <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-warmgrey">
+      <h1 className="mt-8 type-title text-primary">Your cart is empty</h1>
+      <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-warmgrey">
         Add the pieces you are interested in and send them to us in one message. We will confirm
         weights and the day's rate before anything is charged.
       </p>

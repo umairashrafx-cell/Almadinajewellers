@@ -81,7 +81,7 @@ export function CompareTray() {
           <button
             type="button"
             onClick={clear}
-            className="min-h-11 px-2 text-[11px] font-semibold uppercase tracking-widest text-warmgrey transition-colors hover:text-ink"
+            className="min-h-11 px-2 text-sm font-medium text-warmgrey transition-colors hover:text-ink"
           >
             {t("compare.clear")}
           </button>
@@ -89,9 +89,7 @@ export function CompareTray() {
       </div>
 
       {pieces.length < 2 ? (
-        <p className="pb-2 text-center text-[11px] text-warmgrey sm:hidden">
-          {t("compare.needTwo")}
-        </p>
+        <p className="pb-2 text-center text-xs text-warmgrey sm:hidden">{t("compare.needTwo")}</p>
       ) : null}
     </div>
   );
@@ -115,8 +113,8 @@ function CompareTable({
   const t = useT();
 
   return (
-    <DialogContent className="max-w-5xl overflow-hidden border-gold/30 bg-ivory p-0">
-      <DialogTitle className="border-b border-gold/20 px-6 py-4 font-display text-lg font-normal tracking-wide text-primary">
+    <DialogContent className="max-w-5xl overflow-hidden border-gold/30 bg-ivory p-0 [&>button]:right-2 [&>button]:top-2 [&>button]:z-10 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:bg-ivory/90 [&>button]:opacity-100">
+      <DialogTitle className="type-sub border-b border-gold/25 px-5 py-4 pe-14 text-primary">
         {t("compare.title")}
       </DialogTitle>
 
@@ -132,7 +130,7 @@ function CompareTable({
                 <th
                   key={piece.sku}
                   scope="col"
-                  className="min-w-[9.5rem] border-b border-gold/20 p-3 align-top font-normal"
+                  className="min-w-[9.5rem] border-b border-gold/20 p-3 text-start align-top font-normal"
                 >
                   <Link
                     to="/products/$slug"
@@ -148,7 +146,7 @@ function CompareTable({
                     />
                     <span
                       dir="auto"
-                      className="clamp-2 mt-2 block font-display text-[13px] leading-snug text-primary"
+                      className="clamp-2 mt-2 block text-[15px] font-medium leading-snug text-ink"
                     >
                       {piece.name}
                     </span>
@@ -157,7 +155,7 @@ function CompareTable({
                     type="button"
                     onClick={() => onDrop(piece.sku)}
                     aria-label={t("compare.drop", { name: piece.name })}
-                    className="mt-1 min-h-11 text-[10px] font-semibold uppercase tracking-widest text-warmgrey transition-colors hover:text-ink"
+                    className="mt-1 min-h-11 text-sm font-medium text-warmgrey underline underline-offset-4 transition-colors hover:text-ink"
                   >
                     {t("compare.dropShort")}
                   </button>
@@ -200,12 +198,16 @@ function Line({
     <tr className="border-b border-gold/15 last:border-0">
       <th
         scope="row"
-        className="sticky start-0 bg-ivory p-3 text-start text-[11px] font-semibold uppercase tracking-widest text-warmgrey"
+        className="sticky start-0 bg-ivory p-3 text-start text-sm font-normal text-warmgrey"
       >
         {label}
       </th>
       {pieces.map((piece) => (
-        <td key={piece.sku} dir="auto" className="nums p-3 align-top text-ink">
+        <td
+          key={piece.sku}
+          dir="auto"
+          className="nums p-3 align-top text-[15px] font-medium text-ink"
+        >
           {read(piece)}
         </td>
       ))}

@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 
+import { PageHero } from "@/components/page/PageHero";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -106,34 +106,15 @@ function PoliciesPage() {
       <Header />
 
       <EnglishMain>
-        <section className="band-y bg-primary px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-widest text-champagne/70">
-                <li>
-                  <Link to="/" className="transition-colors hover:text-gold">
-                    Home
-                  </Link>
-                </li>
-                <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
-                <li aria-current="page" className="text-gold">
-                  Policies
-                </li>
-              </ol>
-            </nav>
-            <h1 className="mt-6 font-display text-4xl font-light tracking-wide text-ivory sm:text-5xl">
-              Delivery, exchange &amp; buy-back
-            </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-champagne/80">
-              The terms we work to, written plainly. If anything here is unclear, ask us on WhatsApp
-              before you buy rather than after.
-            </p>
-          </div>
-        </section>
+        <PageHero
+          title={<>Delivery, exchange &amp; buy-back</>}
+          intro="The terms we work to, written plainly. If anything here is unclear, ask us on WhatsApp before you buy rather than after."
+          trail={[{ name: "Policies", path: "/policies" }]}
+        />
 
-        <section className="section-y mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+        <section className="section-first mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <nav aria-label="On this page" className="border-b border-gold/30 pb-6">
-            <ul className="flex flex-wrap gap-x-8 gap-y-2 text-[11px] uppercase tracking-widest text-warmgrey">
+            <ul className="flex flex-wrap gap-x-8 gap-y-2 text-[13px] text-warmgrey">
               {POLICIES.map((policy) => (
                 <li key={policy.id}>
                   <a href={`#${policy.id}`} className="transition-colors hover:text-primary">
@@ -144,21 +125,18 @@ function PoliciesPage() {
             </ul>
           </nav>
 
-          <div className="mt-16 space-y-16">
+          <div className="mt-8 space-y-16">
             {POLICIES.map((policy) => (
               <Reveal key={policy.id} as="article">
-                <h2
-                  id={policy.id}
-                  className="scroll-mt-28 font-display text-3xl font-light tracking-wide text-primary"
-                >
+                <h2 id={policy.id} className="type-heading scroll-mt-28 text-primary">
                   {policy.title}
                 </h2>
-                <p className="mt-4 text-sm leading-relaxed text-ink">{policy.summary}</p>
+                <p className="mt-4 text-base leading-relaxed text-ink">{policy.summary}</p>
                 <ul className="mt-6 space-y-4">
                   {policy.points.map((point) => (
                     <li
                       key={point}
-                      className="border-l border-gold/40 pl-5 text-sm leading-relaxed text-warmgrey"
+                      className="border-l border-gold/40 pl-5 text-base leading-relaxed text-warmgrey"
                     >
                       {point}
                     </li>
@@ -169,14 +147,13 @@ function PoliciesPage() {
           </div>
         </section>
 
-        <section className="section-y bg-champagne/25">
+        <section className="section-y bg-champagne/40">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
-              eyebrow="Still unsure"
               title="Ask before you buy"
               description="A question answered now is worth more to both of us than a piece returned later. We answer on WhatsApp through shop hours."
             />
-            <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <ActionLink
                 href={whatsappLink(
                   "Assalam-o-Alaikum, I have a question about your delivery and buy-back terms.",
