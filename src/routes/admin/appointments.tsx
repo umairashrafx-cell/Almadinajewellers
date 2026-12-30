@@ -1,21 +1,24 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck } from "lucide-react";
+import { BookOpen, CalendarCheck, Clock } from "lucide-react";
 
 import {
   Banner,
   Card,
   Chip,
+  ContactLinks,
   EmptyState,
   FilterPills,
   Flash,
+  Meta,
   PageHeading,
-  PhoneLink,
   Select,
   StatCard,
+  StatRow,
   StatusSelect,
-  WhatsAppLink,
+  Words,
+  blockTitle,
   toneBar,
   useFlash,
 } from "@/components/admin/ui";
@@ -163,12 +166,9 @@ function AppointmentsScreen() {
 
   return (
     <>
-      <PageHeading
-        title="Appointments"
-        hint="People who have said when they are coming. None of them is confirmed until somebody rings and agrees it — the app tells them so. Call back, agree a time, and the day fills in below."
-      />
+      <PageHeading title="Visits" />
 
-      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <StatRow>
         <StatCard
           label="To call back"
           value={toCall.length}
@@ -181,12 +181,18 @@ function AppointmentsScreen() {
           value={comingToday.length}
           tone="contact"
           hint="Asked for or agreed"
+          icon={Clock}
         />
-        <StatCard label="On the books" value={all.filter(pending).length} tone="neutral" />
-      </div>
+        <StatCard
+          label="On the books"
+          value={all.filter(pending).length}
+          tone="neutral"
+          icon={BookOpen}
+        />
+      </StatRow>
 
       <FilterPills
-        label="Show which appointments"
+        label="Show which visits"
         value={filter}
         onChange={setFilter}
         options={[
@@ -211,7 +217,7 @@ function AppointmentsScreen() {
       {isPending ? (
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-44 w-full rounded-xl" />
+            <Skeleton key={i} className="h-44 w-full rounded-[14px]" />
           ))}
         </div>
       ) : days.length === 0 ? (
@@ -232,27 +238,27 @@ function AppointmentsScreen() {
               }
             : {})}
         >
-          These arrive from Book an appointment in the phone app. Ring back, agree a time, and the
-          day fills in here.
+          These arrive from Book an appointment in the phone app.
         </EmptyState>
       ) : (
-        <div className="space-y-10">
+        <div className="space-y-8">
           {days.map(({ day, rows }) => (
             <section key={day}>
-              <h2 className="font-display text-xl text-primary">
+              <h2 className={cn(blockTitle, "flex items-center gap-2 text-lg")}>
                 {appointmentDay(day)}
-                {day === today ? <span className="ml-2 text-sm text-gold-deep">today</span> : null}
+                {day === today ? <Chip tone="settled">Today</Chip> : null}
               </h2>
 
-              <div className="mt-4 space-y-6">
+              <div className="mt-3 space-y-5">
                 {windowsOf(rows).map(({ slot, visits }) => (
                   <div key={slot}>
-                    <p className="mb-2 text-xs font-semibold tracking-widest text-warmgrey uppercase">
-                      {slot}
-                      <span className="nums ml-2 normal-case">
-                        · {visits.length} {visits.length === 1 ? "person" : "people"}
-                      </span>
-                    </p>
+                    <Meta
+                      items={[
+                        <span className="font-medium text-ink">{slot}</span>,
+                        `${visits.length} ${visits.length === 1 ? "person" : "people"}`,
+                      ]}
+                      className="mt-0 mb-2"
+                    />
 
                     <ul className="space-y-3">
                       {visits.map((row) => (
@@ -293,7 +299,9 @@ function windowsOf(rows: AdminAppointment[]): { slot: string; visits: AdminAppoi
   return out;
 }
 
-const fieldLabel = "block text-[10px] font-semibold tracking-widest text-warmgrey uppercase";
+const fieldLabel = "block text-sm text-warmgrey";
+/** Beside its box on a phone, lined up with Status above it; over it from sm. */
+const beside = "flex items-center gap-3 sm:block";
 
 function VisitCard({
   row,
@@ -322,23 +330,23 @@ function VisitCard({
       <Card className="relative overflow-hidden">
         <span className={cn("absolute inset-y-0 left-0 w-1", toneBar(tone))} aria-hidden="true" />
 
-        <div className="p-5 pl-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="flex flex-wrap items-center gap-2">
-                <span className="nums font-semibold tracking-widest text-primary">
-                  {row.reference}
-                </span>
-                <Chip tone={tone}>{STATUSES.find((s) => s.key === row.status)?.label}</Chip>
-                {wasMoved(row) ? <Chip tone="callback">moved</Chip> : null}
-              </p>
-              <p className="mt-1 text-sm text-ink">{row.name}</p>
-              <p className="nums mt-1 text-xs text-warmgrey">
-                Asked {formatEnquiryDate(row.created_at)}
-              </p>
+        <div className="p-4 pl-5 sm:p-5 sm:pl-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold break-words text-ink">{row.name}</p>
+              <Meta
+                items={[
+                  <span className="font-medium text-ink">{row.reference}</span>,
+                  row.reason,
+                  `Asked ${formatEnquiryDate(row.created_at)}`,
+                  <span className="sm:hidden">{row.phone}</span>,
+                ]}
+              />
             </div>
-
-            {row.reason ? <Chip tone="product">{row.reason}</Chip> : null}
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <Chip tone={tone}>{STATUSES.find((s) => s.key === row.status)?.label}</Chip>
+              {wasMoved(row) ? <Chip tone="callback">Moved</Chip> : null}
+            </div>
           </div>
 
           {/*
@@ -347,24 +355,22 @@ function VisitCard({
             appointment" is then answered from the record.
           */}
           {wasMoved(row) ? (
-            <p className="mt-3 text-xs text-warmgrey">
+            <p className="mt-3 text-[13px] text-warmgrey">
               Originally asked for {appointmentDay(row.day)}, {row.slot}
             </p>
           ) : null}
 
           {row.message ? (
-            <p className="mt-3 rounded-lg bg-champagne/25 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-ink">
-              {row.message}
-            </p>
+            <div className="mt-3">
+              <Words>{row.message}</Words>
+            </div>
           ) : null}
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <PhoneLink phone={row.phone} />
-            <WhatsAppLink digits={wa} />
-
+            <ContactLinks phone={row.phone} digits={wa} />
             <StatusSelect
               id={`status-${row.id}`}
-              label="Visit"
+              label="Status"
               value={row.status}
               options={STATUSES}
               busy={working}
@@ -379,9 +385,12 @@ function VisitCard({
             them as two is how a booking ends up agreed but still showing as
             waiting for a call.
           */}
-          <div className="mt-4 grid gap-3 border-t border-gold/15 pt-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-end">
-            <div>
-              <label className={fieldLabel} htmlFor={`day-${row.id}`}>
+          <div className="mt-4 grid gap-2 border-t border-ink/8 pt-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-end sm:gap-3">
+            <div className={beside}>
+              <label
+                className={cn(fieldLabel, "w-14 shrink-0 sm:w-auto")}
+                htmlFor={`day-${row.id}`}
+              >
                 Day
               </label>
               <Input
@@ -389,19 +398,22 @@ function VisitCard({
                 type="date"
                 value={day}
                 onChange={(e) => setDay(e.target.value)}
-                className="nums mt-1 bg-card"
+                className="nums bg-card sm:mt-1"
               />
             </div>
 
-            <div>
-              <label className={fieldLabel} htmlFor={`slot-${row.id}`}>
+            <div className={beside}>
+              <label
+                className={cn(fieldLabel, "w-14 shrink-0 sm:w-auto")}
+                htmlFor={`slot-${row.id}`}
+              >
                 Window
               </label>
               <Select
                 id={`slot-${row.id}`}
                 value={slot}
                 onChange={(e) => setSlot(e.target.value)}
-                className="mt-1"
+                className="sm:mt-1"
               >
                 {/* The stored window first, so one the shop has since stopped
                     offering is still shown rather than silently rewritten. */}
@@ -451,7 +463,7 @@ function VisitCard({
             />
             {/* It saves on blur and always has. Saying so is the difference
                 between a quiet save and a note somebody thinks was lost. */}
-            <p className="mt-1 text-xs text-warmgrey">Saves when you tap away.</p>
+            <p className="mt-1 text-[13px] text-warmgrey">Saves when you tap away.</p>
           </div>
         </div>
       </Card>

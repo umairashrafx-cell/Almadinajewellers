@@ -7,13 +7,15 @@ import {
   Banner,
   Card,
   Chip,
+  ContactLinks,
   EmptyState,
   FilterPills,
   Flash,
+  Meta,
   PageHeading,
-  PhoneLink,
   StatCard,
-  WhatsAppLink,
+  StatRow,
+  Words,
   toneBar,
   toneFor,
   useFlash,
@@ -31,6 +33,7 @@ import {
   type AdminEnquiry,
 } from "@/lib/admin";
 import { ButtonIcon, buttonVariants } from "@/components/ui/button";
+import { ledgerDay } from "@/lib/pkt";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/")({
@@ -110,12 +113,9 @@ function EnquiriesScreen() {
 
   return (
     <>
-      <PageHeading
-        title="Enquiries"
-        hint="Everything submitted through the website. Marking one handled clears it from this list — nothing is sent to the customer."
-      />
+      <PageHeading title="Enquiries" />
 
-      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StatRow>
         <StatCard
           label="Needs a reply"
           value={counts["new"] ?? 0}
@@ -124,28 +124,25 @@ function EnquiriesScreen() {
           icon={Inbox}
         />
         <StatCard
-          label="Bridal bookings"
+          label="Bridal"
           value={counts["bridal"] ?? 0}
           tone="bridal"
           hint="Highest value enquiry"
           icon={CalendarHeart}
         />
         <StatCard label="Last 7 days" value={thisWeek} tone="contact" icon={Sparkles} />
-        <StatCard label="All time" value={all.length} tone="neutral" />
-      </div>
+      </StatRow>
 
       <FilterPills
         label="Show which enquiries"
         value={filter}
         onChange={setFilter}
-        options={FILTERS.map(
-          (f): FilterOption<FilterKey> => ({
-            key: f.key,
-            label: f.label,
-            count: counts[f.key] ?? 0,
-            ...(f.key !== "new" && f.key !== "all" ? { tone: toneFor(f.key) as Tone } : {}),
-          }),
-        )}
+        options={FILTERS.map((f): FilterOption<FilterKey> => ({
+          key: f.key,
+          label: f.label,
+          count: counts[f.key] ?? 0,
+          ...(f.key !== "new" && f.key !== "all" ? { tone: toneFor(f.key) as Tone } : {}),
+        }))}
       />
 
       <Flash message={message} />
@@ -155,7 +152,7 @@ function EnquiriesScreen() {
       {isPending ? (
         <div className="space-y-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-32 w-full rounded-xl" />
+            <Skeleton key={i} className="h-32 w-full rounded-[14px]" />
           ))}
         </div>
       ) : shown.length === 0 ? (
@@ -177,11 +174,11 @@ function EnquiriesScreen() {
             : {})}
         >
           {filter === "new"
-            ? "Every enquiry has been dealt with. New ones arrive from the website's contact, bridal and callback forms."
+            ? "New ones arrive from the website's contact, bridal and callback forms."
             : "They will appear here as they come in from the website."}
         </EmptyState>
       ) : (
-        <ul className="space-y-4">
+        <ul className="space-y-3">
           {shown.map((enquiry) => (
             <EnquiryCard
               key={enquiry.id}
@@ -211,8 +208,10 @@ function EnquiryCard({
   const tone = enquiry.handled ? "settled" : toneFor(enquiry.type);
 
   const details: [string, string | null][] = [
-    ["City", enquiry.city],
-    ["Wedding date", enquiry.wedding_date],
+    [
+      "Wedding date",
+      enquiry.wedding_date && (ledgerDay(enquiry.wedding_date) || enquiry.wedding_date),
+    ],
     ["Budget", enquiry.budget_range],
     ["Preferred time", enquiry.preferred_time],
     ["Subject", enquiry.subject],
@@ -222,84 +221,92 @@ function EnquiryCard({
 
   return (
     <li>
-      <Card className={cn("relative overflow-hidden", enquiry.handled && "opacity-70")}>
+      <Card className="relative overflow-hidden">
         {/* The colour bar is the type; it turns green once dealt with. */}
         <span className={cn("absolute inset-y-0 left-0 w-1", toneBar(tone))} aria-hidden="true" />
 
-        <div className="p-5 pl-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span
-                className={cn(
-                  "nums grid h-11 w-11 shrink-0 place-items-center rounded-full text-sm font-semibold",
-                  enquiry.handled ? "bg-settled-tint text-settled" : "bg-primary text-ivory",
-                )}
-                aria-hidden="true"
-              >
-                {initials(enquiry.name)}
-              </span>
-              <div>
-                <p className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-ink">{enquiry.name}</span>
-                  <Chip tone={tone}>{enquiry.handled ? "Handled" : enquiry.type}</Chip>
-                </p>
-                <p className="nums mt-1 text-xs text-warmgrey">
-                  {formatEnquiryDate(enquiry.created_at)}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <PhoneLink phone={enquiry.phone} />
-              <WhatsAppLink digits={wa} />
+        <div className="p-4 pl-5 sm:p-5 sm:pl-6">
+          <div className="flex items-start gap-3">
+            <span
+              className={cn(
+                "nums grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-semibold",
+                enquiry.handled ? "bg-settled-tint text-settled" : "bg-primary text-ivory",
+              )}
+              aria-hidden="true"
+            >
+              {initials(enquiry.name)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-start justify-between gap-2">
+                <span className="min-w-0 pt-0.5 font-semibold break-words text-ink">
+                  {enquiry.name}
+                </span>
+                <Chip tone={tone}>
+                  {enquiry.handled
+                    ? "Handled"
+                    : (FILTERS.find((f) => f.key === enquiry.type)?.label ?? enquiry.type)}
+                </Chip>
+              </p>
+              <Meta
+                items={[
+                  formatEnquiryDate(enquiry.created_at),
+                  enquiry.city,
+                  <span className="sm:hidden">{enquiry.phone}</span>,
+                ]}
+              />
             </div>
           </div>
 
           {details.some(([, v]) => v) ? (
-            <dl className="mt-4 grid gap-x-8 gap-y-2 border-t border-gold/15 pt-4 text-sm sm:grid-cols-2">
+            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-ink/8 pt-4 text-sm sm:grid-cols-3">
               {details
                 .filter(([, value]) => Boolean(value))
                 .map(([label, value]) => (
-                  <div key={label} className="flex gap-2">
-                    <dt className="text-warmgrey">{label}:</dt>
-                    <dd className="text-ink">{value}</dd>
+                  <div
+                    key={label}
+                    className={cn("min-w-0", label === "Email" && "col-span-2 sm:col-span-1")}
+                  >
+                    <dt className="text-[13px] text-warmgrey">{label}</dt>
+                    <dd className="nums break-words text-ink">{value}</dd>
                   </div>
                 ))}
             </dl>
           ) : null}
 
           {enquiry.message ? (
-            <p className="mt-4 whitespace-pre-wrap rounded-lg bg-champagne/25 px-4 py-3 text-sm leading-relaxed text-ink">
-              {enquiry.message}
-            </p>
+            <div className="mt-4">
+              <Words>{enquiry.message}</Words>
+            </div>
           ) : null}
 
           {/*
-            The one action this card has, so it looks like one.
-            It was a 16px checkbox — the smallest thing in the panel, on the
-            screen staff tap the most, held in a hand behind a counter.
+            Ring them, then say it is done. The second is the one action this
+            card has, so it is the one that is filled in.
           */}
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={enquiry.handled}
-            onClick={() => onToggle(!enquiry.handled)}
-            className={cn(
-              buttonVariants({ variant: enquiry.handled ? "outline" : "settled" }),
-              "mt-5 w-full sm:w-auto",
-            )}
-          >
-            <ButtonIcon tone={enquiry.handled ? "gold" : "ivory"}>
-              {busy ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : enquiry.handled ? (
-                <Undo2 aria-hidden="true" />
-              ) : (
-                <Check aria-hidden="true" />
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <ContactLinks phone={enquiry.phone} digits={wa} />
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={enquiry.handled}
+              onClick={() => onToggle(!enquiry.handled)}
+              className={cn(
+                buttonVariants({ variant: enquiry.handled ? "outline" : "settled" }),
+                "w-full sm:ml-auto sm:w-auto",
               )}
-            </ButtonIcon>
-            {enquiry.handled ? "Put back on the list" : "Mark handled"}
-          </button>
+            >
+              <ButtonIcon tone={enquiry.handled ? "gold" : "ivory"}>
+                {busy ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : enquiry.handled ? (
+                  <Undo2 aria-hidden="true" />
+                ) : (
+                  <Check aria-hidden="true" />
+                )}
+              </ButtonIcon>
+              {enquiry.handled ? "Put back on the list" : "Mark handled"}
+            </button>
+          </div>
         </div>
       </Card>
     </li>

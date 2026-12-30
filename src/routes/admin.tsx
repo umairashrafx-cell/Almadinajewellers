@@ -1,5 +1,6 @@
 import { useState, type ComponentType, type ReactNode } from "react";
-import { Outlet, createFileRoute, Link } from "@tanstack/react-router";
+import { Outlet, createFileRoute, Link, useLocation } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,6 +10,7 @@ import {
   CalendarCheck,
   Coins,
   Inbox,
+  LayoutGrid,
   Loader2,
   LogOut,
   Gem,
@@ -21,12 +23,23 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError } from "@/components/admin/ui";
 
 import { useAdminSession } from "@/hooks/use-admin-session";
-import { signIn, signOut } from "@/lib/admin";
+import {
+  fetchAllReviews,
+  fetchCustomOrders,
+  fetchEnquiries,
+  fetchOrders,
+  signIn,
+  signOut,
+} from "@/lib/admin";
+import { fetchAppointments } from "@/lib/appointments";
+import { pktDay } from "@/lib/pkt";
+import { fetchRateSnapshot } from "@/lib/rates";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -72,22 +85,36 @@ function AdminLayout() {
   if (status === "signed-out") return <SignInScreen onSignedIn={refresh} />;
   if (status === "not-admin") return <NotAdminScreen email={email} error={error} />;
 
+  return <Panel email={email} />;
+}
+
+/**
+ * The panel, once it is known that somebody on the staff is looking at it.
+ *
+ * Its own component so that the counts below are only ever asked for by a
+ * signed-in administrator. Anybody else would be refused all five.
+ */
+function Panel({ email }: { email: string | null }) {
+  const waiting = useWaiting();
+
   return (
-    <div className="admin-page min-h-screen lg:flex">
-      <SideRail email={email} />
-      <TopBar email={email} />
+    <div className="admin-page min-h-screen md:flex">
+      <SideRail email={email} waiting={waiting} />
+      <PhoneHeader />
 
       {/*
         The screens themselves. `min-w-0` because a flex child defaults to its
         content's width, and the widest tables on these screens would push the
         rail off the left of the window rather than scroll inside their own
-        card.
+        card. The room at the foot is for the bar pinned there on a phone.
       */}
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <main className="min-w-0 flex-1 px-4 pt-5 pb-[calc(var(--admin-nav)+2rem)] sm:px-6 md:pt-8 lg:px-8 lg:pt-10">
         <div className="mx-auto max-w-6xl">
           <Outlet />
         </div>
       </main>
+
+      <BottomBar email={email} waiting={waiting} />
     </div>
   );
 }
@@ -96,15 +123,16 @@ function AdminLayout() {
  * Where the eleven screens are listed, once
  * ------------------------------------------------------------------ *
  *
- * Read twice -- by the rail on a desktop and by the tile grid on a phone --
- * so that adding a screen is one line rather than two that can disagree.
+ * Read twice -- by the rail down the side and by the bar along the bottom of
+ * a phone -- so that adding a screen is one line rather than two that can
+ * disagree.
  *
  * Customers sits between Visits and Products: the four before it are what
  * arrived overnight and who is coming in, which is how a morning starts, and
  * the counter book is read when somebody is standing there rather than at
  * opening.
  */
-const NAV: ReadonlyArray<{
+type Section = {
   to: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
@@ -119,27 +147,120 @@ const NAV: ReadonlyArray<{
    * screens about pieces, gold on the two about the rate.
    */
   tint: string;
-  exact?: boolean;
-}> = [
-  { to: "/admin", label: "Enquiries", icon: Inbox, tint: "text-enquiry", exact: true },
-  { to: "/admin/orders", label: "Orders", icon: Package, tint: "text-piece" },
-  { to: "/admin/custom-orders", label: "Custom", icon: Sparkles, tint: "text-bridal" },
+  /** One of the four a phone keeps a tap away. The rest are behind More. */
+  daily?: boolean;
+};
+
+const NAV: readonly Section[] = [
+  { to: "/admin", label: "Enquiries", icon: Inbox, tint: "text-enquiry", daily: true },
+  { to: "/admin/orders", label: "Orders", icon: Package, tint: "text-piece", daily: true },
+  { to: "/admin/custom-orders", label: "Custom orders", icon: Sparkles, tint: "text-bridal" },
   { to: "/admin/appointments", label: "Visits", icon: CalendarCheck, tint: "text-callback" },
-  { to: "/admin/customers", label: "Customers", icon: Users, tint: "text-settled" },
+  {
+    to: "/admin/customers",
+    label: "Customers",
+    icon: Users,
+    tint: "text-settled",
+    daily: true,
+  },
   { to: "/admin/products", label: "Products", icon: Gem, tint: "text-gold-deep" },
   { to: "/admin/reviews", label: "Reviews", icon: Star, tint: "text-caution" },
   { to: "/admin/categories", label: "Categories", icon: FolderTree, tint: "text-silver" },
-  { to: "/admin/rates", label: "Gold rate", icon: Coins, tint: "text-gold-deep" },
+  { to: "/admin/rates", label: "Gold rate", icon: Coins, tint: "text-gold-deep", daily: true },
   { to: "/admin/calculator", label: "Calculator", icon: Calculator, tint: "text-enquiry" },
   { to: "/admin/reports", label: "Reports", icon: BarChart3, tint: "text-bridal" },
 ];
+
+/** Enquiries is at /admin itself, which every other screen starts with. */
+const exactly = (to: string) => ({ exact: to === "/admin" });
+
+/* ------------------------------------------------------------------ *
+ * What is waiting
+ * ------------------------------------------------------------------ */
+
+/** Per screen: how many things there need somebody, or "due" where it is one
+ *  job that has not been done today. Absent when there is nothing. */
+type Waiting = Readonly<Record<string, number | "due" | undefined>>;
+
+/**
+ * The counts beside the names, so that knowing whether anybody has written in
+ * does not take opening five screens to find out.
+ *
+ * Each query is the one its own screen runs, under the same key. The rows are
+ * therefore already there when the screen is opened, and marking an enquiry
+ * handled corrects the count here without this having to be told. A count that
+ * cannot be read is left out rather than shown as nothing waiting.
+ */
+function useWaiting(): Waiting {
+  const enquiries = useQuery({
+    queryKey: ["admin", "enquiries"],
+    queryFn: fetchEnquiries,
+    select: (rows) => rows.filter((row) => !row.handled).length,
+  });
+  const orders = useQuery({
+    queryKey: ["admin", "orders"],
+    queryFn: fetchOrders,
+    select: (rows) => rows.filter((row) => row.status === "new").length,
+  });
+  const custom = useQuery({
+    queryKey: ["admin", "custom-orders"],
+    queryFn: fetchCustomOrders,
+    select: (rows) => rows.filter((row) => row.status === "new").length,
+  });
+  const visits = useQuery({
+    queryKey: ["admin", "appointments"],
+    queryFn: fetchAppointments,
+    select: (rows) => rows.filter((row) => row.status === "requested").length,
+  });
+  const reviews = useQuery({
+    queryKey: ["admin", "reviews"],
+    queryFn: fetchAllReviews,
+    select: (rows) => rows.filter((row) => row.status === "pending").length,
+  });
+  const rates = useQuery({ queryKey: ["rates", "snapshot"], queryFn: fetchRateSnapshot });
+
+  return {
+    "/admin": enquiries.data,
+    "/admin/orders": orders.data,
+    "/admin/custom-orders": custom.data,
+    "/admin/appointments": visits.data,
+    "/admin/reviews": reviews.data,
+    // Every price on the site is struck from this, so a morning without one
+    // is the site quoting yesterday.
+    "/admin/rates": rates.data && rates.data.date !== pktDay(new Date()) ? "due" : undefined,
+  };
+}
+
+/** A count, or a plain dot for a job that is due. Nothing when neither. */
+function Badge({ of, className }: { of: Waiting[string]; className?: string }) {
+  if (!of) return null;
+  if (of === "due") {
+    return (
+      <span className={cn("grid h-5 w-5 place-items-center", className)}>
+        <span className="h-2.5 w-2.5 rounded-full bg-bridal ring-2 ring-card" aria-hidden="true" />
+        <span className="sr-only">, not published today</span>
+      </span>
+    );
+  }
+  return (
+    <span
+      className={cn(
+        "nums grid h-5 min-w-5 place-items-center rounded-full bg-bridal px-1.5 text-xs leading-none font-semibold text-ivory ring-2 ring-card",
+        className,
+      )}
+    >
+      {of > 99 ? "99+" : of}
+      <span className="sr-only"> waiting</span>
+    </span>
+  );
+}
 
 /* ------------------------------------------------------------------ *
  * The rail
  * ------------------------------------------------------------------ */
 
 /**
- * Eleven screens down the side, on a desktop.
+ * Eleven screens down the side, from a tablet up.
  *
  * They used to be eleven tabs across the top, which needs well over a
  * thousand pixels of a window that also has to hold the page title and the
@@ -148,51 +269,40 @@ const NAV: ReadonlyArray<{
  * cost a column and no height at all, every one of them is visible without
  * wrapping, and the labels are read rather than guessed from an icon.
  *
- * Only from lg up. A rail on a phone is a drawer, and a drawer is a tap
- * before anything happens; behind the counter the tiles below are faster.
+ * On a tablet the column is narrow and each label sits under its icon; from lg
+ * there is width for the two side by side. A phone has the bar at the bottom.
  */
-function SideRail({ email }: { email: string | null }) {
+function SideRail({ email, waiting }: { email: string | null; waiting: Waiting }) {
+  const foot =
+    "flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-2 text-xs text-warmgrey transition-colors hover:bg-champagne/30 hover:text-primary lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm";
+
   return (
-    <aside className="admin-rail sticky top-0 hidden h-screen w-60 shrink-0 flex-col lg:flex">
-      <div className="flex items-center gap-3 px-5 pt-6 pb-5">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-primary text-gold">
-          <Gem className="h-5 w-5" strokeWidth={1.4} />
-        </span>
-        <span>
-          <span className="block font-display text-lg leading-tight tracking-wide text-primary">
-            Al-Madina
-          </span>
-          <span className="block text-[10px] font-semibold tracking-[0.25em] text-gold-deep uppercase">
-            Admin
-          </span>
+    <aside className="admin-rail sticky top-0 hidden h-screen w-[5.5rem] shrink-0 flex-col md:flex lg:w-60">
+      <div className="flex items-center justify-center gap-3 px-3 pt-5 pb-4 lg:justify-start lg:px-5">
+        <Mark className="h-10 w-10 bg-primary text-gold" />
+        <span className="hidden font-display text-xl leading-tight font-medium text-primary lg:block">
+          Al-Madina Admin
         </span>
       </div>
 
       {/* Scrolls on a short window rather than pushing the account block off. */}
-      <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Admin sections">
+      <nav className="flex-1 overflow-y-auto px-2 pb-4 lg:px-3" aria-label="Admin sections">
         {NAV.map((item) => (
-          <RailLink key={item.to} {...item} />
+          <RailLink key={item.to} {...item} waiting={waiting[item.to]} />
         ))}
       </nav>
 
-      <div className="border-t border-ink/8 px-3 py-4">
+      <div className="border-t border-ink/8 px-2 py-3 lg:px-3">
         {email ? (
-          <p className="truncate px-2 pb-2 text-xs text-warmgrey" title={email}>
+          <p className="hidden truncate px-3 pb-1 text-xs text-warmgrey lg:block" title={email}>
             {email}
           </p>
         ) : null}
-        <a
-          href="/"
-          className="flex items-center gap-3 rounded-[10px] px-2 py-2 text-sm text-warmgrey transition-colors hover:bg-champagne/30 hover:text-primary"
-        >
+        <a href="/" className={foot}>
           <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
           View site
         </a>
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-sm text-warmgrey transition-colors hover:bg-champagne/30 hover:text-primary"
-        >
+        <button type="button" onClick={() => void signOut()} className={foot}>
           <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
           Sign out
         </button>
@@ -207,136 +317,186 @@ function RailLink({
   label,
   icon: Icon,
   tint,
-  exact,
-}: {
-  to: string;
-  label: string;
-  icon: ComponentType<{ className?: string }>;
-  tint: string;
-  exact?: boolean | undefined;
-}) {
+  waiting,
+}: Section & { waiting: Waiting[string] }) {
   return (
     <Link
       to={to}
-      activeOptions={{ exact: exact ?? false }}
-      className="mb-0.5 flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-medium text-warmgrey transition-colors hover:bg-champagne/30 hover:text-primary"
-      activeProps={{
-        className:
-          "bg-primary text-ivory hover:bg-primary hover:text-ivory shadow-[0_6px_16px_-10px_oklch(0.3_0.06_160/0.9)]",
-      }}
+      activeOptions={exactly(to)}
+      className="relative mb-0.5 flex min-h-11 flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-2 text-center text-xs leading-tight font-medium transition-colors lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:text-sm"
+      /* Two sets that never meet. The label's own grey used to be in the shared
+         class with ivory laid over it, and the stylesheet settled that in the
+         grey's favour: the name of the screen you were on could not be read. */
+      activeProps={{ className: "bg-primary text-ivory" }}
+      inactiveProps={{ className: "text-ink/75 hover:bg-champagne/30 hover:text-primary" }}
     >
-      {/* Asked of the link itself rather than inherited: on the green pill the
-          label turns ivory, and an icon that kept its own colour there would
-          be the one unreadable thing in the rail. */}
       {({ isActive }) => (
         <>
-          <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-gold" : tint)} />
+          <Icon
+            className={cn("h-5 w-5 shrink-0 lg:h-4 lg:w-4", isActive ? "text-gold" : tint)}
+            aria-hidden="true"
+          />
           {label}
+          <Badge of={waiting} className="absolute top-1 right-2 lg:static lg:ml-auto" />
         </>
       )}
     </Link>
   );
 }
 
+/** The diamond on its tile. */
+function Mark({ className }: { className?: string }) {
+  return (
+    <span className={cn("grid shrink-0 place-items-center rounded-[11px]", className)}>
+      <Gem className="h-5 w-5" strokeWidth={1.4} aria-hidden="true" />
+    </span>
+  );
+}
+
 /* ------------------------------------------------------------------ *
- * The phone and tablet header
+ * The phone
  * ------------------------------------------------------------------ */
 
-/**
- * The same eleven, above the page, where there is no room for a rail.
- *
- * Deep green chrome carrying the brand into the back office, with a gold
- * hairline under it. The storefront's restraint is the right call for
- * customers; behind the counter, a screen someone looks at every morning can
- * afford to look like it belongs to this shop.
- */
-function TopBar({ email }: { email: string | null }) {
+/** Whose panel this is, on one line, and the way back to the website. */
+function PhoneHeader() {
   return (
-    <header className="bg-gradient-to-br from-primary-deep via-primary to-primary-deep lg:hidden">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-4 px-4 py-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-gold/15 text-gold">
-            <Gem className="h-5 w-5" strokeWidth={1.4} />
-          </span>
-          <span>
-            <span className="block font-display text-lg leading-tight tracking-wide text-ivory">
-              Al-Madina
-            </span>
-            <span className="block text-[10px] font-semibold tracking-[0.25em] text-gold uppercase">
-              Admin
-            </span>
-          </span>
-        </div>
-
-        {/*
-          Eleven tabs laid out in a row need well over a thousand pixels, and a
-          phone offers 343. They used to be given `flex-1` and no way to wrap,
-          so each one was squeezed to a sliver of the width and the labels were
-          unreadable. On a phone they become a three-up grid of stacked
-          icon-and-label tiles — every tab visible without scrolling or hiding,
-          and a target big enough for a thumb. Three across rather than four
-          because a third of 343px is a roomier target than a quarter. From sm
-          up they sit in a single row, wrapping if the screen runs out.
-        */}
-        <nav className="order-3 grid w-full grid-cols-3 gap-1 sm:order-none sm:flex sm:w-auto sm:flex-wrap">
-          {NAV.map((item) => (
-            <NavTab key={item.to} {...item} />
-          ))}
-        </nav>
-
-        <div className="ml-auto flex items-center gap-4 text-xs">
-          {/*
-            The site link used to disappear below sm, which is the one place
-            someone is most likely to want it — checking on a phone whether an
-            edit came out right. It keeps its label where there is room and
-            falls back to the icon alone, still a full-sized target.
-          */}
-          <a
-            href="/"
-            title="View site"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-2 text-champagne/70 transition-colors hover:text-gold sm:min-h-0 sm:px-0"
-          >
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">View site</span>
-            <span className="sr-only sm:hidden">View site</span>
-          </a>
-          <span className="hidden text-champagne/60 md:inline">{email}</span>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-gold/40 px-3 font-medium text-champagne transition-colors hover:bg-gold hover:text-primary sm:min-h-0 sm:py-1.5"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            Sign out
-          </button>
-        </div>
-      </div>
-      <div className="h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent" />
+    <header className="flex h-14 items-center gap-2.5 bg-primary pr-1.5 pl-4 md:hidden">
+      <Mark className="h-8 w-8 bg-gold/15 text-gold" />
+      <span className="font-display text-lg font-medium text-ivory">Al-Madina Admin</span>
+      <a
+        href="/"
+        className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm text-champagne transition-colors hover:text-gold"
+      >
+        View site
+        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+      </a>
     </header>
   );
 }
 
-function NavTab({
-  to,
-  exact,
+const tab =
+  "flex h-full w-full flex-col items-center justify-center gap-0.5 text-xs leading-tight transition-colors";
+const tabActive = "font-semibold text-primary";
+const tabIdle = "font-medium text-ink/70";
+
+/** The icon of a tab, in a green lozenge on the one you are on. */
+function TabIcon({
   icon: Icon,
-  label,
+  active,
+  waiting,
 }: {
-  to: string;
-  exact?: boolean | undefined;
-  icon: ComponentType<{ className?: string }>;
-  label: string;
+  icon: Section["icon"];
+  active: boolean;
+  waiting: Waiting[string];
 }) {
   return (
-    <Link
-      to={to}
-      activeOptions={{ exact: exact ?? false }}
-      className="inline-flex flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-2.5 text-[11px] leading-tight font-medium text-champagne/70 transition-colors hover:bg-ivory/10 hover:text-ivory sm:flex-row sm:gap-2 sm:px-3 sm:py-2 sm:text-sm"
-      activeProps={{ className: "bg-gold text-primary hover:bg-gold hover:text-primary" }}
+    <span
+      className={cn(
+        "relative grid h-7 w-14 place-items-center rounded-full transition-colors",
+        active && "bg-primary text-gold",
+      )}
     >
-      <Icon className="h-4 w-4 shrink-0" />
-      {label}
-    </Link>
+      <Icon className="h-5 w-5" aria-hidden="true" />
+      <Badge of={waiting} className="absolute -top-1 left-9" />
+    </span>
+  );
+}
+
+/**
+ * The sections, under the thumb.
+ *
+ * They were a grid of eleven tiles at the top of every screen, which was
+ * three hundred pixels to scroll past to reach the work and the same three
+ * hundred to scroll back up through to go anywhere else. Pinned to the foot,
+ * the four that are opened every day are one tap from anywhere on any screen
+ * and cost the page a single line. The other seven are a tap behind More,
+ * which carries their counts so that nothing waits there unseen.
+ */
+function BottomBar({ email, waiting }: { email: string | null; waiting: Waiting }) {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  const daily = NAV.filter((item) => item.daily);
+  const rest = NAV.filter((item) => !item.daily);
+  const inMore = rest.some((item) => pathname.startsWith(item.to));
+  const waitingInMore = rest.reduce((sum, item) => sum + (Number(waiting[item.to]) || 0), 0);
+
+  return (
+    <>
+      <nav
+        aria-label="Admin sections"
+        className="fixed inset-x-0 bottom-0 z-30 grid h-[var(--admin-nav)] grid-cols-5 border-t border-ink/10 bg-card pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-18px_oklch(0.22_0.006_80/0.5)] md:hidden"
+      >
+        {daily.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            activeOptions={exactly(item.to)}
+            className={tab}
+            activeProps={{ className: tabActive }}
+            inactiveProps={{ className: tabIdle }}
+          >
+            {({ isActive }) => (
+              <>
+                <TabIcon icon={item.icon} active={isActive} waiting={waiting[item.to]} />
+                {item.label}
+              </>
+            )}
+          </Link>
+        ))}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className={cn(tab, inMore ? tabActive : tabIdle)}
+        >
+          <TabIcon icon={LayoutGrid} active={inMore} waiting={waitingInMore} />
+          More
+        </button>
+      </nav>
+
+      <Drawer open={open} onOpenChange={setOpen} shouldScaleBackground={false}>
+        <DrawerContent className="rounded-t-[20px] border-0 bg-ivory px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:hidden">
+          <DrawerTitle className="sr-only">More sections</DrawerTitle>
+          <DrawerDescription className="sr-only">
+            The other admin screens, the website and signing out.
+          </DrawerDescription>
+
+          <nav className="mt-4 grid grid-cols-2 gap-2" aria-label="More sections">
+            {rest.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className="flex min-h-14 items-center gap-3 rounded-[12px] border px-3.5 text-sm font-medium"
+                activeProps={{ className: "border-primary bg-primary text-ivory" }}
+                inactiveProps={{ className: "border-ink/8 bg-card text-ink" }}
+              >
+                {({ isActive }) => (
+                  <>
+                    <item.icon
+                      className={cn("h-5 w-5 shrink-0", isActive ? "text-gold" : item.tint)}
+                      aria-hidden="true"
+                    />
+                    {item.label}
+                    <Badge of={waiting[item.to]} className="ml-auto" />
+                  </>
+                )}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-ink/8 pt-3">
+            <p className="min-w-0 truncate text-[13px] text-warmgrey">{email}</p>
+            <Button variant="outline" onClick={() => void signOut()}>
+              <LogOut aria-hidden="true" />
+              Sign out
+            </Button>
+          </div>
+        </DrawerContent>
+      </Drawer>
+    </>
   );
 }
 
@@ -357,12 +517,9 @@ function Centred({ children }: { children: ReactNode }) {
  * ground. Giving the form its own surface keeps all of those correct instead of
  * re-colouring each one and missing some.
  */
-function Panel({ children }: { children: ReactNode }) {
+function Sheet({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-[18px] bg-card shadow-[var(--shadow-lift)]">
-      <div className="h-1 bg-gradient-to-r from-gold via-champagne to-gold" aria-hidden="true" />
-      <div className="p-8">{children}</div>
-    </div>
+    <div className="rounded-[18px] bg-card p-6 shadow-[var(--shadow-lift)] sm:p-8">{children}</div>
   );
 }
 
@@ -400,12 +557,10 @@ function SignInScreen({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <Centred>
-      <Panel>
-        <h1 className="font-display text-3xl font-light tracking-wide text-primary">
-          Al-Madina Admin
-        </h1>
-        {/* ink/70 not warmgrey: warmgrey lands at 3.96:1 on white, under AA. */}
-        <p className="mt-2 text-sm text-ink/70">Staff sign-in.</p>
+      <Sheet>
+        <Mark className="mx-auto h-12 w-12 bg-primary text-gold" />
+        <h1 className="mt-4 font-display text-3xl font-medium text-primary">Al-Madina Admin</h1>
+        <p className="mt-1 text-sm text-ink/75">Staff sign-in</p>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 space-y-4 text-left">
           <div>
@@ -443,11 +598,10 @@ function SignInScreen({ onSignedIn }: { onSignedIn: () => void }) {
             Sign in
           </Button>
         </form>
-      </Panel>
+      </Sheet>
 
-      <p className="mt-6 text-xs leading-relaxed text-champagne/70">
-        Accounts are created in the Supabase dashboard, not here. There is no sign-up and no
-        password reset by design — ask whoever administers the project.
+      <p className="mt-6 text-sm leading-relaxed text-champagne">
+        Locked out? Ask whoever looks after the website for a new password.
       </p>
     </Centred>
   );
@@ -456,18 +610,16 @@ function SignInScreen({ onSignedIn }: { onSignedIn: () => void }) {
 function NotAdminScreen({ email, error }: { email: string | null; error: string | null }) {
   return (
     <Centred>
-      <Panel>
-        <h1 className="font-display text-2xl font-light tracking-wide text-primary">
-          Not an administrator
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-ink/70">
+      <Sheet>
+        <h1 className="font-display text-2xl font-medium text-primary">Not an administrator</h1>
+        <p className="mt-3 text-sm leading-relaxed text-ink/75">
           {error ??
             `${email ?? "This account"} is signed in but is not listed as staff, so there is nothing here to show.`}
         </p>
         <Button variant="outline" className="mt-6" onClick={() => void signOut()}>
           Sign out
         </Button>
-      </Panel>
+      </Sheet>
     </Centred>
   );
 }

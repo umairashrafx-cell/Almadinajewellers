@@ -11,8 +11,11 @@ import {
   EmptyState,
   FilterPills,
   Flash,
+  Meta,
   PageHeading,
   StatCard,
+  StatRow,
+  Words,
   toneBar,
   useFlash,
 } from "@/components/admin/ui";
@@ -114,22 +117,25 @@ function ReviewsScreen() {
 
   return (
     <>
-      <PageHeading
-        title="Reviews"
-        hint="Nothing appears on the website until you publish it here. Star ratings in Google are built from what you approve, so publish only what a real customer wrote."
-      />
+      <PageHeading title="Reviews" />
 
-      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <StatRow>
         <StatCard
-          label="Waiting for you"
+          label="Waiting"
           value={waiting.length}
           tone={waiting.length > 0 ? "bridal" : "settled"}
           hint={waiting.length > 0 ? "Not visible to anyone yet" : "Nothing to read"}
           icon={MessageSquareQuote}
         />
-        <StatCard label="Published" value={published.length} tone="settled" />
-        <StatCard label="Average rating" value={average} tone="contact" hint="Across published" />
-      </div>
+        <StatCard label="Published" value={published.length} tone="settled" icon={Check} />
+        <StatCard
+          label="Average"
+          value={average}
+          tone="contact"
+          hint="Across published"
+          icon={Star}
+        />
+      </StatRow>
 
       <FilterPills
         label="Show which reviews"
@@ -150,7 +156,7 @@ function ReviewsScreen() {
       {isPending ? (
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-44 w-full rounded-xl" />
+            <Skeleton key={i} className="h-44 w-full rounded-[14px]" />
           ))}
         </div>
       ) : shown.length === 0 ? (
@@ -171,11 +177,10 @@ function ReviewsScreen() {
               }
             : {})}
         >
-          Reviews arrive as customers leave them on a product page. None of them shows on the
-          website until it is published here.
+          Reviews arrive from the product pages and stay hidden until you publish them.
         </EmptyState>
       ) : (
-        <ul className="space-y-4">
+        <ul className="space-y-3">
           {shown.map((review) => (
             <ReviewCard
               key={review.id}
@@ -218,48 +223,49 @@ function ReviewCard({
       <Card className="relative overflow-hidden">
         <span className={cn("absolute inset-y-0 left-0 w-1", toneBar(tone))} aria-hidden="true" />
 
-        <div className="p-5 pl-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-0.5" aria-hidden="true">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star
-                      key={i}
-                      className={cn(
-                        "h-4 w-4",
-                        i < review.rating ? "fill-gold text-gold" : "text-gold/30",
-                      )}
-                      strokeWidth={1.5}
-                    />
-                  ))}
-                </span>
+        <div className="p-4 pl-5 sm:p-5 sm:pl-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold break-words text-ink">{review.name}</p>
+              <p className="mt-1.5 inline-flex items-center gap-0.5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star
+                    key={i}
+                    className={cn(
+                      "h-4 w-4",
+                      i < review.rating ? "fill-gold text-gold" : "text-gold/30",
+                    )}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                ))}
                 <span className="sr-only">{review.rating} out of 5</span>
-                <span className="font-semibold text-primary">{review.name}</span>
-                <Chip tone={tone}>{review.status}</Chip>
-                {review.verified_purchase ? (
-                  <Chip tone="settled">
-                    <BadgeCheck className="mr-1 inline h-3 w-3" strokeWidth={2} />
-                    Verified
-                  </Chip>
-                ) : null}
               </p>
-              <p className="nums mt-1 text-xs text-warmgrey">
-                {review.product_sku}
-                {review.city ? ` · ${review.city}` : ""} · {formatEnquiryDate(review.created_at)}
-              </p>
+              <Meta
+                items={[review.product_sku, review.city, formatEnquiryDate(review.created_at)]}
+              />
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <Chip tone={tone}>
+                {FILTERS.find((f) => f.key === review.status)?.label ?? review.status}
+              </Chip>
+              {review.verified_purchase ? (
+                <Chip tone="settled">
+                  <BadgeCheck className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  Verified
+                </Chip>
+              ) : null}
             </div>
           </div>
 
-          <p className="mt-4 whitespace-pre-wrap rounded-lg bg-champagne/25 px-4 py-3 text-sm leading-relaxed text-ink">
-            {review.body}
-          </p>
+          <div className="mt-4">
+            <Words>{review.body}</Words>
+          </div>
 
           {review.order_reference ? (
-            <p className="nums mt-3 text-xs text-warmgrey">
-              Order reference given:{" "}
-              <span className="font-semibold text-primary">{review.order_reference}</span> — check
-              it on the Orders screen before marking this verified.
+            <p className="nums mt-3 text-[13px] text-warmgrey">
+              Order given: <span className="font-semibold text-ink">{review.order_reference}</span>.
+              Find it in Orders before marking this verified.
             </p>
           ) : null}
 
@@ -268,7 +274,7 @@ function ReviewCard({
             takes the full width and nothing else is filled in. The rest are
             outlines, and Delete keeps to the far end on its own.
           */}
-          <div className="mt-5 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin text-warmgrey" aria-hidden="true" />
             ) : null}
@@ -304,14 +310,14 @@ function ReviewCard({
               onClick={() => onModerate(review.status, !review.verified_purchase)}
               className={secondary}
             >
-              {review.verified_purchase ? "Unmark verified" : "Mark verified purchase"}
+              {review.verified_purchase ? "Unmark verified" : "Mark verified"}
             </button>
 
             <ConfirmButton
               busy={busy}
               question="Delete for good?"
               onConfirm={onDelete}
-              className="sm:ml-auto"
+              className="ml-auto"
             />
           </div>
         </div>

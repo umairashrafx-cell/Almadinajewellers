@@ -1,20 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ruler, Sparkles } from "lucide-react";
+import { Mic, Sparkles } from "lucide-react";
 
 import {
   Banner,
   Card,
   Chip,
+  ContactLinks,
   EmptyState,
   FilterPills,
   Flash,
+  Meta,
   PageHeading,
-  PhoneLink,
   StatCard,
+  StatRow,
   StatusSelect,
-  WhatsAppLink,
+  Words,
+  readable,
   toneBar,
   useFlash,
 } from "@/components/admin/ui";
@@ -81,12 +84,9 @@ function CustomOrdersScreen() {
 
   return (
     <>
-      <PageHeading
-        title="Custom orders"
-        hint="Ideas people have sent in — a picture, a description, a voice note, or all three. Listen or look first, then call: most of these are a conversation, not an order."
-      />
+      <PageHeading title="Custom orders" />
 
-      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <StatRow>
         <StatCard
           label="Waiting for you"
           value={open.length}
@@ -94,9 +94,8 @@ function CustomOrdersScreen() {
           hint={open.length > 0 ? "Nobody has been called yet" : "All caught up"}
           icon={Sparkles}
         />
-        <StatCard label="With a voice note" value={withVoice} tone="contact" hint="Listen first" />
-        <StatCard label="All time" value={all.length} tone="neutral" />
-      </div>
+        <StatCard label="With a voice note" value={withVoice} tone="contact" icon={Mic} />
+      </StatRow>
 
       <FilterPills
         label="Show which custom orders"
@@ -116,7 +115,7 @@ function CustomOrdersScreen() {
       {isPending ? (
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-56 w-full rounded-xl" />
+            <Skeleton key={i} className="h-56 w-full rounded-[14px]" />
           ))}
         </div>
       ) : shown.length === 0 ? (
@@ -137,11 +136,10 @@ function CustomOrdersScreen() {
               }
             : {})}
         >
-          These arrive from the Custom Order page on the website — a picture, a description, a voice
-          note, or all three.
+          These arrive from the Custom Order page on the website.
         </EmptyState>
       ) : (
-        <ul className="space-y-4">
+        <ul className="space-y-3">
           {shown.map((order) => (
             <EnquiryCard
               key={order.id}
@@ -191,36 +189,47 @@ function EnquiryCard({
       <Card className="relative overflow-hidden">
         <span className={cn("absolute inset-y-0 left-0 w-1", toneBar(tone))} aria-hidden="true" />
 
-        <div className="p-5 pl-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="flex flex-wrap items-center gap-2">
-                <span className="nums font-semibold tracking-widest text-primary">
-                  {order.reference}
-                </span>
-                <Chip tone={tone}>{order.status}</Chip>
-              </p>
-              <p className="mt-1 text-sm text-ink">
-                {order.name}
-                {order.city ? ` · ${order.city}` : ""}
-              </p>
-              <p className="nums mt-1 text-xs text-warmgrey">
-                {formatEnquiryDate(order.created_at)}
-              </p>
+        <div className="p-4 pl-5 sm:p-5 sm:pl-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold break-words text-ink">{order.name}</p>
+              <Meta
+                items={[
+                  <span className="font-medium text-ink">{order.reference}</span>,
+                  order.city,
+                  formatEnquiryDate(order.created_at),
+                  <span className="sm:hidden">{order.phone}</span>,
+                ]}
+              />
             </div>
-
-            <div className="flex flex-wrap gap-2">
-              {order.category_slug ? <Chip tone="product">{order.category_slug}</Chip> : null}
-              {order.size ? (
-                <Chip tone="neutral">
-                  <Ruler className="mr-1 inline h-3 w-3" strokeWidth={2} />
-                  {order.size}
-                </Chip>
-              ) : null}
-            </div>
+            <Chip tone={tone}>
+              {STATUSES.find((s) => s.key === order.status)?.label ?? order.status}
+            </Chip>
           </div>
 
-          <div className="mt-4 grid gap-4 md:grid-cols-[160px_minmax(0,1fr)]">
+          {order.category_slug || order.size ? (
+            <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+              {order.category_slug ? (
+                <div>
+                  <dt className="text-[13px] text-warmgrey">Wants</dt>
+                  <dd className="text-ink">{readable(order.category_slug)}</dd>
+                </div>
+              ) : null}
+              {order.size ? (
+                <div>
+                  <dt className="text-[13px] text-warmgrey">Size</dt>
+                  <dd className="nums text-ink">{order.size}</dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
+
+          <div
+            className={cn(
+              "mt-4 grid gap-4",
+              order.image_path && "sm:grid-cols-[160px_minmax(0,1fr)]",
+            )}
+          >
             {order.image_path ? (
               <div>
                 {imageUrl ? (
@@ -228,24 +237,22 @@ function EnquiryCard({
                     <img
                       src={imageUrl}
                       alt={`Reference picture sent with ${order.reference}`}
-                      className="h-40 w-full rounded-lg border border-gold/25 object-cover transition-opacity hover:opacity-90"
+                      className="h-48 w-full rounded-[10px] object-cover transition-opacity hover:opacity-90 sm:h-40"
                     />
                   </a>
                 ) : (
-                  <Skeleton className="h-40 w-full rounded-lg" />
+                  <Skeleton className="h-48 w-full rounded-[10px] sm:h-40" />
                 )}
               </div>
             ) : null}
 
             <div className="min-w-0">
               {order.description ? (
-                <p className="whitespace-pre-wrap rounded-lg bg-champagne/25 px-4 py-3 text-sm leading-relaxed text-ink">
-                  {order.description}
-                </p>
+                <Words>{order.description}</Words>
               ) : (
-                <p className="text-sm italic text-warmgrey">
-                  Nothing written — {order.voice_path ? "listen to the voice note" : "picture only"}
-                  .
+                <p className="text-sm text-warmgrey">
+                  Nothing written.{" "}
+                  {order.voice_path ? "Listen to the voice note." : "Picture only."}
                 </p>
               )}
 
@@ -263,13 +270,11 @@ function EnquiryCard({
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <PhoneLink phone={order.phone} />
-            <WhatsAppLink digits={wa} />
-
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink/8 pt-4">
+            <ContactLinks phone={order.phone} digits={wa} />
             <StatusSelect
               id={`status-${order.id}`}
-              label="Enquiry"
+              label="Status"
               value={order.status}
               options={STATUSES}
               busy={busy}

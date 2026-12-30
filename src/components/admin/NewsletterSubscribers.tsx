@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, Copy, Mail } from "lucide-react";
 
-import { Banner, Card, ConfirmButton } from "@/components/admin/ui";
+import { Banner, Card, ConfirmButton, blockTitle } from "@/components/admin/ui";
 import { deleteSubscriber, fetchSubscribers, formatEnquiryDate } from "@/lib/admin";
 import { ButtonIcon, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -50,25 +50,25 @@ export function NewsletterSubscribers() {
   }
 
   return (
-    <section className="mt-12" aria-labelledby="newsletter-heading">
+    <section className="mt-8" aria-labelledby="newsletter-heading">
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-4 p-5">
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-enquiry-tint text-enquiry">
+        <div className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-enquiry-tint text-enquiry">
             <Mail className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
           </span>
-          <div className="min-w-0 flex-1">
-            <h2 id="newsletter-heading" className="font-medium text-ink">
+          <div className="min-w-0 flex-[1_1_12rem]">
+            <h2 id="newsletter-heading" className={blockTitle}>
               Newsletter subscribers
             </h2>
             <p className="nums text-sm text-warmgrey">
               {isPending
                 ? "Loading…"
                 : subscribers.length === 1
-                  ? "1 person signed up from the home page"
-                  : `${subscribers.length} people signed up from the home page`}
+                  ? "1 person signed up"
+                  : `${subscribers.length} people signed up`}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <button
               type="button"
               onClick={() => void copyAll()}
@@ -78,7 +78,7 @@ export function NewsletterSubscribers() {
               <ButtonIcon tone={copied ? "settled" : "gold"}>
                 {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
               </ButtonIcon>
-              {copied ? "Copied" : "Copy all emails"}
+              {copied ? "Copied" : "Copy all"}
             </button>
             <button
               type="button"
@@ -108,11 +108,14 @@ export function NewsletterSubscribers() {
         ) : null}
 
         {open && subscribers.length > 0 ? (
-          <ul className="divide-y divide-gold/15 border-t border-gold/15">
+          <ul className="divide-y divide-ink/8 border-t border-ink/8">
             {subscribers.map((subscriber) => {
               const busy = remove.isPending && remove.variables === subscriber.id;
               return (
-                <li key={subscriber.id} className="flex items-center gap-3 px-5 py-3">
+                <li
+                  key={subscriber.id}
+                  className="flex flex-wrap items-center gap-3 px-4 py-2.5 sm:px-5"
+                >
                   <div className="min-w-0 flex-1">
                     <a
                       href={`mailto:${subscriber.email}`}
@@ -120,17 +123,17 @@ export function NewsletterSubscribers() {
                     >
                       {subscriber.email}
                     </a>
-                    <p className="nums text-xs text-warmgrey">
+                    <p className="nums text-[13px] text-warmgrey">
                       {formatEnquiryDate(subscriber.created_at)}
                     </p>
                   </div>
                   <ConfirmButton
-                    label="Remove"
+                    iconOnly
+                    label={`Remove ${subscriber.email}`}
                     question="Remove them?"
                     confirmLabel="Yes, remove"
                     busy={busy}
                     onConfirm={() => remove.mutate(subscriber.id)}
-                    className="shrink-0"
                   />
                 </li>
               );

@@ -4,7 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Loader2, Plus, RotateCcw, Save, Search, Trash2 } from "lucide-react";
 
 import { PrintBillButton } from "@/components/admin/PrintBill";
-import { Banner, Card, Chip, ConfirmButton, PageHeading } from "@/components/admin/ui";
+import {
+  Banner,
+  Card,
+  Chip,
+  ConfirmButton,
+  Meta,
+  PageHeading,
+  blockTitle,
+} from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -67,10 +75,10 @@ const blankRows = (mode: Mode) => Array.from({ length: EMPTY_ROWS }, () => blank
 const grams = (value: number) => `${value.toFixed(3)} g`;
 const rupees = (value: number) => formatPKR(Math.round(value));
 
-/** "16 September 2026 · 3:40 pm", in the shop's clock. */
+/** "16 September 2026, 3:40 pm", in the shop's clock. */
 function stamp(iso: string): string {
   const parts = rateStampParts(iso);
-  return parts ? `${parts.date} · ${parts.time}` : "";
+  return parts ? `${parts.date}, ${parts.time}` : "";
 }
 
 const SAVED_KEY = ["counter-calculations"] as const;
@@ -182,22 +190,18 @@ function CalculatorScreen() {
     return rate ? [{ karat: board.karat, name: board.name, perTola: rate.perTola }] : [];
   });
 
+  /* Weighed but missing another figure, so not in the total. */
+  const unfinished = current.filter((row, i) => row.weight.trim() !== "" && !lines[i]).length;
+
   return (
     <>
-      <PageHeading
-        title="Calculator"
-        hint={
-          selling
-            ? "Selling: polish is added to the weight at so many grams per tola, and the total is charged at the rate."
-            : "Buying: kaat is taken off in rati per tola (96 rati to a tola) to reach the 24k weight, which is paid at the rate."
-        }
-      >
+      <PageHeading title="Calculator">
         {/* Which way round the counter is working — the first thing chosen
             on this screen, so on a phone it takes the width. */}
         <div
           role="tablist"
           aria-label="Calculator"
-          className="flex w-full rounded-lg border border-gold/30 bg-card p-1 sm:inline-flex sm:w-auto"
+          className="flex w-full rounded-full border border-ink/10 bg-card p-1 sm:inline-flex sm:w-auto"
         >
           {(["selling", "buying"] as const).map((value) => (
             <button
@@ -207,8 +211,8 @@ function CalculatorScreen() {
               aria-selected={mode === value}
               onClick={() => setMode(value)}
               className={cn(
-                "min-h-12 flex-1 rounded-md px-6 text-lg font-medium capitalize transition-colors sm:flex-none",
-                mode === value ? "bg-primary text-ivory" : "text-warmgrey hover:text-primary",
+                "min-h-11 flex-1 rounded-full px-7 text-base font-medium capitalize transition-colors sm:flex-none",
+                mode === value ? "bg-primary text-ivory" : "text-ink/75 hover:text-primary",
               )}
             >
               {value}
@@ -218,18 +222,23 @@ function CalculatorScreen() {
       </PageHeading>
 
       {boardRates.length > 0 ? (
-        <div className="mb-4 flex flex-wrap items-center gap-2 text-base">
-          <span className="text-warmgrey">Use today's rate:</span>
-          {boardRates.map((rate) => (
-            <button
-              key={rate.karat}
-              type="button"
-              onClick={() => applyRate(rate.perTola)}
-              className="nums rounded-full border border-gold/40 bg-champagne/20 px-4 py-2 font-medium text-ink transition-colors hover:border-gold hover:bg-gold/20"
-            >
-              {rate.karat} · {rupees(rate.perTola)}
-            </button>
-          ))}
+        <div className="mb-4">
+          <p className="mb-2 text-sm text-warmgrey">Use a rate from the board</p>
+          <div className="grid grid-cols-3 gap-2 sm:flex">
+            {boardRates.map((rate) => (
+              <button
+                key={rate.karat}
+                type="button"
+                onClick={() => applyRate(rate.perTola)}
+                className="nums min-h-12 rounded-full border border-gold/40 bg-card px-2 py-1.5 text-center leading-tight text-ink transition-colors hover:border-gold hover:bg-champagne/40 sm:px-6"
+              >
+                <span className="block text-xs text-warmgrey">{rate.karat}</span>
+                <span className="block text-sm font-semibold">
+                  {rate.perTola.toLocaleString("en-US")}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
 
@@ -241,15 +250,13 @@ function CalculatorScreen() {
 
           return (
             <Card key={row.id} className="p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="nums text-sm font-semibold uppercase tracking-widest text-warmgrey">
-                  Line {index + 1}
-                </span>
+              <div className="-mt-2 mb-1 flex items-center justify-between">
+                <span className="nums text-sm font-semibold text-ink">Line {index + 1}</span>
                 <button
                   type="button"
                   onClick={() => removeRow(row.id)}
                   aria-label={`Remove line ${index + 1}`}
-                  className="-mr-2 grid h-9 w-9 place-items-center rounded-md text-warmgrey transition-colors hover:bg-destructive/10 hover:text-destructive"
+                  className="-mr-3 grid h-11 w-11 place-items-center rounded-full text-warmgrey transition-colors hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -258,7 +265,7 @@ function CalculatorScreen() {
               {/* Two up on a phone, with the rate under them; one row from sm. */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <div>
-                  <Label htmlFor={`weight-${row.id}`} className="text-base text-warmgrey">
+                  <Label htmlFor={`weight-${row.id}`} className="text-sm text-ink/75">
                     Weight (g)
                   </Label>
                   <Input
@@ -269,11 +276,11 @@ function CalculatorScreen() {
                     step="0.01"
                     value={row.weight}
                     onChange={(e) => update(row.id, { weight: e.target.value })}
-                    className="nums mt-1.5 h-14 text-2xl md:h-14 md:text-2xl"
+                    className="nums mt-1.5 h-12 text-xl md:h-12 md:text-xl"
                   />
                 </div>
                 <div>
-                  <Label htmlFor={`factor-${row.id}`} className="text-base text-warmgrey">
+                  <Label htmlFor={`factor-${row.id}`} className="text-sm text-ink/75">
                     {factorLabel}
                   </Label>
                   <Input
@@ -286,11 +293,11 @@ function CalculatorScreen() {
                     value={row.factor}
                     onChange={(e) => update(row.id, { factor: e.target.value })}
                     aria-invalid={kaatTooHigh || undefined}
-                    className="nums mt-1.5 h-14 text-2xl md:h-14 md:text-2xl"
+                    className="nums mt-1.5 h-12 text-xl md:h-12 md:text-xl"
                   />
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <Label htmlFor={`rate-${row.id}`} className="text-base text-warmgrey">
+                  <Label htmlFor={`rate-${row.id}`} className="text-sm text-ink/75">
                     Rate per tola (Rs.)
                   </Label>
                   <Input
@@ -303,7 +310,7 @@ function CalculatorScreen() {
                     // A blank rate follows the line above; the placeholder says so.
                     placeholder={inherited ? `${inherited.toLocaleString("en-US")} (same)` : ""}
                     onChange={(e) => update(row.id, { rate: e.target.value })}
-                    className="nums mt-1.5 h-14 text-2xl md:h-14 md:text-2xl"
+                    className="nums mt-1.5 h-12 text-xl md:h-12 md:text-xl"
                   />
                 </div>
               </div>
@@ -314,39 +321,32 @@ function CalculatorScreen() {
                 </p>
               ) : null}
 
-              <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-gold/15 pt-3 text-lg sm:text-xl">
-                <div>
-                  <dt className="text-xs uppercase tracking-wider text-warmgrey sm:text-sm">
-                    {selling ? "Polish" : "Kaat"}
-                  </dt>
-                  <dd className="nums mt-0.5">{line ? grams(line.extra) : "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs uppercase tracking-wider text-warmgrey sm:text-sm">
-                    {billedLabel}
-                  </dt>
-                  <dd className="nums mt-0.5">{line ? grams(line.billed) : "—"}</dd>
-                </div>
-                <div className="text-right">
-                  <dt className="text-xs uppercase tracking-wider text-warmgrey sm:text-sm">
-                    Amount
-                  </dt>
-                  <dd
-                    className={cn(
-                      "nums mt-0.5 font-display text-xl leading-tight sm:text-3xl",
-                      line ? "text-primary" : "text-warmgrey/50",
-                    )}
-                  >
-                    {line ? rupees(line.amount) : "—"}
-                  </dd>
-                </div>
-              </dl>
+              {/* Only once there is something to say. Three dashes under every
+                  empty line pushed the total off the bottom of a phone. */}
+              {line ? (
+                <dl className="nums mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-ink/8 pt-3">
+                  <div>
+                    <dt className="text-[13px] text-warmgrey">{selling ? "Polish" : "Kaat"}</dt>
+                    <dd className="text-base">{grams(line.extra)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[13px] text-warmgrey">{billedLabel}</dt>
+                    <dd className="text-base">{grams(line.billed)}</dd>
+                  </div>
+                  <div className="ml-auto text-right">
+                    <dt className="text-[13px] text-warmgrey">Amount</dt>
+                    <dd className="text-lg leading-tight font-semibold text-primary sm:text-xl">
+                      {rupees(line.amount)}
+                    </dd>
+                  </div>
+                </dl>
+              ) : null}
             </Card>
           );
         })}
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={addRow}>
           <Plus aria-hidden="true" />
           Add line
@@ -355,58 +355,53 @@ function CalculatorScreen() {
           <RotateCcw aria-hidden="true" />
           Clear
         </Button>
+        {unfinished > 0 ? (
+          <p className="text-sm font-medium text-warning" aria-live="polite">
+            {unfinished} {unfinished === 1 ? "line is" : "lines are"} not in the total: a figure is
+            missing.
+          </p>
+        ) : null}
+      </div>
+
+      {lastSaved ? (
+        <Banner tone="ok" className="mt-4">
+          <span className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              Saved for {lastSaved.customer_name} on {stamp(lastSaved.created_at)}.
+            </span>
+            <PrintBillButton calc={lastSaved} />
+          </span>
+        </Banner>
+      ) : null}
+
+      {/*
+        The answer, kept in sight while the lines above it are typed. It was
+        three screens down a phone, so every change to a weight meant scrolling
+        to see what it came to and back up to change it again.
+      */}
+      <Card className="sticky bottom-[calc(var(--admin-nav)+0.5rem)] z-20 mt-4 flex items-center justify-between gap-4 p-4 shadow-[var(--shadow-lift)] sm:px-6">
+        <div className="nums min-w-0">
+          <p className="text-[13px] text-warmgrey">{selling ? "Customer pays" : "We pay"}</p>
+          <p className="text-2xl leading-tight font-semibold text-primary sm:text-3xl">
+            {rupees(totals.amount)}
+          </p>
+          <Meta
+            items={[
+              `${grams(totals.weight)} in all`,
+              `${grams(totals.billed)} ${selling ? "with polish" : "as 24k"}`,
+            ]}
+          />
+        </div>
         <Button
           onClick={() => {
             setLastSaved(null);
             setSaving(true);
           }}
           disabled={counted.length === 0}
-          className="sm:ml-auto"
         >
           <Save aria-hidden="true" />
           Save
         </Button>
-      </div>
-
-      {lastSaved ? (
-        <Banner tone="ok" className="mt-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span>
-              Saved for {lastSaved.customer_name} on {stamp(lastSaved.created_at)}.
-            </span>
-            <PrintBillButton calc={lastSaved} />
-          </div>
-        </Banner>
-      ) : null}
-
-      <Card className="mt-6 overflow-hidden">
-        <div className="h-1 bg-gradient-to-r from-gold via-champagne to-gold" aria-hidden="true" />
-        <dl className="grid gap-4 p-5 sm:grid-cols-3">
-          <div>
-            <dt className="text-sm font-semibold uppercase tracking-widest text-warmgrey">
-              Total weight
-            </dt>
-            <dd className="nums mt-1 text-3xl">{grams(totals.weight)}</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-semibold uppercase tracking-widest text-warmgrey">
-              {selling ? "With polish" : "24k weight"}
-            </dt>
-            <dd className="nums mt-1 text-3xl">{grams(totals.billed)}</dd>
-          </div>
-          <div className="sm:text-right">
-            <dt className="text-sm font-semibold uppercase tracking-widest text-warmgrey">
-              {selling ? "Customer pays" : "We pay"}
-            </dt>
-            <dd className="nums mt-1 font-display text-4xl font-light text-primary lg:text-5xl">
-              {rupees(totals.amount)}
-            </dd>
-          </div>
-        </dl>
-        <p className="border-t border-gold/15 px-5 py-3 text-base text-muted-foreground">
-          {counted.length} of {current.length} lines counted. A line is left out until its weight,{" "}
-          {selling ? "polish" : "kaat"} and rate are all filled in.
-        </p>
       </Card>
 
       <SaveDialog
@@ -482,14 +477,13 @@ function SaveDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="max-w-sm">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-[18px]">
         <form onSubmit={onSubmit}>
           <DialogHeader>
-            <DialogTitle>Save calculation</DialogTitle>
+            <DialogTitle className={blockTitle}>Save calculation</DialogTitle>
             <DialogDescription>
-              {mode === "selling" ? "Selling" : "Buying"} · {lines.length}{" "}
-              {lines.length === 1 ? "line" : "lines"} · {rupees(totals.amount)}. Today's date and
-              time are saved with it.
+              {mode === "selling" ? "Selling" : "Buying"}, {lines.length}{" "}
+              {lines.length === 1 ? "line" : "lines"}, {rupees(totals.amount)}
             </DialogDescription>
           </DialogHeader>
 
@@ -547,14 +541,14 @@ function SavedCalculations() {
   );
 
   return (
-    <section className="mt-12" aria-labelledby="saved-heading">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <h2 id="saved-heading" className="font-display text-2xl font-light text-primary">
+    <section className="mt-10" aria-labelledby="saved-heading">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="saved-heading" className={blockTitle}>
           Saved calculations
         </h2>
         <div className="relative w-full sm:w-64">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-warmgrey"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-warmgrey"
             aria-hidden="true"
           />
           <Input
@@ -563,7 +557,7 @@ function SavedCalculations() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by customer name"
             aria-label="Search saved calculations by customer name"
-            className="pl-9"
+            className="bg-card pl-10"
           />
         </div>
       </div>
@@ -571,9 +565,9 @@ function SavedCalculations() {
       {error ? (
         <Banner tone="error">{error.message}</Banner>
       ) : isPending ? (
-        <p className="text-base text-muted-foreground">Loading…</p>
+        <p className="text-sm text-warmgrey">Loading…</p>
       ) : shown.length === 0 ? (
-        <p className="text-base text-muted-foreground">
+        <p className="text-sm text-warmgrey">
           {needle ? `No saved calculations for “${query.trim()}”.` : "Nothing saved yet."}
         </p>
       ) : (
@@ -618,13 +612,13 @@ function SavedItem({
         className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-champagne/15"
       >
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-lg font-medium text-ink">{calc.customer_name}</span>
+          <p className="font-semibold break-words text-ink">{calc.customer_name}</p>
+          <p className="nums mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-warmgrey">
             <Chip tone={selling ? "product" : "callback"}>{selling ? "Selling" : "Buying"}</Chip>
-          </div>
-          <p className="nums mt-1 text-sm text-warmgrey">{stamp(calc.created_at)}</p>
+            {stamp(calc.created_at)}
+          </p>
         </div>
-        <span className="nums font-display text-2xl text-primary">
+        <span className="nums shrink-0 text-lg font-semibold text-primary">
           {formatPKR(calc.total_amount_pkr)}
         </span>
         <ChevronDown
@@ -637,24 +631,22 @@ function SavedItem({
       </button>
 
       {open ? (
-        <div className="border-t border-gold/15 p-4">
+        <div className="border-t border-ink/8 p-4">
           {/*
             The seven-column sheet below needs 44rem, so on a phone each line
             is its own small card instead. Scrolling a bill sideways to find
             the amount is not how anybody reads a bill.
           */}
-          <ul className="nums space-y-3 lg:hidden">
+          <ul className="nums divide-y divide-ink/8 lg:hidden">
             {calc.lines.map((line, index) => (
-              <li key={index} className="rounded-lg border border-gold/20 p-3">
+              <li key={index} className="pb-3 [&:not(:first-child)]:pt-3">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-sm font-semibold uppercase tracking-widest text-warmgrey">
-                    Line {index + 1}
-                  </span>
-                  <span className="font-display text-xl text-primary">{rupees(line.amount)}</span>
+                  <span className="text-sm font-semibold text-ink">Line {index + 1}</span>
+                  <span className="font-semibold text-primary">{rupees(line.amount)}</span>
                 </div>
                 {/* One figure to a line. Two columns of "Polish wt — 1.972 g"
                     in 375px broke both the label and the value in half. */}
-                <dl className="mt-2 grid gap-1 text-base">
+                <dl className="mt-1.5 grid gap-1 text-sm">
                   {(
                     [
                       ["Weight", grams(line.weight)],
@@ -675,8 +667,8 @@ function SavedItem({
                 </dl>
               </li>
             ))}
-            <li className="rounded-lg border border-gold/40 bg-champagne/20 p-3">
-              <dl className="grid gap-1 text-base">
+            <li className="pt-3">
+              <dl className="grid gap-1 text-sm">
                 <div className="flex justify-between gap-2">
                   <dt className="text-warmgrey">Total weight</dt>
                   <dd>{grams(calc.total_weight_g)}</dd>
@@ -686,10 +678,8 @@ function SavedItem({
                   <dd>{grams(calc.total_billed_g)}</dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-2">
-                  <dt className="font-medium text-warmgrey">
-                    {selling ? "Customer pays" : "We pay"}
-                  </dt>
-                  <dd className="font-display text-2xl text-primary">
+                  <dt className="font-semibold text-ink">{selling ? "Customer pays" : "We pay"}</dt>
+                  <dd className="text-lg font-semibold text-primary">
                     {formatPKR(calc.total_amount_pkr)}
                   </dd>
                 </div>
@@ -698,9 +688,9 @@ function SavedItem({
           </ul>
 
           <div className="hidden overflow-x-auto lg:block">
-            <table className="nums w-full min-w-[44rem] text-lg">
+            <table className="nums w-full min-w-[44rem] text-base">
               <thead>
-                <tr className="text-left text-sm uppercase tracking-wider text-warmgrey">
+                <tr className="text-left text-[13px] text-warmgrey">
                   <th className="pb-2 font-medium">#</th>
                   <th className="pb-2 font-medium">Weight</th>
                   <th className="pb-2 font-medium">{selling ? "Polish/tola" : "Kaat"}</th>
@@ -712,7 +702,7 @@ function SavedItem({
               </thead>
               <tbody>
                 {calc.lines.map((line, index) => (
-                  <tr key={index} className="border-t border-gold/10">
+                  <tr key={index} className="border-t border-ink/8">
                     <td className="py-2 text-warmgrey">{index + 1}</td>
                     <td className="py-2">{grams(line.weight)}</td>
                     <td className="py-2">{selling ? `${line.factor} g` : `${line.factor} rati`}</td>
@@ -724,7 +714,7 @@ function SavedItem({
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t border-gold/30 font-medium">
+                <tr className="border-t border-ink/15 font-medium">
                   <td className="pt-2" />
                   <td className="pt-2">{grams(calc.total_weight_g)}</td>
                   <td className="pt-2" />
