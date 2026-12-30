@@ -68,7 +68,7 @@ const POLICIES: Policy[] = [
   {
     id: "payment",
     title: "Payment",
-    summary: "There is no online checkout on this website, and that is deliberate.",
+    summary: "No payment is taken on this website, and that is deliberate.",
     points: [
       "Gold is priced against a rate that moves daily. You enquire, we agree the weight and the price, and payment is settled directly — either in store, or in full before the piece is posted.",
       "No card details are ever entered on this website. There is nothing here to take them.",

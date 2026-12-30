@@ -1,4 +1,4 @@
-import { Check, ShoppingBag } from "lucide-react";
+import { ArrowRight, ShoppingBag } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
 import type { Product } from "@/data/products";
@@ -39,7 +39,7 @@ export function QuickView({ product }: { product: Product }) {
       <div className="grid max-h-[85vh] gap-0 overflow-y-auto sm:grid-cols-2">
         {/*
           Square beside the details on a wide screen, and a band above them on
-          a phone, where a square photograph pushes Add to order off the
+          a phone, where a square photograph pushes Add to cart off the
           bottom of the panel and the one thing the customer came to tap has
           to be scrolled to.
         */}
@@ -89,7 +89,7 @@ export function QuickView({ product }: { product: Product }) {
           </dl>
 
           <div className="mt-6 flex flex-col gap-2.5">
-            {sold ? null : <AddToOrder sku={product.sku} />}
+            {sold ? null : <AddToCart sku={product.sku} />}
 
             <ActionLink
               variant="outline"
@@ -136,22 +136,20 @@ function Row({ label, value }: { label: string; value: string }) {
 
 /**
  * The same two states the detail page's button has, so a piece added here and
- * a piece added there read identically — see AddToOrder in routes/products.
+ * a piece added there read identically — see AddToCart in routes/products.
  */
-function AddToOrder({ sku }: { sku: string }) {
-  const { add, has } = useCart();
+function AddToCart({ sku }: { sku: string }) {
+  const { add, has, count } = useCart();
   const t = useT();
 
   if (has(sku)) {
     return (
       <Link
-        to="/cart"
-        className="inline-flex h-11 items-center justify-center gap-2.5 rounded-action border border-gold bg-champagne/40 px-7 text-[12px] font-semibold uppercase tracking-widest text-primary transition-colors hover:bg-champagne"
+        to="/checkout"
+        className="inline-flex h-11 items-center justify-center gap-2.5 rounded-action bg-primary px-7 text-[12px] font-semibold uppercase tracking-widest text-ivory transition-colors hover:bg-primary/90"
       >
-        <ButtonIcon tone="onGold">
-          <Check strokeWidth={2} />
-        </ButtonIcon>
-        {t("order.in")}
+        {t("order.in", { n: count })}
+        <ArrowRight className="h-4 w-4 rtl:-scale-x-100" strokeWidth={1.8} aria-hidden="true" />
       </Link>
     );
   }

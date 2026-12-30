@@ -12,7 +12,7 @@ import { SITE, STORES, whatsappLink } from "@/lib/site";
 import { EnglishMain } from "@/components/page/EnglishMain";
 
 /** Change this whenever a section below changes. */
-const LAST_UPDATED = "18 December 2026";
+const LAST_UPDATED = "30 December 2026";
 
 export const Route = createFileRoute("/privacy-policy")({
   head: () => {
@@ -90,8 +90,10 @@ const SECTIONS: Section[] = [
             The microphone is only used while you are pressing record, and only after you allow it.
           </li>
           <li>
-            <strong>Order requests from your bag</strong> — your name, phone number, city and any
-            notes, together with the pieces you chose and the prices quoted to you.
+            <strong>Orders from your cart</strong> — your name and WhatsApp number, whether you want
+            the pieces delivered or will collect them, your city and address for a delivery, and, if
+            you add them, your email address and any notes, together with the pieces you chose and
+            the prices quoted to you.
           </li>
           <li>
             <strong>Reviews</strong> — your name, city, rating and review, and an order reference if
