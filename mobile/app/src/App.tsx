@@ -1,6 +1,7 @@
-import { Gem, Heart, Home, Menu, PencilRuler } from "lucide-react";
+import { Gem, Heart, Home, Menu, PencilRuler, ShoppingBag } from "lucide-react";
 import { useEffect, useState, type ComponentType, type SVGProps } from "react";
 
+import { useCart } from "@/hooks/use-cart";
 import { fetchRateSnapshot } from "@/lib/rates";
 import { useSlidingPill } from "@/lib/sliding-pill";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ import { ShortcutHousekeeping } from "./components/ShortcutHousekeeping";
 import { SideDrawer } from "./components/SideDrawer";
 import { RATES_KEY, useCached } from "./lib/cache";
 import { getSettings, startView } from "./lib/settings";
+import { openShop } from "./lib/shop";
 import { viewFromHistory, type View } from "./lib/views";
 import { AccountScreen } from "./screens/AccountScreen";
 import { AppointmentScreen } from "./screens/AppointmentScreen";
@@ -377,10 +379,9 @@ export function App() {
         )}
       >
         {/*
-          The one control up here. Saved used to be a heart in this corner and
-          the website a button beside it; the first is a tab now and the second
-          is in the drawer, which leaves the header to say the shop's name and
-          offer the way to everything else.
+          The way to everything else. Saved used to be a heart in this corner
+          and the website a button beside it; the first is a tab now and the
+          second is in the drawer. The cart has the other corner.
         */}
         <button
           type="button"
@@ -411,6 +412,8 @@ export function App() {
             {t("brand.bottom")}
           </span>
         </p>
+
+        <CartButton />
       </header>
 
       {/*
@@ -574,5 +577,38 @@ export function App() {
 
       {drawer && <SideDrawer onClose={closeDrawer} onView={goFromDrawer} />}
     </div>
+  );
+}
+
+/**
+ * The cart, with how many pieces are in it, in the corner the website's
+ * header keeps it.
+ *
+ * It opens the website's cart page, which reads the same list: a piece added
+ * on the piece sheet used to have no way back to it once the sheet was shut,
+ * short of finding the piece again.
+ */
+function CartButton() {
+  const { count } = useCart();
+  const t = useT();
+
+  return (
+    <button
+      type="button"
+      onClick={() => openShop("/cart")}
+      aria-label={
+        count === 0
+          ? t("shell.cart")
+          : t(count === 1 ? "shell.cartCountOne" : "shell.cartCount", { n: count })
+      }
+      className="tap relative ms-auto -me-1.5 inline-grid h-11 w-11 shrink-0 place-items-center rounded-full text-ivory active:bg-white/15"
+    >
+      <ShoppingBag className="h-5 w-5" aria-hidden />
+      {count > 0 && (
+        <span className="nums absolute end-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gold px-1 text-[11px] leading-none font-semibold text-primary-deep">
+          {count}
+        </span>
+      )}
+    </button>
   );
 }
