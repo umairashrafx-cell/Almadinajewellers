@@ -16,11 +16,11 @@ Google checks that they agree.
 
 ## Files to upload
 
-| Play Console field | File                                                     | Spec                      |
-| ------------------ | -------------------------------------------------------- | ------------------------- |
-| App icon           | `play-icon-512.png`                                      | 512 × 512 PNG             |
-| Feature graphic    | `feature-graphic-2026-1024x500.png` (new, built on the app) or `feature-graphic-1024x500.png` (brand only) | 1024 × 500 PNG, no alpha |
-| Phone screenshots  | `screenshots-2026/phone-1…8-*.png`                       | 1080 × 1920 PNG, 8 images |
+| Play Console field | File                                                                                                       | Spec                      |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------- |
+| App icon           | `play-icon-512.png`                                                                                        | 512 × 512 PNG             |
+| Feature graphic    | `feature-graphic-2026-1024x500.png` (new, built on the app) or `feature-graphic-1024x500.png` (brand only) | 1024 × 500 PNG, no alpha  |
+| Phone screenshots  | `screenshots-2026/phone-1…8-*.png`                                                                         | 1080 × 1920 PNG, 8 images |
 
 **The 2026 set** (`screenshots-2026/`) is real captures of the app's own
 screens, framed with a caption in English and Urdu. It replaces `screenshots/`,
@@ -124,6 +124,28 @@ Weighed Honestly, Made Beautifully.
 ---
 
 ## What's new (500 characters max)
+
+For version 2.13 (versionCode 20):
+
+```
+Your cart now sits at the top of every screen, with the number of pieces in it.
+Checkout is one page: fill in your details and your order opens in WhatsApp,
+ready to send. Fixed: the Back button takes you back a screen instead of closing
+the app. Also fixed: the empty box some older phones showed under Purity in My
+Gold Portfolio.
+```
+
+Urdu (for the Urdu listing):
+
+```
+کارٹ اب ہر اسکرین کے اوپر ہے، زیورات کی تعداد کے ساتھ۔ چیک آؤٹ ایک ہی صفحے پر:
+اپنی تفصیل لکھیں، آرڈر واٹس ایپ میں تیار کھل جائے گا، بس بھیج دیں۔ درستگی: بیک
+کا بٹن اب ایپ بند کرنے کے بجائے پچھلی اسکرین پر لے جاتا ہے۔ کچھ پرانے فونز پر
+”میرا سونا“ میں قیراط کے نیچے آنے والا خالی خانہ بھی ختم۔
+```
+
+**2.13 changes one Data safety answer:** Personal info → **Address**. See _The
+delivery address (2.13)_ under Data safety below.
 
 For version 2.12 (versionCode 19):
 
@@ -361,19 +383,20 @@ that says how, in the app and on WhatsApp). The shop's own account customers
 **Data collected** — for every type below: _collected_, _not shared_,
 _optional_ (the user chooses to send it), purpose **App functionality** (Play has no customer-support purpose):
 
-| Category            | Data type                    | Where it comes from                                                                                            |
-| ------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Personal info       | Name                         | Contact, bridal, custom order, order request and review forms                                                  |
-| Personal info       | Phone number                 | The same forms                                                                                                 |
-| Personal info       | Email address                | Contact form (optional field); newsletter sign-up on the home page — also purpose **Developer communications** |
-| Personal info       | Other info                   | City, wedding date, budget range, piece size, order reference                                                  |
-| Photos and videos   | Photos                       | Custom order form (optional attachment)                                                                        |
-| Audio               | Voice or sound recordings    | Custom order form (optional voice note)                                                                        |
-| App activity        | Other user-generated content | Messages, piece descriptions, product reviews                                                                  |
-| Device or other IDs | Device or other IDs          | The notification token, if the customer turns on rate alerts (see below)                                       |
-| Personal info       | Phone number                 | Also My Gold Portfolio sign-up and sign-in — add the purpose **Account management**                            |
-| Financial info      | Purchase history             | My Gold Portfolio (2.11): the gold a customer records buying and selling — date, weight, purity, rate, amount  |
-| App activity        | Other user-generated content | Also My Gold Portfolio's notes on an entry                                                                     |
+| Category            | Data type                    | Where it comes from                                                                                                         |
+| ------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Personal info       | Name                         | Contact, bridal, custom order, order request and review forms                                                               |
+| Personal info       | Phone number                 | The same forms                                                                                                              |
+| Personal info       | Email address                | Contact form and checkout (optional field); newsletter sign-up on the home page — also purpose **Developer communications** |
+| Personal info       | Address                      | Checkout: the full address, when the customer chooses home delivery                                                         |
+| Personal info       | Other info                   | City, wedding date, budget range, piece size, order reference                                                               |
+| Photos and videos   | Photos                       | Custom order form (optional attachment)                                                                                     |
+| Audio               | Voice or sound recordings    | Custom order form (optional voice note)                                                                                     |
+| App activity        | Other user-generated content | Messages, piece descriptions, product reviews                                                                               |
+| Device or other IDs | Device or other IDs          | The notification token, if the customer turns on rate alerts (see below)                                                    |
+| Personal info       | Phone number                 | Also My Gold Portfolio sign-up and sign-in — add the purpose **Account management**                                         |
+| Financial info      | Purchase history             | My Gold Portfolio (2.11): the gold a customer records buying and selling — date, weight, purity, rate, amount               |
+| App activity        | Other user-generated content | Also My Gold Portfolio's notes on an entry                                                                                  |
 
 **Not collected:** precise location, payment info, contacts,
 calendar, health, files, web browsing history, search history.
@@ -401,6 +424,13 @@ functionality**, which is already declared; Play's form has no "linked to the
 user" question. The privacy policy says so under "Gold alerts in My Gold
 Portfolio". The fingerprint lock is checked by Android on the phone and only
 yes or no reaches the app, so there is nothing to declare.
+
+**The delivery address (2.13).** The checkout page asks for a full address when
+the customer chooses home delivery, and it opens inside the app, so it counts as
+the app's. The form has to gain **Personal info → Address**: collected, **not
+shared**, optional, purpose **App functionality**. The page has been live since
+30 December 2026, so this is due now and does not wait for the upload. The
+privacy policy already says it, under "Orders from your cart".
 
 **Analytics: both are ON.** Google Analytics and the Meta Pixel run on the
 website the app displays, so Data safety must declare, under **App activity →
@@ -439,8 +469,8 @@ it is what Play's link verification reads.
 1. Website PR merged and live. The app reads the live site, so anything the
    release depends on has to be there first.
 2. Read the live **versionCode** off the Play Console and raise the one in
-   `mobile/android/app/build.gradle` above it. Release 18 (2.11) was built on
-   17 December 2026, so the repository is set to **19 (2.12)**. _App bundle
+   `mobile/android/app/build.gradle` above it. Release 19 (2.12) was built on
+   18 December 2026, so the repository is set to **20 (2.13)**. _App bundle
    explorer_ lists every code
    uploaded, test tracks included, and is the quickest place to check.
 3. `cd mobile && bun run release`, with `android/keystore.properties` pointing

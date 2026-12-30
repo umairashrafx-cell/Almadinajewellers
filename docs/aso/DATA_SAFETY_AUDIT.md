@@ -78,7 +78,8 @@ types "shared".
 | Location → Precise location                                   | **No**    | No             | No permission, no API, no coordinates anywhere                                                                                                                                                              | —                                                     |
 | Personal info → Name                                          | Yes       | No             | Custom order, appointment and contact forms (app); bridal, order request, review forms (website). App functionality                                                                                         | Optional                                              |
 | Personal info → Phone number                                  | Yes       | No             | The same forms                                                                                                                                                                                              | Optional                                              |
-| Personal info → Email address                                 | Yes       | No             | Contact form's optional field (app and site); newsletter (site) — that one also Developer communications                                                                                                    | Optional                                              |
+| Personal info → Email address                                 | Yes       | No             | Contact form's and checkout's optional field; newsletter (site) — that one also Developer communications                                                                                                    | Optional                                              |
+| Personal info → Address                                       | Yes       | No             | Checkout's full address for home delivery (from 30 December 2026). App functionality                                                                                                                        | Optional                                              |
 | Personal info → Other info                                    | Yes       | No             | City, wedding date, budget, piece size, preferred time, order reference                                                                                                                                     | Optional                                              |
 | Photos and videos → Photos                                    | Yes       | No             | Custom-order photo, private bucket                                                                                                                                                                          | Optional                                              |
 | Audio → Voice or sound recordings                             | Yes       | No             | Custom-order voice note, private bucket                                                                                                                                                                     | Optional                                              |
@@ -125,6 +126,11 @@ which the push token needs. It was added and published on 16 November 2026.
 Personal info is filed as App functionality only. That is right, because Play
 has no "customer support" purpose, although an earlier version of this repo
 said it did.
+
+**Since then, 30 December 2026: Address is not on the form.** The checkout
+page added that day asks for a full address for home delivery and opens inside
+the app. Until **Personal info → Address** is filed (collected, not shared,
+optional, App functionality) the form **under-declares**.
 
 Things the code collects that the owner's summary does not mention. They may
 well be on the form as _collected, not shared_ — but each one missing is
