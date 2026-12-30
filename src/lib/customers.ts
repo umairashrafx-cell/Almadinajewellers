@@ -649,14 +649,18 @@ export async function changePin(pin: string): Promise<void> {
  *
  * Null covers three cases and does not distinguish them, because no screen
  * needs to: nobody signed in, an administrator signed in (who has no ledger),
- * and a session whose customer row has been archived. Row-level security is
- * what returns nothing in the last two; this is not a permission check.
+ * and a session whose customer row has been archived.
+ *
+ * Asked for by the session's own user, which is not a permission check: that
+ * is row-level security's job. But the policy lets the shop's sign-in read
+ * every customer, for the panel's sake, so without this an administrator was
+ * handed the first customer in the table as their own.
  */
-export async function fetchMyCustomer(): Promise<CustomerRecord | null> {
+export async function fetchMyCustomer(userId: string): Promise<CustomerRecord | null> {
   const { data, error } = await untyped
     .from("customers")
     .select("id, name, phone, created_at")
-    .limit(1)
+    .eq("auth_user_id", userId)
     .maybeSingle();
 
   if (error) throw new Error(error.message);
@@ -666,18 +670,18 @@ export async function fetchMyCustomer(): Promise<CustomerRecord | null> {
 /**
  * The customer's entries, newest day first.
  *
- * No customer_id filter, and that is not an oversight: the policy on this table
- * is `customer_id = current_customer_id()`, so the database has already decided
- * which rows exist for whoever is asking. Adding a filter here would suggest the
- * query is what keeps one customer out of another's book, and a reader who
- * believes that might one day feel free to change it.
+ * The filter is not what keeps one customer out of another's book: the policy
+ * on this table does that, and must stay. It is here because the same policy
+ * admits an administrator to every row, and a page that asked for "whatever I
+ * may see" added all the shop's customers together under one name.
  */
-export async function fetchMyLedger(): Promise<LedgerEntry[]> {
+export async function fetchMyLedger(customerId: string): Promise<LedgerEntry[]> {
   const { data, error } = await untyped
     .from("customer_transactions")
     .select(
       "id, kind, amount_pkr, signed_amount_pkr, happened_on, description, gold_category, purity, weight_g, signed_weight_g, signed_silver_g",
     )
+    .eq("customer_id", customerId)
     .order("happened_on", { ascending: false })
     .order("created_at", { ascending: false });
 
