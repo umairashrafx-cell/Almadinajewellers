@@ -416,7 +416,11 @@ function Field({
  */
 function OrderPlaced({ reference, whatsapp }: Placed) {
   // Same route, so the router leaves the page scrolled down at the old button.
-  useEffect(() => window.scrollTo(0, 0), []);
+  // Braces matter: newer Chrome returns a promise from scrollTo, and React
+  // would call it as the cleanup and take the page down.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   return (
     <Shell>
