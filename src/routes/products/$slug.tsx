@@ -745,10 +745,10 @@ function Details({ product }: { product: ProductDetail }) {
             t("details.deliveryBody", { address: t("shop.address") })
           ) : (
             <>
-              Insured delivery across Pakistan, free of charge once the piece is paid for in full.
-              Bridal sets are made to order and ready within ten days. Every piece carries a
-              lifetime buy-back against the day&apos;s rate — bring it back to {SITE.address} with
-              the bill.
+              Insured delivery across Pakistan, confirmed on WhatsApp and posted once the piece is
+              paid for in full. Bridal sets are made to order and ready within ten days. Every piece
+              carries a lifetime buy-back against the day&apos;s rate — bring it back to{" "}
+              {SITE.address} with the bill.
             </>
           )}
         </AccordionContent>
@@ -819,11 +819,10 @@ function ProductSchema({
        *
        * This said OnSitePickup alone, which told a shopping engine the piece
        * could only be collected in Sarafa Market — while the announcement bar,
-       * /delivery-payment and /policies all promise free insured delivery
-       * anywhere in Pakistan on full payment. The markup contradicted the page
-       * it sat on, and
-       * the out-of-town buyer the delivery service exists for was the one it
-       * turned away.
+       * /delivery-payment and /policies all promise insured delivery anywhere
+       * in Pakistan. The markup contradicted the page it sat on, and the
+       * out-of-town buyer the delivery service exists for was the one it turned
+       * away.
        */
       availableDeliveryMethod: [
         "https://schema.org/OnSitePickup",
@@ -840,17 +839,10 @@ function ProductSchema({
         return until ? { priceValidUntil: until } : {};
       })(),
       /*
-       * "Free of charge across Pakistan, on every order, regardless of value,
-       * once the piece is paid for in full" — /policies. Free is the only
-       * delivery the shop offers, so the rate is 0 outright. Stated here so the
-       * shipping cost is known before the customer has to ask, which is what
-       * the promise is for.
+       * shippingDetails is deliberately absent. Any delivery charge is confirmed
+       * on WhatsApp, so there is no rate to state, and the 0 that used to be
+       * here told Google delivery was free.
        */
-      shippingDetails: {
-        "@type": "OfferShippingDetails",
-        shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "PKR" },
-        shippingDestination: { "@type": "DefinedRegion", addressCountry: "PK" },
-      },
       /*
        * hasMerchantReturnPolicy is deliberately absent. The shop's buy-back is
        * a purchase at the day's 20K rate, not a refund — so every

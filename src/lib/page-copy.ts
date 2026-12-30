@@ -150,7 +150,7 @@ export const SELL_FAQS: readonly Faq[] = [
 export const CONTACT_FAQS: readonly Faq[] = [
   {
     q: "How do I order if I am not in Mandi Bahauddin?",
-    a: "Message us on WhatsApp with the piece you want. We send photographs and a video, confirm the weight and the price against the day's gold rate, and deliver insured anywhere in Pakistan at no charge.",
+    a: "Message us on WhatsApp with the piece you want. We send photographs and a video, confirm the weight and the price against the day's gold rate, and confirm insured delivery anywhere in Pakistan.",
   },
   {
     q: "How long does a bridal set take?",

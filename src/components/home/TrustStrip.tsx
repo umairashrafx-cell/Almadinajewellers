@@ -18,7 +18,7 @@ export function TrustStrip() {
         {/*
           Each point sits in a gold ring rather than floating as a 24px
           outline on ivory, and the labels are balanced across their lines, so
-          "Free Insured Delivery On Full Payment" no longer drops a single
+          "Insured Delivery, Confirmed On WhatsApp" no longer drops a single
           orphaned word under the other three.
         */}
         <ul className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">

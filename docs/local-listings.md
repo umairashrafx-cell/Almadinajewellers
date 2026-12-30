@@ -82,8 +82,8 @@ intent behind it and almost no local supply.
 > you can see how the figure was reached before you agree to it. Today's rate is
 > published on our website.
 >
-> We deliver across Pakistan, insured and free on full payment. Custom and
-> bridal work is made to order. Closed Fridays.
+> We deliver across Pakistan, insured, and confirm delivery with you on
+> WhatsApp. Custom and bridal work is made to order. Closed Fridays.
 
 **Hours.** Saturday to Thursday, 11:00am to 8:00pm, and set Friday to _Closed_
 rather than leaving it blank — a blank day shows as "Hours might differ", which

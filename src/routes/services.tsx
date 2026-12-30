@@ -66,7 +66,7 @@ const ALSO: { title: string; body: string; to: string; icon: LucideIcon }[] = [
   },
   {
     title: "Delivery & payment",
-    body: "Insured delivery across Pakistan, free once a piece is paid for in full, and the ways you can pay.",
+    body: "Insured delivery across Pakistan, confirmed on WhatsApp, and the ways you can pay.",
     to: "/delivery-payment",
     icon: Truck,
   },

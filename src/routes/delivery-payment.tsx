@@ -29,7 +29,7 @@ export const Route = createFileRoute("/delivery-payment")({
   head: () => {
     const title = `Delivery & Payment — ${SITE.name}`;
     const description =
-      "Free insured delivery anywhere in Pakistan on full payment. See photographs and a video of the actual piece, agree the weight and price at the day's gold rate, then pay in store or in full before it is posted. No online payment.";
+      "Insured delivery anywhere in Pakistan, confirmed with you on WhatsApp. See photographs and a video of the actual piece, agree the weight and price at the day's gold rate, then pay in store or in full before it is posted. No online payment.";
     return {
       meta: [
         { title },
@@ -56,8 +56,8 @@ export const Route = createFileRoute("/delivery-payment")({
 
 const PROMISES: PointItem[] = [
   {
-    title: "Free insured delivery on full payment",
-    body: "Insured and free of charge anywhere in Pakistan, on every order, regardless of value, once the piece is paid for in full.",
+    title: "Insured delivery, confirmed on WhatsApp",
+    body: "Insured anywhere in Pakistan, on every order, regardless of value. Any delivery charge is confirmed with you before you pay.",
     icon: Truck,
   },
   {
@@ -90,7 +90,7 @@ const STEPS: StepItem[] = [
   },
   {
     title: "Paid, then delivered",
-    body: "Pay in full and the piece is posted, insured and free of charge anywhere in Pakistan. Or come to the shop and settle at the counter.",
+    body: "Pay in full and the piece is posted, insured, anywhere in Pakistan. Or come to the shop and settle at the counter.",
     icon: ShieldCheck,
   },
 ];
@@ -121,7 +121,7 @@ function DeliveryPaymentPage() {
     <PageShell>
       <PageHero
         title="Delivery & payment"
-        intro="Free insured delivery anywhere in Pakistan, on full payment. Nothing is paid, and nothing is sent, until you have seen the piece and agreed the price."
+        intro="Insured delivery anywhere in Pakistan, confirmed on WhatsApp. Nothing is paid, and nothing is sent, until you have seen the piece and agreed the price."
         trail={[{ name: "Delivery & Payment", path: PATH }]}
       >
         <div className="flex flex-col gap-3 sm:flex-row">
