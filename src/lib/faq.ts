@@ -32,7 +32,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
       },
       {
         q: "How do I order if I am not in Mandi Bahauddin?",
-        a: "Message us on WhatsApp with the piece you want. We send photographs and a video, confirm the weight and the price against the day's gold rate, and deliver insured anywhere in Pakistan at no charge.",
+        a: "Message us on WhatsApp with the piece you want. We send photographs and a video, confirm the weight and the price against the day's gold rate, and confirm insured delivery anywhere in Pakistan.",
       },
       {
         q: "Can rings be resized?",
@@ -116,7 +116,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
     items: [
       {
         q: "Do you charge for delivery?",
-        a: "No. Delivery is insured and free of charge anywhere in Pakistan, on every order, regardless of value, once the piece is paid for in full.",
+        a: "Any delivery charge is confirmed with you on WhatsApp before you pay. Delivery is insured anywhere in Pakistan, on every order, regardless of value, and the piece is posted once it is paid for in full.",
         more: { label: "Delivery & payment", to: "/delivery-payment" },
       },
       {

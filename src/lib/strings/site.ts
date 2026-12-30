@@ -44,8 +44,8 @@ export const SITE_STRINGS = defineStrings({
 
   // Announcement bar and floating button
   "bar.announcement": [
-    "Free insured delivery on full payment",
-    "پوری ادائیگی پر مفت انشورڈ ڈیلیوری",
+    "Insured delivery, confirmed on WhatsApp",
+    "انشورڈ ڈیلیوری، تصدیق واٹس ایپ پر",
   ],
   "bar.whatsapp": ["WhatsApp {number}", "واٹس ایپ {number}"],
   "wa.knowMore": [
@@ -136,8 +136,8 @@ export const SITE_STRINGS = defineStrings({
   "home.trust.silver": ["925 Certified Silver", "925 تصدیق شدہ چاندی"],
   "home.trust.buyBack": ["Lifetime Buy-Back", "تاحیات واپس خرید"],
   "home.trust.delivery": [
-    "Free Insured Delivery On Full Payment",
-    "پوری ادائیگی پر مفت انشورڈ ڈیلیوری",
+    "Insured Delivery, Confirmed On WhatsApp",
+    "انشورڈ ڈیلیوری، تصدیق واٹس ایپ پر",
   ],
   "home.house": ["The House", "ہمارا گھرانہ"],
   "home.byCategory": ["Shop by Category", "قسم کے حساب سے دیکھیں"],
@@ -563,8 +563,8 @@ export const SITE_STRINGS = defineStrings({
   ],
   "details.certDiamond": [", with a certificate for the diamond", "، ہیرے کے سرٹیفکیٹ کے ساتھ"],
   "details.deliveryBody": [
-    "Insured delivery across Pakistan, free of charge once the piece is paid for in full. Bridal sets are made to order and ready within ten days. Every piece carries a lifetime buy-back against the day's rate — bring it back to {address} with the bill.",
-    "پوری ادائیگی کے بعد پورے پاکستان میں مفت انشورڈ ڈیلیوری۔ برائیڈل سیٹ آرڈر پر بنتے ہیں اور دس دن میں تیار ہوتے ہیں۔ ہر زیور کی تاحیات واپس خرید اس دن کے ریٹ پر — بل کے ساتھ {address} لے آئیں۔",
+    "Insured delivery across Pakistan, confirmed on WhatsApp and posted once the piece is paid for in full. Bridal sets are made to order and ready within ten days. Every piece carries a lifetime buy-back against the day's rate — bring it back to {address} with the bill.",
+    "پورے پاکستان میں انشورڈ ڈیلیوری، جس کی تصدیق واٹس ایپ پر ہوتی ہے۔ زیور پوری ادائیگی کے بعد بھیجا جاتا ہے۔ برائیڈل سیٹ آرڈر پر بنتے ہیں اور دس دن میں تیار ہوتے ہیں۔ ہر زیور کی تاحیات واپس خرید اس دن کے ریٹ پر — بل کے ساتھ {address} لے آئیں۔",
   ],
   "pp.unavailable": ["This piece isn't available", "یہ زیور دستیاب نہیں"],
   "pp.unavailableBody": [
