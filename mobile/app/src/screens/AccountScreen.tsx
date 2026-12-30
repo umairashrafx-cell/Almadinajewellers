@@ -368,7 +368,7 @@ function Ledger({ customer }: { customer: CustomerRecord }) {
   useEffect(() => {
     let cancelled = false;
 
-    fetchMyLedger()
+    fetchMyLedger(customer.id)
       .then((rows) => {
         if (!cancelled) setEntries(rows);
       })

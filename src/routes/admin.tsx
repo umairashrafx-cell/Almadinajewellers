@@ -274,7 +274,7 @@ function Badge({ of, className }: { of: Waiting[string]; className?: string }) {
  */
 function SideRail({ email, waiting }: { email: string | null; waiting: Waiting }) {
   const foot =
-    "flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-2 text-xs text-warmgrey transition-colors hover:bg-champagne/30 hover:text-primary lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm";
+    "flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-2 text-xs text-warmgrey transition-colors hover:bg-champagne/30 hover:text-primary lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm pointer-fine:lg:min-h-9 pointer-fine:lg:py-1.5";
 
   return (
     <aside className="admin-rail sticky top-0 hidden h-screen w-[5.5rem] shrink-0 flex-col md:flex lg:w-60">
@@ -311,7 +311,12 @@ function SideRail({ email, waiting }: { email: string | null; waiting: Waiting }
   );
 }
 
-/** One line of the rail. The screen you are on is a green pill, not a tint. */
+/**
+ * One line of the rail. The screen you are on is a green pill, not a tint.
+ *
+ * Shorter under a mouse than under a finger: at 44px the eleven of them did not
+ * fit a laptop's window, and Reports sat half hidden behind a scrollbar.
+ */
 function RailLink({
   to,
   label,
@@ -323,7 +328,7 @@ function RailLink({
     <Link
       to={to}
       activeOptions={exactly(to)}
-      className="relative mb-0.5 flex min-h-11 flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-2 text-center text-xs leading-tight font-medium transition-colors lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:text-sm"
+      className="relative mb-0.5 flex min-h-11 flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-2 text-center text-xs leading-tight font-medium transition-colors lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:text-sm pointer-fine:lg:min-h-9 pointer-fine:lg:py-1.5"
       /* Two sets that never meet. The label's own grey used to be in the shared
          class with ivory laid over it, and the stylesheet settled that in the
          grey's favour: the name of the screen you were on could not be read. */

@@ -309,7 +309,7 @@ function BalancePart({
 function Ledger({ customer }: { customer: CustomerRecord }) {
   const { data, isPending, error } = useQuery({
     queryKey: ["account", "ledger", customer.id],
-    queryFn: fetchMyLedger,
+    queryFn: () => fetchMyLedger(customer.id),
   });
 
   const entries = data ?? [];

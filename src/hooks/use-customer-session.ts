@@ -68,7 +68,7 @@ export function useCustomerSession(): CustomerSession {
       }
 
       try {
-        const record = await fetchMyCustomer();
+        const record = await fetchMyCustomer(session.user.id);
         if (cancelled) return;
         setCustomer(record);
         setError(null);
