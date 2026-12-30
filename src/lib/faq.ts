@@ -27,7 +27,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
     items: [
       {
         q: "Can I buy on the website?",
-        a: "You can save pieces to your wishlist, add them to your bag and send an order request, or ask about any piece on WhatsApp. There is no online checkout: we confirm the weight and the price with you first, and payment is then settled in store, or in full before the piece is posted.",
+        a: "You can save pieces to your wishlist, add them to your cart and send an order, or ask about any piece on WhatsApp. Nothing is paid online: we confirm the weight and the price with you first, and payment is then settled in store, or in full before the piece is posted.",
         more: { label: "Browse the collections", to: "/collections" },
       },
       {

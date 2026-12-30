@@ -29,7 +29,7 @@ export const Route = createFileRoute("/delivery-payment")({
   head: () => {
     const title = `Delivery & Payment — ${SITE.name}`;
     const description =
-      "Free insured delivery anywhere in Pakistan on full payment. See photographs and a video of the actual piece, agree the weight and price at the day's gold rate, then pay in store or in full before it is posted. No online checkout.";
+      "Free insured delivery anywhere in Pakistan on full payment. See photographs and a video of the actual piece, agree the weight and price at the day's gold rate, then pay in store or in full before it is posted. No online payment.";
     return {
       meta: [
         { title },
@@ -66,7 +66,7 @@ const PROMISES: PointItem[] = [
     icon: Video,
   },
   {
-    title: "No online checkout",
+    title: "No online payment",
     body: "No card details are ever entered on this website. Payment is settled in store, or in full before the piece is posted.",
     icon: Wallet,
   },
@@ -75,7 +75,7 @@ const PROMISES: PointItem[] = [
 const STEPS: StepItem[] = [
   {
     title: "Choose a piece",
-    body: "Browse the collections and send an order request from your bag, or message us about any piece on WhatsApp.",
+    body: "Browse the collections and send an order from your cart, or message us about any piece on WhatsApp.",
     icon: Gem,
   },
   {

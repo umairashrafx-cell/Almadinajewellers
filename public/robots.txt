@@ -13,10 +13,11 @@ Allow: /
 User-agent: *
 Allow: /
 
-# Staff tooling and per-visitor pages. All three also carry a noindex meta tag —
+# Staff tooling and per-visitor pages. They all also carry a noindex meta tag —
 # this only saves the crawl.
 Disallow: /admin
 Disallow: /wishlist
 Disallow: /cart
+Disallow: /checkout
 
 Sitemap: https://www.almadinajeweller.com/sitemap.xml

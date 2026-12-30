@@ -20,7 +20,15 @@ import { throttleMessage } from "@/lib/throttle";
  */
 const untyped = supabase as unknown as SupabaseClient;
 
-export const orderSchema = z.object({
+/** How the customer gets the pieces, in the words the order carries. */
+export const RECEIVING = {
+  delivery: "Home delivery",
+  collect: "Collect from shop",
+} as const;
+
+export type Receiving = keyof typeof RECEIVING;
+
+const contact = z.object({
   name: z.string().trim().min(2, "Please enter your name.").max(80, "That name is too long."),
   phone: z
     .string()
@@ -28,11 +36,60 @@ export const orderSchema = z.object({
     .min(7, "Please enter a phone number we can reach you on.")
     .max(25, "That number is too long.")
     .regex(PHONE, "Please check the phone number."),
-  city: z.string().trim().max(60, "That city name is too long.").optional(),
-  notes: z.string().trim().max(1000, "Please keep notes under 1000 characters.").optional(),
+  // An untouched field arrives as "", which is not an address but is an answer.
+  email: z
+    .union([z.literal(""), z.string().trim().email("Please check the email address.").max(120)])
+    .optional(),
+  // 450, not the 1000 the column holds: orderNotes() puts the address and the
+  // email in the same column.
+  notes: z.string().trim().max(450, "Please keep notes under 450 characters.").optional(),
 });
 
+/** A delivery needs somewhere to go; a collection must not be asked for it. */
+export const orderSchema = z.discriminatedUnion("receiving", [
+  contact.extend({
+    receiving: z.literal("delivery"),
+    city: z
+      .string()
+      .trim()
+      .min(2, "Please enter your city.")
+      .max(60, "That city name is too long."),
+    address: z
+      .string()
+      .trim()
+      .min(8, "Please enter your full address.")
+      .max(300, "Please keep the address under 300 characters."),
+  }),
+  contact.extend({ receiving: z.literal("collect") }),
+]);
+
 export type OrderDetails = z.infer<typeof orderSchema>;
+
+/**
+ * How the pieces are to be received and where, a line each. Read by the shop
+ * twice, in the saved order and in the WhatsApp message, so written once.
+ */
+function receivingLines(details: OrderDetails): string[] {
+  return [
+    RECEIVING[details.receiving],
+    ...(details.receiving === "delivery"
+      ? [`Address: ${details.address.trim()}, ${details.city.trim()}`]
+      : []),
+    ...(details.email?.trim() ? [`Email: ${details.email.trim()}`] : []),
+  ];
+}
+
+/**
+ * The order's notes column: the delivery, then what the customer wrote.
+ *
+ * `orders` has no column for an address or an email. The admin's order card
+ * and the shop's notification both print the notes in full with their line
+ * breaks, so this reaches everybody who has to act on it.
+ */
+export function orderNotes(details: OrderDetails): string {
+  const notes = details.notes?.trim();
+  return [...receivingLines(details), ...(notes ? ["", notes] : [])].join("\n");
+}
 
 /** A cart line resolved against the catalogue, priced as shown. */
 export type OrderLine = {
@@ -86,8 +143,8 @@ export async function placeOrder(
   const { data, error } = await untyped.rpc("place_order", {
     p_name: details.name.trim(),
     p_phone: details.phone.trim(),
-    p_city: details.city?.trim() || null,
-    p_notes: details.notes?.trim() || null,
+    p_city: details.receiving === "delivery" ? details.city.trim() : null,
+    p_notes: orderNotes(details),
     p_items: items,
     p_item_count: lines.reduce((n, l) => n + l.quantity, 0),
     p_total_pkr: totalPkr,
@@ -137,8 +194,9 @@ export function orderWhatsAppMessage(
     `Assalam-o-Alaikum, I have placed an order on your website.`,
     "",
     `*Order ${reference}*`,
-    `${details.name.trim()}${details.city?.trim() ? ` · ${details.city.trim()}` : ""}`,
-    `${details.phone.trim()}`,
+    details.name.trim(),
+    details.phone.trim(),
+    ...receivingLines(details),
     "",
     ...body,
     "",

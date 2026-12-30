@@ -15,6 +15,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BridalRouteImport } from './routes/bridal'
 import { Route as BuyBackExchangeRouteImport } from './routes/buy-back-exchange'
 import { Route as CartRouteImport } from './routes/cart'
+import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CustomOrderRouteImport } from './routes/custom-order'
 import { Route as DeliveryPaymentRouteImport } from './routes/delivery-payment'
@@ -77,6 +78,11 @@ const BuyBackExchangeRoute = BuyBackExchangeRouteImport.update({
 const CartRoute = CartRouteImport.update({
   id: '/cart',
   path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -253,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/bridal': typeof BridalRoute
   '/buy-back-exchange': typeof BuyBackExchangeRoute
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/custom-order': typeof CustomOrderRoute
   '/delivery-payment': typeof DeliveryPaymentRoute
@@ -293,6 +300,7 @@ export interface FileRoutesByTo {
   '/bridal': typeof BridalRoute
   '/buy-back-exchange': typeof BuyBackExchangeRoute
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/custom-order': typeof CustomOrderRoute
   '/delivery-payment': typeof DeliveryPaymentRoute
@@ -335,6 +343,7 @@ export interface FileRoutesById {
   '/bridal': typeof BridalRoute
   '/buy-back-exchange': typeof BuyBackExchangeRoute
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/custom-order': typeof CustomOrderRoute
   '/delivery-payment': typeof DeliveryPaymentRoute
@@ -378,6 +387,7 @@ export interface FileRouteTypes {
     | '/bridal'
     | '/buy-back-exchange'
     | '/cart'
+    | '/checkout'
     | '/contact'
     | '/custom-order'
     | '/delivery-payment'
@@ -418,6 +428,7 @@ export interface FileRouteTypes {
     | '/bridal'
     | '/buy-back-exchange'
     | '/cart'
+    | '/checkout'
     | '/contact'
     | '/custom-order'
     | '/delivery-payment'
@@ -459,6 +470,7 @@ export interface FileRouteTypes {
     | '/bridal'
     | '/buy-back-exchange'
     | '/cart'
+    | '/checkout'
     | '/contact'
     | '/custom-order'
     | '/delivery-payment'
@@ -501,6 +513,7 @@ export interface RootRouteChildren {
   BridalRoute: typeof BridalRoute
   BuyBackExchangeRoute: typeof BuyBackExchangeRoute
   CartRoute: typeof CartRoute
+  CheckoutRoute: typeof CheckoutRoute
   ContactRoute: typeof ContactRoute
   CustomOrderRoute: typeof CustomOrderRoute
   DeliveryPaymentRoute: typeof DeliveryPaymentRoute
@@ -567,6 +580,13 @@ declare module '@tanstack/react-router' {
       path: '/cart'
       fullPath: '/cart'
       preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -840,6 +860,7 @@ const rootRouteChildren: RootRouteChildren = {
   BridalRoute: BridalRoute,
   BuyBackExchangeRoute: BuyBackExchangeRoute,
   CartRoute: CartRoute,
+  CheckoutRoute: CheckoutRoute,
   ContactRoute: ContactRoute,
   CustomOrderRoute: CustomOrderRoute,
   DeliveryPaymentRoute: DeliveryPaymentRoute,

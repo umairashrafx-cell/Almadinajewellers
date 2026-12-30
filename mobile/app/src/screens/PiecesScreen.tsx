@@ -487,13 +487,13 @@ function Detail({
 }
 
 /**
- * Add this piece to the order, or say it is already in one.
+ * Add this piece to the cart, or go on to the checkout once it is there.
  *
  * The same two states as the website's product page, in the same words, and
  * it is the same cart underneath: lib/cart.ts keeps it in Capacitor
  * Preferences inside the app, so a piece added here is in the cart the
  * website's page shows. That matters more than it looks -- the website's
- * /cart is the only page in the app that can finish an order, and without
+ * /checkout is the only page in the app that can finish an order, and without
  * the shared store this button would fill a cart nobody could ever reach.
  *
  * Nothing at all for a piece that has sold. The catalogue hands the app sold
@@ -501,16 +501,16 @@ function Detail({
  * cannot keep.
  */
 function Order({ piece, onShop }: { piece: Product; onShop: (path: string) => void }) {
-  const { add, has } = useCart();
+  const { add, has, count } = useCart();
   const s = useSharedT();
 
   if (piece.soldAt) return null;
 
   if (has(piece.sku)) {
     return (
-      <AppButton variant="gold" onClick={() => onShop("/cart")}>
+      <AppButton variant="gold" onClick={() => onShop("/checkout")}>
         <Check className="h-4 w-4" strokeWidth={2} aria-hidden />
-        {s("order.in")}
+        {s("order.in", { n: count })}
       </AppButton>
     );
   }

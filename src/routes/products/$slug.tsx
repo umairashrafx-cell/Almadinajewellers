@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, Heart, Minus, Plus, ShoppingBag, ZoomIn } from "lucide-react";
+import { ArrowRight, ChevronRight, Heart, Minus, Plus, ShoppingBag, ZoomIn } from "lucide-react";
 
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
@@ -266,12 +266,12 @@ function ProductDetailPage() {
                 </div>
               ) : (
                 <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                  <AddToOrder sku={product.sku} />
+                  <AddToCart sku={product.sku} />
                   <ActionLink
                     href={productEnquiryLink(product.name, product.sku, url)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="sm:flex-1"
+                    className="sm:flex-auto"
                   >
                     {t("pp.enquire")}
                   </ActionLink>
@@ -282,6 +282,7 @@ function ProductDetailPage() {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
+                    className="sm:flex-auto"
                   >
                     {t("pp.callback")}
                   </ActionLink>
@@ -677,33 +678,32 @@ function PriceBreakdownPanel({ product, listed }: { product: ProductDetail; list
 }
 
 /**
- * Adds the piece to the order, then shows that it is in and offers the way on.
+ * Adds the piece to the cart, then becomes the way to the checkout.
  *
- * The confirmation replaces the button rather than sitting beside it: the most
- * common next thought after adding something is "where did it go", and a link
- * to the order answers that without the customer hunting for the header.
+ * The link replaces the button rather than sitting beside it, and carries the
+ * cart's count: the most common next thought after adding something is "where
+ * did it go", and this answers that without the customer hunting for the
+ * header.
  */
-function AddToOrder({ sku }: { sku: string }) {
-  const { add, has } = useCart();
+function AddToCart({ sku }: { sku: string }) {
+  const { add, has, count } = useCart();
   const inOrder = has(sku);
   const t = useT();
 
   if (inOrder) {
     return (
       <Link
-        to="/cart"
-        className="inline-flex h-11 items-center justify-center gap-2.5 rounded-action border border-gold bg-champagne/40 px-7 text-[12px] font-semibold uppercase tracking-widest text-primary transition-colors hover:bg-champagne sm:flex-1"
+        to="/checkout"
+        className="inline-flex h-11 items-center justify-center gap-2.5 rounded-action bg-primary px-7 text-[12px] font-semibold uppercase tracking-widest text-ivory transition-colors hover:bg-primary/90 sm:flex-auto"
       >
-        <ButtonIcon tone="onGold">
-          <Check strokeWidth={2} />
-        </ButtonIcon>
-        {t("order.in")}
+        {t("order.in", { n: count })}
+        <ArrowRight className="h-4 w-4 rtl:-scale-x-100" strokeWidth={1.8} aria-hidden="true" />
       </Link>
     );
   }
 
   return (
-    <ActionButton onClick={() => add(sku)} className="sm:flex-1">
+    <ActionButton onClick={() => add(sku)} className="sm:flex-auto">
       <ButtonIcon tone="onGold">
         <ShoppingBag strokeWidth={1.6} />
       </ButtonIcon>
