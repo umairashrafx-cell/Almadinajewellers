@@ -93,6 +93,13 @@ describe("orderWhatsAppMessage", () => {
     }
   });
 
+  it("quotes the weight the customer saw beside the price, not the gross", () => {
+    const priced = { ...line, product: { ...line.product, pricedWeightG: 4.5 } };
+    const text = orderWhatsAppMessage("AM-1", COLLECT, [priced]);
+    expect(text).toContain("4.500 g");
+    expect(text).not.toContain("5.000 g");
+  });
+
   it("carries no address for a collection", () => {
     const text = orderWhatsAppMessage("AM-1", COLLECT, [line]);
     expect(text).toContain("Collect from shop");
