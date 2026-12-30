@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { Check, Loader2, Phone, Trash2 } from "lucide-react";
 
@@ -119,7 +119,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-none font-medium whitespace-nowrap",
         TONES[tone].chip,
         className,
       )}
@@ -152,90 +152,179 @@ export function Card({
   return <div className={cn("admin-card", className)}>{children}</div>;
 }
 
+/** The heading over a block inside a screen. The screen's own title is the only
+ *  serif on it; everything under that is something to be worked with. */
+export const blockTitle = "font-sans text-base font-semibold text-ink";
+
 /**
- * A headline number with its own colour, for the top of a screen.
+ * The counts across the top of a screen, as one strip rather than a row of
+ * cards.
  *
- * `valueClassName` exists because not every headline is a count. Most of these
- * cards hold one — "12 enquiries" — and 4xl is right for those. A rupee total
- * is four or five times as wide and wraps mid-figure in a three-up grid, which
- * on the Customers tab put "Rs." on one line and "78,000" on the next. Money
- * cards pass a smaller size rather than every card shrinking to suit them.
+ * They were cards, stacked one to a line on a phone, and three of them took
+ * the whole of the first screen: the enquiry somebody opened the panel to
+ * answer began below the fold. The figures are glanced at and the list is
+ * worked, so the strip takes one line on a phone and gives the rest away.
+ *
+ * `money` is for a strip holding rupee totals, which are four times as wide as
+ * a count. Those go two across on a phone, with an odd one out taking the
+ * first line to itself, instead of three across and broken mid-figure.
  */
+export function StatRow({
+  money = false,
+  children,
+}: {
+  money?: boolean | undefined;
+  children: ReactNode;
+}) {
+  const cells = Children.toArray(children).length;
+
+  return (
+    <div
+      className={cn(
+        // The hairlines between cells are this background showing through.
+        "admin-card mb-5 grid gap-px overflow-hidden sm:mb-7",
+        money
+          ? cn("grid-cols-2", cells % 2 === 1 && "[&>:first-child]:col-span-2")
+          : cells === 2
+            ? "grid-cols-2"
+            : "grid-cols-3",
+        cells === 4
+          ? "lg:grid-cols-4"
+          : "sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none sm:[&>:first-child]:col-span-1",
+      )}
+      style={{ background: "oklch(0.22 0.006 80 / 0.08)" }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** One figure in a StatRow, with its own colour. */
 export function StatCard({
   label,
   value,
   hint,
   tone = "neutral",
   icon: Icon,
-  valueClassName,
 }: {
   label: string;
   value: string | number;
   hint?: string | undefined;
   tone?: Tone | undefined;
   icon?: ComponentType<{ className?: string }> | undefined;
-  valueClassName?: string | undefined;
 }) {
   return (
     /*
       The wash runs from the tone at the top left into nothing before the
-      middle of the card, so the figure itself is always on white and keeps
-      every bit of its contrast. The edge along the top is the same colour at
-      full strength -- that is the part that is read across a room.
+      middle of the cell, so the figure itself is always on white and keeps
+      every bit of its contrast.
     */
-    <div
+    <div className="bg-card">
+      <div className={cn("h-full bg-gradient-to-br to-55% p-3 sm:p-5", TONES[tone].wash)}>
+        <p className="flex items-center gap-2 text-[13px] leading-tight text-ink/75">
+          {Icon ? (
+            <span
+              className={cn(
+                "hidden h-7 w-7 shrink-0 place-items-center rounded-[9px] sm:grid",
+                /* Filled rather than tinted: on a cell that carries a wash of
+                   the same colour, a tinted square disappears into it. */
+                TONES[tone].solid,
+              )}
+            >
+              <Icon className="h-4 w-4" />
+            </span>
+          ) : null}
+          {label}
+        </p>
+        <p className="nums mt-1.5 text-xl leading-tight font-semibold tracking-tight text-primary sm:mt-3 sm:text-2xl">
+          {value}
+        </p>
+        {hint ? <p className="mt-1 hidden text-[13px] text-warmgrey sm:block">{hint}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * For a form that takes the place of its list on the same address.
+ *
+ * It opens at its own top, and closing it puts the list back where it was
+ * left. Neither happened: the fiftieth piece opened halfway down its form,
+ * with its name somewhere above, and closing it lost the place.
+ */
+export function useFormInPlaceOfList(open: boolean) {
+  const left = useRef(0);
+  const was = useRef(open);
+
+  /* Followed while the list is up, and not read when the form opens: by then
+     the page is only as long as the form, and has already lost the place. */
+  useEffect(() => {
+    if (open) return;
+    const note = () => {
+      left.current = window.scrollY;
+    };
+    window.addEventListener("scroll", note, { passive: true });
+    return () => window.removeEventListener("scroll", note);
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (was.current === open) return;
+    was.current = open;
+    // "instant" because the site scrolls smoothly, and this is not a journey.
+    window.scrollTo({ top: open ? 0 : left.current, behavior: "instant" });
+  }, [open]);
+}
+
+/** The one line under a field, where the field needs one. */
+export const fieldHint = "mt-1.5 text-[13px] leading-snug text-warmgrey";
+
+/** One group of fields in a long form, on its own card with its name on top. */
+export function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="admin-card min-w-0 p-4 sm:p-6">
+      {/* A legend cannot be laid out like other elements, so the one that is
+          read out and the one that is seen are two. */}
+      <legend className="sr-only">{title}</legend>
+      <p className={cn(blockTitle, "mb-4")} aria-hidden="true">
+        {title}
+      </p>
+      {children}
+    </fieldset>
+  );
+}
+
+/** "bridal-sets" as somebody would say it: "Bridal sets". */
+export function readable(slug: string): string {
+  const words = slug.replace(/[-_]+/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** What the customer wrote, in their own words and line breaks. */
+export function Words({ children }: { children: ReactNode }) {
+  return (
+    <p className="rounded-[10px] bg-champagne/25 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-ink">
+      {children}
+    </p>
+  );
+}
+
+/** The small facts under a name: reference, town, day. Only the ones there are. */
+export function Meta({
+  items,
+  className,
+}: {
+  items: ReadonlyArray<ReactNode>;
+  className?: string | undefined;
+}) {
+  return (
+    <p
       className={cn(
-        "admin-tile relative overflow-hidden bg-gradient-to-br to-55% p-5",
-        TONES[tone].wash,
+        "nums mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-warmgrey",
+        className,
       )}
     >
-      <span aria-hidden="true" className={cn("admin-tile-edge", TONES[tone].bar)} />
-      {/*
-        Label first, with the kind's colour beside it rather than painted in a
-        bar across the top of the card.
-
-        The bar was there so a bridal booking could be told from a rate
-        question before either word was read, and that job still has to be
-        done -- it is done by the tinted square the icon sits in. A card with
-        no icon keeps a dot, which is the same signal at the same place in the
-        reading order and costs the layout nothing.
-      */}
-      <div className="flex items-center gap-2.5">
-        {Icon ? (
-          <span
-            className={cn(
-              "grid h-8 w-8 shrink-0 place-items-center rounded-[10px] shadow-sm",
-              /* Filled rather than tinted: on a card that now carries a wash
-                 of the same colour, a tinted square disappears into it. */
-              TONES[tone].solid,
-            )}
-          >
-            <Icon className="h-4 w-4" />
-          </span>
-        ) : (
-          /*
-            No icon, but the same eight pixels of height.
-
-            Four cards across a row have to put their numbers on one line, and
-            they will not if three of them are pushed down by an icon square
-            the fourth does not have. The dot inside is the tone, and a
-            neutral tone has nothing to say, so it draws nothing at all --
-            still inside a box of the same height.
-          */
-          <span className="grid h-8 w-8 shrink-0 place-items-center" aria-hidden="true">
-            {tone === "neutral" ? null : (
-              <span className={cn("h-2 w-2 rounded-full", TONES[tone].bar)} />
-            )}
-          </span>
-        )}
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">{label}</p>
-      </div>
-
-      <p className={cn("nums mt-4 font-display text-4xl font-light text-primary", valueClassName)}>
-        {value}
-      </p>
-      {hint ? <p className="mt-1.5 text-xs leading-relaxed text-warmgrey">{hint}</p> : null}
-    </div>
+      {items.map((item, i) => (item ? <span key={i}>{item}</span> : null))}
+    </p>
   );
 }
 
@@ -284,6 +373,12 @@ export function Banner({
   );
 }
 
+/**
+ * What the screen is, and its one action beside it.
+ *
+ * The hint is one line or nothing. These used to carry a paragraph each,
+ * read once in the first week and scrolled past every morning after it.
+ */
 export function PageHeading({
   title,
   hint,
@@ -294,29 +389,12 @@ export function PageHeading({
   children?: ReactNode | undefined;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="font-display text-[1.75rem] leading-tight font-light tracking-wide text-primary sm:text-3xl">
-          {title}
-        </h1>
-        {/* A short gold rule under the title, fading out: the house ornament
-            the storefront uses on its section headings, which the back office
-            had no version of. */}
-        <span
-          aria-hidden="true"
-          className="mt-2 block h-px w-24 bg-gradient-to-r from-gold to-transparent"
-        />
-        {hint ? (
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-warmgrey">{hint}</p>
-        ) : null}
-      </div>
-      {/*
-        The screen's action, where it has one. The wrapper takes the width on
-        a phone — it wrapped onto its own line anyway — but what fills it is
-        the caller's business: "Add product" should take the line, "Back"
-        should not.
-      */}
-      {children ? <div className="w-full sm:w-auto">{children}</div> : null}
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:mb-6">
+      <h1 className="min-w-0 flex-[1_1_9rem] font-display text-[1.75rem] leading-tight font-medium text-primary sm:text-[2.125rem]">
+        {title}
+      </h1>
+      {children}
+      {hint ? <p className="basis-full text-sm leading-relaxed text-warmgrey">{hint}</p> : null}
     </div>
   );
 }
@@ -332,7 +410,7 @@ export const Select = ({ className, ...props }: ComponentProps<"select">) => (
   <select
     {...props}
     className={cn(
-      "h-11 w-full rounded-field border border-input bg-card px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm",
+      "h-11 w-full rounded-field border border-input bg-card px-3 text-base text-ellipsis shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm",
       className,
     )}
   />
@@ -358,35 +436,55 @@ export const Select = ({ className, ...props }: ComponentProps<"select">) => (
  */
 const TAP = "min-h-11";
 
-export function PhoneLink({ phone }: { phone: string }) {
+function PhoneLink({ phone }: { phone: string }) {
   return (
     <a
       href={`tel:${phone.replace(/\s/g, "")}`}
+      aria-label={`Call ${phone}`}
       className={cn("nums", buttonVariants({ variant: "outline" }))}
     >
       <ButtonIcon>
         <Phone aria-hidden="true" />
       </ButtonIcon>
-      {phone}
+      <span className="sm:hidden">Call</span>
+      <span className="hidden sm:inline">{phone}</span>
     </a>
   );
 }
 
-/** Renders nothing when the number is not one WhatsApp can be reached on. */
-export function WhatsAppLink({ digits }: { digits: string | null }) {
-  if (!digits) return null;
+function WhatsAppLink({ digits }: { digits: string }) {
   return (
     <a
       href={`https://wa.me/${digits}`}
       target="_blank"
       rel="noopener noreferrer"
-      className={buttonVariants({ variant: "settled" })}
+      className={buttonVariants({ variant: "outline" })}
     >
-      <ButtonIcon tone="ivory">
+      <ButtonIcon tone="whatsapp">
         <WhatsAppIcon className="h-4 w-4" />
       </ButtonIcon>
       WhatsApp
     </a>
+  );
+}
+
+/**
+ * Ring them or WhatsApp them, side by side. `digits` is null when the number
+ * is not one WhatsApp can be reached on, and then there is only the one.
+ *
+ * A number inside the button makes it too wide for two across on a phone, so
+ * there the button says Call and the number belongs in the card's Meta line.
+ * On a desktop, which cannot dial, the number is the useful half and stays.
+ *
+ * Both outlined: every card these sit on has one thing it is waiting for, and
+ * that is the only button on it that is filled in.
+ */
+export function ContactLinks({ phone, digits }: { phone: string; digits: string | null }) {
+  return (
+    <div className={cn("grid w-full gap-2 sm:flex sm:w-auto", digits && "grid-cols-2")}>
+      <PhoneLink phone={phone} />
+      {digits ? <WhatsAppLink digits={digits} /> : null}
+    </div>
   );
 }
 
@@ -413,9 +511,9 @@ export function StatusSelect<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <span className="ml-auto inline-flex items-center gap-2">
+    <span className="flex w-full items-center gap-3 sm:ml-auto sm:w-auto">
       {busy ? <Loader2 className="h-4 w-4 animate-spin text-warmgrey" aria-hidden="true" /> : null}
-      <label className="text-xs font-medium text-warmgrey" htmlFor={id}>
+      <label className="w-14 shrink-0 text-sm text-warmgrey sm:w-auto" htmlFor={id}>
         {label}
       </label>
       <Select
@@ -423,7 +521,7 @@ export function StatusSelect<T extends string>({
         value={value}
         disabled={busy}
         onChange={(e) => onChange(e.target.value as T)}
-        className="w-auto"
+        className="flex-1 sm:w-auto"
       >
         {options.map((o) => (
           <option key={o.key} value={o.key}>
@@ -467,7 +565,7 @@ export function FilterPills<K extends string>({
   label: string;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label={label}>
+    <div className="mb-5 flex flex-wrap gap-1.5 sm:gap-2" role="group" aria-label={label}>
       {options.map((option) => {
         const active = value === option.key;
         return (
@@ -477,7 +575,7 @@ export function FilterPills<K extends string>({
             onClick={() => onChange(option.key)}
             aria-pressed={active}
             className={cn(
-              "inline-flex items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
+              "inline-flex items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors sm:px-4",
               TAP,
               active
                 ? "border-primary bg-primary text-ivory"
@@ -491,7 +589,12 @@ export function FilterPills<K extends string>({
               />
             ) : null}
             {option.label}
-            <span className={cn("nums text-xs", active ? "text-champagne" : "text-warmgrey/70")}>
+            <span
+              className={cn(
+                "nums text-xs",
+                active ? "text-champagne" : option.count > 0 ? "font-semibold text-ink" : null,
+              )}
+            >
               {option.count}
             </span>
           </button>
@@ -524,15 +627,15 @@ export function EmptyState({
   action?: ReactNode | undefined;
 }) {
   return (
-    <Card className="px-6 py-14 text-center">
+    <Card className="px-6 py-10 text-center">
       {Icon ? (
-        <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-champagne/40 text-gold-deep">
-          <Icon className="h-6 w-6" strokeWidth={1.5} />
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-champagne/40 text-gold-deep">
+          <Icon className="h-5 w-5" strokeWidth={1.5} />
         </span>
       ) : null}
-      <p className={cn("font-display text-2xl font-light text-primary", Icon && "mt-6")}>{title}</p>
+      <p className={cn("text-lg font-semibold text-primary", Icon && "mt-4")}>{title}</p>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-warmgrey">{children}</p>
-      {action ? <div className="mt-6 flex justify-center">{action}</div> : null}
+      {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
     </Card>
   );
 }
@@ -560,6 +663,7 @@ export function ConfirmButton({
   busy,
   disabled,
   title,
+  iconOnly = false,
   onConfirm,
   className,
 }: {
@@ -569,6 +673,8 @@ export function ConfirmButton({
   busy?: boolean | undefined;
   disabled?: boolean | undefined;
   title?: string | undefined;
+  /** Just the bin, for the end of a row. The label is still read out. */
+  iconOnly?: boolean | undefined;
   onConfirm: () => void;
   className?: string | undefined;
 }) {
@@ -586,23 +692,40 @@ export function ConfirmButton({
         type="button"
         disabled={busy || disabled}
         title={title}
+        aria-label={iconOnly ? label : undefined}
         onClick={() => setAsking(true)}
-        className={cn(buttonVariants({ variant: "danger" }), className)}
+        className={cn(
+          iconOnly
+            ? "grid h-11 w-11 shrink-0 place-items-center rounded-full text-warmgrey transition-colors hover:bg-destructive/10 hover:text-destructive"
+            : buttonVariants({ variant: "danger" }),
+          className,
+        )}
       >
-        <ButtonIcon tone="danger">
-          {busy ? (
-            <Loader2 className="animate-spin" aria-hidden="true" />
-          ) : (
-            <Trash2 aria-hidden="true" />
-          )}
-        </ButtonIcon>
-        {label}
+        {iconOnly ? (
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <>
+            <ButtonIcon tone="danger">
+              {busy ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 aria-hidden="true" />
+              )}
+            </ButtonIcon>
+            {label}
+          </>
+        )}
       </button>
     );
   }
 
   return (
-    <span className={cn("inline-flex flex-wrap items-center gap-2", className)}>
+    <span
+      className={cn(
+        "inline-flex flex-wrap items-center gap-2",
+        iconOnly ? "w-full justify-end" : className,
+      )}
+    >
       <span className="text-sm font-medium text-destructive">{question}</span>
       <button
         type="button"
@@ -657,14 +780,27 @@ export function useFlash(ms = 4000) {
   return { message, flash };
 }
 
-/** Renders what useFlash is holding, and nothing at all when it is empty. */
+/**
+ * What useFlash is holding, over the foot of the screen.
+ *
+ * It used to sit at the top of the list, which is off the screen by the third
+ * card: marking the tenth enquiry handled made it vanish and said nothing. Now
+ * it is wherever the thumb is. The live region is always in the page, because
+ * one that arrives with its words already in it is not read out.
+ */
 export function Flash({ message }: { message: string | null }) {
-  if (!message) return null;
   return (
-    <Banner tone="ok" className="mb-4 flex items-center gap-2">
-      <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-      {message}
-    </Banner>
+    <div
+      role="status"
+      className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--admin-nav)+1rem)] z-50 flex justify-center md:left-[6.5rem] lg:left-64"
+    >
+      {message ? (
+        <p className="flex max-w-md items-center gap-2.5 rounded-[12px] bg-primary px-4 py-3 text-sm font-medium text-ivory shadow-[var(--shadow-lift)]">
+          <Check className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+          {message}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -681,10 +817,29 @@ export function Flash({ message }: { message: string | null }) {
  * carries the same buttons, so the primary action is never more than a thumb
  * away — and it sits in the normal flow at the end of the form too, which is
  * where a keyboard walks to.
+ *
+ * What went wrong is said here as well, over the button that was pressed. At
+ * the top of the form it was off the screen, and Save looked as if it had done
+ * nothing.
+ *
+ * On a phone it covers the bar of sections rather than standing on it. Two
+ * bars would take a fifth of the screen, and halfway through a form is not
+ * when anybody is choosing another one.
  */
-export function SaveBar({ children }: { children: ReactNode }) {
+export function SaveBar({
+  failure,
+  children,
+}: {
+  failure?: string | null | undefined;
+  children: ReactNode;
+}) {
   return (
-    <div className="sticky bottom-0 z-20 -mx-4 mt-8 border-t border-gold/25 bg-ivory/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-ivory/80 sm:-mx-6 sm:px-6">
+    <div className="sticky bottom-0 z-40 -mx-4 mt-6 border-t border-gold/25 bg-ivory px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:-mx-6 sm:px-6">
+      {failure ? (
+        <Banner tone="error" className="mb-3">
+          {failure}
+        </Banner>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );

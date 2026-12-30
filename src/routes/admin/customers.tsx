@@ -4,10 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
-  Gem,
+  ChevronDown,
   KeyRound,
   Loader2,
-  Trash2,
+  Search,
   UserPlus,
   Users,
   Wallet,
@@ -19,9 +19,13 @@ import {
   Chip,
   ConfirmButton,
   FieldError,
+  Meta,
   PageHeading,
   Select,
   StatCard,
+  StatRow,
+  blockTitle,
+  fieldHint,
   type Tone,
 } from "@/components/admin/ui";
 import { Button, ButtonIcon } from "@/components/ui/button";
@@ -83,7 +87,7 @@ import {
   type LedgerKind,
   type Metal,
 } from "@/lib/customers";
-import { dayName } from "@/lib/pkt";
+import { ledgerDay } from "@/lib/pkt";
 import { fetchPortfolioUsage } from "@/lib/portfolio-usage";
 import { BUY_KARAT, fetchRateSnapshot, formatRateStamp, TOLA_IN_GRAMS } from "@/lib/rates";
 import { statementFileName, statementShareMessage } from "@/lib/share";
@@ -187,40 +191,12 @@ function CustomersScreen() {
 
   return (
     <div>
-      <PageHeading
-        title="Customers"
-        hint="Accounts the shop has opened, and the ledger behind each one. A customer signs in with their mobile number and the PIN given here."
-      >
+      <PageHeading title="Customers">
         <Button onClick={() => setAdding((v) => !v)}>
           <UserPlus className="h-4 w-4" aria-hidden="true" />
           {adding ? "Close" : "New customer"}
         </Button>
       </PageHeading>
-
-      {/*
-        Two across before lg, not three. A rupee total is a long headline and
-        a third of a narrow screen wraps it mid-figure; the counter's own
-        phone is narrower still, where these stack anyway.
-      */}
-      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard
-          label="Out on udhaar"
-          value={formatLedgerPKR(totals.owed)}
-          hint={`${totals.owing} ${totals.owing === 1 ? "account" : "accounts"} owing`}
-          tone="callback"
-          icon={Wallet}
-          valueClassName="text-3xl"
-        />
-        <StatCard
-          label="Held for customers"
-          value={formatLedgerPKR(totals.credit)}
-          hint="Paid in advance of a piece"
-          tone="settled"
-          icon={Wallet}
-          valueClassName="text-3xl"
-        />
-        <StatCard label="Accounts" value={all.length} tone="product" icon={Users} />
-      </div>
 
       {adding ? (
         <NewCustomerForm
@@ -231,16 +207,40 @@ function CustomersScreen() {
         />
       ) : null}
 
-      <div className="mb-4">
-        <Label htmlFor="customer-search">Search</Label>
+      {/* First, because the question at the counter is about the one person
+          standing there, and the totals are for when nobody is. */}
+      <div className="relative mb-4">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-warmgrey"
+          aria-hidden="true"
+        />
         <Input
-          id="customer-search"
+          type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Name or mobile number"
-          className="mt-1.5 max-w-sm"
+          aria-label="Search customers by name or mobile number"
+          className="h-12 bg-card pl-10"
         />
       </div>
+
+      <StatRow money>
+        <StatCard
+          label="Out on udhaar"
+          value={formatLedgerPKR(totals.owed)}
+          hint={`${totals.owing} ${totals.owing === 1 ? "account" : "accounts"} owing`}
+          tone="callback"
+          icon={Wallet}
+        />
+        <StatCard
+          label="Held for customers"
+          value={formatLedgerPKR(totals.credit)}
+          hint="Paid in advance of a piece"
+          tone="settled"
+          icon={Wallet}
+        />
+        <StatCard label="Accounts" value={all.length} tone="product" icon={Users} />
+      </StatRow>
 
       {error ? <Banner tone="error">{(error as Error).message}</Banner> : null}
 
@@ -306,59 +306,45 @@ function PortfolioUsageTile() {
     });
 
   return (
-    <section className="mt-12" aria-labelledby="portfolio-usage">
-      <h2 id="portfolio-usage" className="font-display text-xl text-ink">
-        My Gold Portfolio
+    <section className="mt-10" aria-labelledby="portfolio-usage">
+      <h2 id="portfolio-usage" className={blockTitle}>
+        My Gold Portfolio, all users
       </h2>
-      <p className="mt-1 text-sm text-warmgrey">Totals across the app. No one's book opens here.</p>
 
       {error ? (
         <Banner tone="error" className="mt-4">
           {(error as Error).message}
         </Banner>
       ) : isPending ? (
-        <Skeleton className="mt-4 h-40 w-full" />
+        <Skeleton className="mt-3 h-40 w-full rounded-[14px]" />
       ) : (
-        <Card className="mt-4 p-5">
-          <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wider text-warmgrey">
-                Signed up
-              </dt>
-              <dd className="nums mt-1 text-2xl text-ink">{data.portfolios}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wider text-warmgrey">
-                Keeping a book
-              </dt>
-              <dd className="nums mt-1 text-2xl text-ink">{data.active}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wider text-warmgrey">
-                Entries
-              </dt>
-              <dd className="nums mt-1 text-2xl text-ink">
-                {data.entries}
-                <span className="ml-2 text-sm text-warmgrey">{data.recentEntries} in 30 days</span>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wider text-warmgrey">
-                Gold held, all together
-              </dt>
-              <dd className="nums mt-1 text-2xl text-ink">
-                {grams(data.heldGrams)} g
-                <span className="ml-2 text-sm text-warmgrey">{tola(data.heldGrams)} tola</span>
-              </dd>
-            </div>
+        <Card className="mt-3 p-4 sm:p-5">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4">
+            {(
+              [
+                ["Signed up", data.portfolios, null],
+                ["Keeping a book", data.active, null],
+                ["Entries", data.entries, `${data.recentEntries} in 30 days`],
+                ["Gold held", `${grams(data.heldGrams)} g`, `${tola(data.heldGrams)} tola`],
+              ] as const
+            ).map(([label, value, also]) => (
+              <div key={label}>
+                <dt className="text-[13px] text-warmgrey">{label}</dt>
+                <dd className="nums mt-0.5 text-lg font-semibold text-ink">
+                  {value}
+                  {also ? (
+                    <span className="block text-[13px] font-normal text-warmgrey">{also}</span>
+                  ) : null}
+                </dd>
+              </div>
+            ))}
           </dl>
 
           {data.purities.length > 0 ? (
-            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-gold/15 pt-4">
-              <Gem className="h-4 w-4 text-warmgrey" aria-hidden="true" />
+            <div className="nums mt-4 flex flex-wrap gap-2 border-t border-ink/8 pt-4">
               {data.purities.map((row) => (
                 <Chip key={row.purity} tone="gold">
-                  {row.purity} · {row.entries} {row.entries === 1 ? "entry" : "entries"}
+                  {row.purity}: {row.entries} {row.entries === 1 ? "entry" : "entries"}
                 </Chip>
               ))}
             </div>
@@ -394,22 +380,37 @@ function CustomerRow({
   ];
 
   return (
-    <Card className={cn("overflow-hidden", customer.archived_at ? "opacity-60" : null)}>
+    <Card className="overflow-hidden">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full flex-wrap items-center gap-x-6 gap-y-2 p-5 text-left"
+        className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-champagne/15 sm:px-5"
       >
-        <span className="min-w-40 flex-1">
-          <span className="block font-medium text-primary">{customer.name}</span>
-          <span className="nums block text-xs text-warmgrey">+{customer.phone}</span>
-        </span>
-
-        <span className="text-right">
+        <span className="min-w-0 flex-1">
           <span
             className={cn(
-              "nums block font-display text-2xl font-light",
+              "block font-semibold break-words",
+              customer.archived_at ? "text-warmgrey" : "text-ink",
+            )}
+          >
+            {customer.name}
+          </span>
+          <span className="nums mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-warmgrey">
+            <span>+{customer.phone}</span>
+            <span>
+              {customer.entries} {customer.entries === 1 ? "entry" : "entries"}
+            </span>
+            {customer.last_entry_on ? <span>{ledgerDay(customer.last_entry_on)}</span> : null}
+            {customer.archived_at ? <Chip>Closed</Chip> : null}
+            {customer.has_sign_in ? null : <Chip>No sign-in</Chip>}
+          </span>
+        </span>
+
+        <span className="nums shrink-0 text-right text-[13px]">
+          <span
+            className={cn(
+              "block text-lg leading-tight font-semibold",
               standing === "owes" ? "text-callback" : null,
               standing === "credit" ? "text-settled" : null,
               standing === "clear" ? "text-warmgrey" : null,
@@ -417,7 +418,7 @@ function CustomerRow({
           >
             {formatLedgerPKR(balance)}
           </span>
-          <span className="block text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
+          <span className="mt-0.5 block text-warmgrey">
             {standing === "owes"
               ? "owes"
               : standing === "credit"
@@ -435,7 +436,7 @@ function CustomerRow({
               <span
                 key={metal}
                 className={cn(
-                  "nums mt-1 block text-xs font-medium",
+                  "mt-0.5 block font-medium",
                   metal === "gold" ? "text-gold-deep" : "text-silver",
                 )}
               >
@@ -446,14 +447,13 @@ function CustomerRow({
           })}
         </span>
 
-        <span className="flex items-center gap-2">
-          {customer.archived_at ? <Chip>Closed</Chip> : null}
-          {customer.has_sign_in ? null : <Chip>No sign-in</Chip>}
-          <span className="text-xs text-warmgrey">
-            {customer.entries} {customer.entries === 1 ? "entry" : "entries"}
-            {customer.last_entry_on ? ` · ${dayName(customer.last_entry_on)}` : ""}
-          </span>
-        </span>
+        <ChevronDown
+          className={cn(
+            "mt-1 h-4 w-4 shrink-0 text-warmgrey transition-transform",
+            open && "rotate-180",
+          )}
+          aria-hidden="true"
+        />
       </button>
 
       {open ? <CustomerPanel customer={customer} onChanged={onChanged} /> : null}
@@ -501,69 +501,76 @@ function CustomerPanel({
   ];
 
   return (
-    <div className="border-t border-gold/25 bg-gradient-to-b from-champagne/25 to-ivory/60 p-5">
+    <div className="border-t border-ink/8 bg-champagne/15 p-4 sm:p-5">
       <EntryForm customerId={customer.customer_id} held={held} onSaved={onChanged} />
 
-      <h3 className="mt-8 mb-3 text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-        The book
-      </h3>
+      <h2 className={cn(blockTitle, "mt-8 mb-1")}>The book</h2>
 
       {error ? <Banner tone="error">{(error as Error).message}</Banner> : null}
 
       {isPending ? (
         <Skeleton className="h-24 w-full" />
       ) : (data ?? []).length === 0 ? (
-        <p className="text-sm text-warmgrey">Nothing recorded yet.</p>
+        <p className="mt-2 text-sm text-warmgrey">Nothing recorded yet.</p>
       ) : (
-        <ul className="divide-y divide-gold/15">
+        <ul className="divide-y divide-ink/8">
           {(data ?? []).map((row) => {
             const up = directionOf(row.kind) === 1;
+            /* A metal kind carries no money, so showing "Rs. 0" against it
+               would be a figure that means nothing. */
+            const figure = isMetalKind(row.kind)
+              ? formatTola(Number(row.weight_g ?? 0))
+              : formatLedgerPKR(Number(row.amount_pkr));
+            const piece = pieceLine(row);
             return (
-              <li key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-                <span className="nums w-28 shrink-0 text-xs text-warmgrey">
-                  {dayName(row.happened_on)}
-                </span>
-                <span className="w-28 shrink-0">
-                  {/* Money rows keep the two directions they have always had;
-                      a metal row takes the colour of its metal, because which
-                      way it moves matters less than which total it is in. */}
-                  <Chip tone={rowTone(row.kind, up)}>{LEDGER_KIND_INFO[row.kind].label}</Chip>
-                </span>
-                {/* The piece first, in the order the shop says it -- what it
-                    was, how pure, how heavy -- and the note under it: the
-                    polish or kaat and the rate, or whatever was typed. The
-                    chip already says what kind of entry it is, so the line
-                    does not say it again. */}
-                <span className="min-w-32 flex-1 text-sm text-ink">
-                  {pieceLine(row) ?? row.description ?? "—"}
-                  {pieceLine(row) && row.description ? (
-                    <span className="nums block text-[11px] text-warmgrey">{row.description}</span>
+              <li key={row.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    {/* Money rows keep the two directions they have always had;
+                        a metal row takes the colour of its metal, because which
+                        way it moves matters less than which total it is in. */}
+                    <Chip tone={rowTone(row.kind, up)}>{LEDGER_KIND_INFO[row.kind].label}</Chip>
+                    <span className="nums text-[13px] text-warmgrey">
+                      {ledgerDay(row.happened_on)}
+                    </span>
+                  </p>
+                  {/* The piece first, in the order the shop says it -- what it
+                      was, how pure, how heavy -- and the note under it: the
+                      polish or kaat and the rate, or whatever was typed. The
+                      chip already says what kind of entry it is, so the line
+                      does not say it again. */}
+                  {piece || row.description ? (
+                    <p className="nums mt-1.5 text-sm break-words text-ink">
+                      {piece ?? row.description}
+                    </p>
                   ) : null}
-                </span>
+                  {piece && row.description ? (
+                    <p className="nums mt-0.5 text-[13px] break-words text-warmgrey">
+                      {row.description}
+                    </p>
+                  ) : null}
+                </div>
                 <span
-                  className={cn("nums text-sm font-medium", up ? "text-callback" : "text-settled")}
+                  className={cn(
+                    "nums shrink-0 text-sm font-semibold",
+                    up ? "text-callback" : "text-settled",
+                  )}
                 >
-                  {/* A metal kind carries no money, so showing "Rs. 0" against
-                      it would be a figure that means nothing. */}
-                  {isMetalKind(row.kind)
-                    ? `${up ? "−" : "+"} ${formatTola(Number(row.weight_g ?? 0))}`
-                    : `${up ? "+" : "−"} ${formatLedgerPKR(Number(row.amount_pkr))}`}
+                  {isMetalKind(row.kind) === up ? "−" : "+"} {figure}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => remove.mutate(row.id)}
-                  disabled={remove.isPending}
+                {/* Asked first: there is no taking this back, and the balance
+                    the customer sees moves the moment it goes. */}
+                <ConfirmButton
+                  iconOnly
                   /* Named by what the entry actually is: "the entry of Rs. 0"
                      is what a screen reader said on every gold row. */
-                  aria-label={`Remove the entry of ${
-                    isMetalKind(row.kind)
-                      ? formatTola(Number(row.weight_g ?? 0))
-                      : formatLedgerPKR(Number(row.amount_pkr))
-                  } on ${row.happened_on}`}
-                  className="rounded-md p-2 text-warmgrey transition-colors hover:bg-destructive/10 hover:text-destructive"
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                  label={`Remove the entry of ${figure} on ${ledgerDay(row.happened_on)}`}
+                  question={`Remove ${figure}?`}
+                  confirmLabel="Yes, remove"
+                  busy={remove.isPending}
+                  onConfirm={() => remove.mutate(row.id)}
+                  className="-my-2.5 -mr-3"
+                />
               </li>
             );
           })}
@@ -576,8 +583,13 @@ function CustomerPanel({
         </Banner>
       ) : null}
 
-      <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-gold/20 pt-5">
+      <h2 className={cn(blockTitle, "mt-8 mb-3")}>Send the statement</h2>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <SendStatement customer={customer} entries={data ?? []} />
+      </div>
+
+      <h2 className={cn(blockTitle, "mt-8 mb-3")}>The account</h2>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <PinReset customer={customer} />
         <Button variant="outline" onClick={() => archive.mutate()} disabled={archive.isPending}>
           <ButtonIcon>
@@ -589,14 +601,14 @@ function CustomerPanel({
               <Archive aria-hidden="true" />
             )}
           </ButtonIcon>
-          {customer.archived_at ? "Reopen this account" : "Close this account"}
+          {customer.archived_at ? "Reopen" : "Close it"}
         </Button>
 
         {/* Last, and asked twice. The question names what goes with it: a
             balance the shop still wants is not something to find out about
             after the row has gone. */}
         <ConfirmButton
-          className="ml-auto"
+          className="col-span-2 sm:ml-auto"
           label="Delete this customer"
           question={`Delete ${customer.name}, ${customer.entries} ${
             customer.entries === 1 ? "entry" : "entries"
@@ -631,7 +643,7 @@ function CustomerPanel({
  *
  * Shared by the admin rows and nothing else yet; the customer screens build
  * their own because they have less room. Parts are joined only when present,
- * so a weight with no purity reads "11.664 g" and not " · 11.664 g".
+ * so a weight with no purity reads "11.664 g" and not ", 11.664 g".
  */
 function pieceLine(row: {
   gold_category: string | null;
@@ -649,7 +661,7 @@ function pieceLine(row: {
       : null,
   ].filter((part): part is string => Boolean(part));
 
-  return parts.length > 0 ? parts.join(" \u00b7 ") : null;
+  return parts.length > 0 ? parts.join(", ") : null;
 }
 
 /**
@@ -684,6 +696,10 @@ const UNPRICED: Record<Exclude<Pricing, { ok: true }>["reason"], string> = {
   "needs-kaat": "Type the kaat to price it. Below 24K the kaat decides the figure.",
   "kaat-too-high": "Kaat cannot be 96 rati (a whole tola) or more.",
 };
+
+/** A figure the form is offering, put in the box above it by a tap. */
+const useIt =
+  "nums inline-flex min-h-11 items-center text-left text-[13px] font-medium text-gold-deep underline underline-offset-2";
 
 function EntryForm({
   customerId,
@@ -830,6 +846,192 @@ function EntryForm({
   const board = rates.data?.date ? rates.data : null;
   const stale = board !== null && board.date !== todayValue();
 
+  const id = (field: string) => `${field}-${customerId}`;
+
+  /*
+   * The fields, named so that the three shapes this form takes can each put
+   * them in the order the counter works in. Two across on a phone and four on
+   * anything wider, whatever the shape.
+   */
+  const amountField = (
+    <div className={pricing ? undefined : "col-span-2"}>
+      <Label htmlFor={id("amount")}>Amount (Rs)</Label>
+      <Input
+        id={id("amount")}
+        type="number"
+        inputMode="decimal"
+        min="0"
+        step="0.01"
+        value={amount}
+        onChange={(e) => setTypedAmount(e.target.value)}
+        className={cn("nums mt-1.5 font-semibold", followsRate ? "bg-champagne/40" : "bg-card")}
+      />
+      {/* Which way it will move the balance, before it is saved. The one
+          thing somebody filing an entry in a hurry can get backwards --
+          and `purchase` means the shop buying, so it is a credit. */}
+      <p className={cn(fieldHint, "font-medium", up ? "text-callback" : "text-settled")}>
+        {up ? "Adds to what they owe" : "Reduces what they owe"}
+      </p>
+      {typedOver && pricing?.ok ? (
+        <button type="button" onClick={() => setTypedAmount(null)} className={useIt}>
+          Rate gives {formatLedgerPKR(pricing.amount)}. Use it
+        </button>
+      ) : null}
+    </div>
+  );
+
+  const whatField = (
+    <div className={cn("col-span-2", metal && "sm:col-span-4")}>
+      <Label htmlFor={id("what")}>What for</Label>
+      <Input
+        id={id("what")}
+        value={description}
+        maxLength={300}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder="22K bangles, 2 tola"
+        className="mt-1.5 bg-card"
+      />
+    </div>
+  );
+
+  const pieceFields = (
+    <>
+      <div>
+        <Label htmlFor={id("cat")}>Category</Label>
+        <Select
+          id={id("cat")}
+          value={goldCategory}
+          onChange={(e) => setGoldCategory(e.target.value)}
+          className="mt-1.5"
+        >
+          <option value="">Not given</option>
+          {PIECE_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      <div>
+        <Label htmlFor={id("purity")}>Purity</Label>
+        {/* Karat for gold, fineness for silver: 925 is not a karat and "22K
+            chandi" is not a thing anybody at this counter would say. */}
+        <Select
+          id={id("purity")}
+          value={purity}
+          onChange={(e) => setPurity(e.target.value)}
+          className="mt-1.5"
+        >
+          <option value="">Not given</option>
+          {puritiesFor(kind).map((k) => (
+            <option key={k} value={k}>
+              {k}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      <div className={pricing ? undefined : "col-span-2"}>
+        <Label htmlFor={id("weight")}>Weight (g)</Label>
+        <Input
+          id={id("weight")}
+          type="number"
+          inputMode="decimal"
+          min="0.001"
+          step="0.001"
+          value={weight}
+          onChange={(e) => setWeight(e.target.value)}
+          placeholder="11.664"
+          className="nums mt-1.5 bg-card"
+        />
+        {/* Grams go in because that is what the scale shows; tola comes back
+            because that is what the counter says. Live, so a slipped decimal
+            point is obvious before it is saved. */}
+        <p className={cn(fieldHint, "nums")}>
+          {hasWeight
+            ? formatTola(weightG)
+            : metal
+              ? `A weight is needed for ${which === "silver" ? "chandi" : "sona"}.`
+              : "\u00a0"}
+        </p>
+        {/* The whole of what is jama, in one tap: the piece going back over
+            the counter is the commonest thing this box is filled with. */}
+        {heldNow > 0 ? (
+          <button type="button" onClick={() => setWeight(String(heldNow))} className={useIt}>
+            Jama {formatLedgerGrams(heldNow)}. Use it
+          </button>
+        ) : null}
+      </div>
+    </>
+  );
+
+  const rateFields = pricing ? (
+    <>
+      <div>
+        <Label htmlFor={id("per-tola")}>{sale ? "Polish / tola (g)" : "Kaat (rati / tola)"}</Label>
+        <Input
+          id={id("per-tola")}
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step={sale ? "0.001" : "any"}
+          value={perTola}
+          onChange={(e) => setPerTola(e.target.value)}
+          placeholder={sale ? "0.5" : "20"}
+          className="nums mt-1.5 bg-card"
+        />
+        {/* The grams it comes to and the weight that is priced, so the two
+            readings -- per tola and in all -- can be checked against each
+            other at the counter. */}
+        <p className={cn(fieldHint, "nums")}>
+          {pricing.ok && pricing.perTola > 0
+            ? `${sale ? "+" : "\u2212"}${pricing.adjustG.toFixed(3)} g = ${pricing.pricedG.toFixed(3)} g${sale ? "" : " of 24K"}`
+            : sale
+              ? "Optional"
+              : "\u00a0"}
+        </p>
+      </div>
+
+      {/*
+        The rate itself, which until now was the board's and nobody else's.
+        It starts on the board's figure and is tinted while it is still
+        following it, the same signal the Amount box uses; typing in it
+        prices the piece at what was actually agreed, and the working line
+        below, the note in the book and the statement all follow.
+
+        A purchase shows the 24K rate here, because that is the one its
+        figure is built on -- see entry-pricing.ts.
+      */}
+      <div>
+        <Label htmlFor={id("rate")}>Rate / tola (Rs)</Label>
+        <Input
+          id={id("rate")}
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="1"
+          value={typedRate ?? (boardRate ? String(boardRate.perTola) : "")}
+          onChange={(e) => setTypedRate(e.target.value)}
+          placeholder={boardRate ? String(boardRate.perTola) : "Rate"}
+          className={cn(
+            "nums mt-1.5",
+            typedRate === null && boardRate ? "bg-champagne/40" : "bg-card",
+          )}
+        />
+        {typedRate !== null && boardRate ? (
+          <button type="button" onClick={() => setTypedRate(null)} className={useIt}>
+            Board {boardRate.karat} {formatLedgerPKR(boardRate.perTola)}. Use it
+          </button>
+        ) : (
+          <p className={cn(fieldHint, "nums")}>
+            {boardRate ? `${boardRate.karat} on the board` : "\u00a0"}
+          </p>
+        )}
+      </div>
+    </>
+  ) : null;
+
   return (
     <form
       onSubmit={(e) => {
@@ -842,28 +1044,32 @@ function EntryForm({
         }
         save.mutate();
       }}
-      className="space-y-4"
     >
       {/*
-        Five fields in a row need about 1100px. Asked for them from sm up, the
-        row was squeezed into 800: the "What for" box came out thirty pixels
-        wide and the Record button was cut off the right edge. Two across in
-        between, and the single row only once there is genuinely room for it --
-        the shop files these on a phone behind the counter as often as not,
-        where they stack.
+        What is already in this customer's name, in both units, before a gram
+        of this entry is typed. Nothing at all when the shop holds neither
+        metal: a "0.000 g" against every cash customer is a figure that teaches
+        the eye to skip the line.
       */}
-      <div
-        className={cn(
-          "grid gap-4 sm:grid-cols-2 xl:items-end",
-          metal
-            ? "xl:grid-cols-[11rem_10rem_1fr_auto]"
-            : "xl:grid-cols-[11rem_9rem_10rem_1fr_auto]",
-        )}
-      >
-        <div>
-          <Label htmlFor={`kind-${customerId}`}>What happened</Label>
+      {holding.length > 0 ? (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="text-[13px] text-ink/75">Dukaan ke paas</span>
+          {holding.map(({ metal, grams }) => (
+            <Chip key={metal} tone={metal === "gold" ? "gold" : "silver"}>
+              <span className="nums">
+                {METAL_WORDS[metal].urdu} {formatLedgerGrams(grams)} ({formatTola(grams)})
+                {metalStandingOf(grams, metal) === "over" ? " zyada nikla" : null}
+              </span>
+            </Chip>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:grid-cols-4 sm:gap-x-4">
+        <div className="col-span-2">
+          <Label htmlFor={id("kind")}>What happened</Label>
           <Select
-            id={`kind-${customerId}`}
+            id={id("kind")}
             value={kind}
             onChange={(e) => {
               setKind(e.target.value as LedgerKind);
@@ -893,252 +1099,44 @@ function EntryForm({
           </Select>
         </div>
 
-        {metal ? null : (
-          <div>
-            <Label htmlFor={`amount-${customerId}`}>Amount (Rs)</Label>
-            <Input
-              id={`amount-${customerId}`}
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              value={amount}
-              onChange={(e) => setTypedAmount(e.target.value)}
-              className={cn("nums mt-1.5", followsRate && "bg-champagne/30")}
-            />
-            {/* Which way it will move the balance, before it is saved. The one
-                thing somebody filing an entry in a hurry can get backwards --
-                and `purchase` means the shop buying, so it is a credit. */}
-            <p className={cn("mt-1 text-xs font-medium", up ? "text-callback" : "text-settled")}>
-              {up ? "Adds to what they owe" : "Reduces what they owe"}
-            </p>
-            {followsRate ? (
-              <p className="text-xs text-warmgrey">From today's rate. Type over it to change.</p>
-            ) : null}
-            {typedOver && pricing?.ok ? (
-              <button
-                type="button"
-                onClick={() => setTypedAmount(null)}
-                className="nums text-xs font-medium text-gold-deep underline underline-offset-2"
-              >
-                Rate gives {formatLedgerPKR(pricing.amount)}. Use it
-              </button>
-            ) : null}
-          </div>
-        )}
-
-        <div>
-          <Label htmlFor={`day-${customerId}`}>Day</Label>
+        <div className="col-span-2">
+          <Label htmlFor={id("day")}>Day</Label>
           <Input
-            id={`day-${customerId}`}
+            id={id("day")}
             type="date"
             value={day}
             max={todayValue()}
             onChange={(e) => setDay(e.target.value)}
-            className="mt-1.5"
+            className="nums mt-1.5 bg-card"
           />
         </div>
-
-        <div>
-          <Label htmlFor={`what-${customerId}`}>What for</Label>
-          <Input
-            id={`what-${customerId}`}
-            value={description}
-            maxLength={300}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="22K bangles, 2 tola"
-            className="mt-1.5"
-          />
-        </div>
-
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-          Record
-        </Button>
-      </div>
-
-      {/*
-        The piece. On a sale or a purchase it comes before the extra boxes,
-        because its weight is where the amount comes from: weight, polish or
-        kaat, rate, amount, in the order the counter works it out. On a metal
-        kind it stops being optional -- the weight is the entry.
-      */}
-      <div
-        className={cn(
-          "grid gap-4 rounded-[12px] border border-gold/25 bg-gradient-to-br from-champagne/35 to-ivory/40 p-4",
-          pricing ? "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" : "sm:grid-cols-3",
-        )}
-      >
-        {/* What is already in this customer's name, in both units, before a
-            gram of this entry is typed. Nothing at all when the shop holds
-            neither metal: a "0.000 g" against every cash customer is a figure
-            that teaches the eye to skip the line. */}
-        {holding.length > 0 ? (
-          <div className="col-span-full flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-              Dukaan ke paas
-            </span>
-            {holding.map(({ metal, grams }) => (
-              <span
-                key={metal}
-                className={cn(
-                  "nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1",
-                  metal === "gold"
-                    ? "bg-gold/15 text-gold-deep ring-gold/30"
-                    : "bg-silver/15 text-silver ring-silver/30",
-                )}
-              >
-                {METAL_WORDS[metal].urdu} {formatLedgerGrams(grams)} · {formatTola(grams)}
-                {metalStandingOf(grams, metal) === "over" ? " zyada nikla" : null}
-              </span>
-            ))}
-          </div>
-        ) : null}
-
-        <div>
-          <Label htmlFor={`cat-${customerId}`}>
-            Category {metal ? null : <span className="font-normal text-warmgrey">· optional</span>}
-          </Label>
-          <Select
-            id={`cat-${customerId}`}
-            value={goldCategory}
-            onChange={(e) => setGoldCategory(e.target.value)}
-            className="mt-1.5"
-          >
-            <option value="">—</option>
-            {PIECE_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        <div>
-          <Label htmlFor={`purity-${customerId}`}>Purity</Label>
-          {/* Karat for gold, fineness for silver: 925 is not a karat and "22K
-              chandi" is not a thing anybody at this counter would say. */}
-          <Select
-            id={`purity-${customerId}`}
-            value={purity}
-            onChange={(e) => setPurity(e.target.value)}
-            className="mt-1.5"
-          >
-            <option value="">—</option>
-            {puritiesFor(kind).map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        <div>
-          <Label htmlFor={`weight-${customerId}`}>Weight (g)</Label>
-          <Input
-            id={`weight-${customerId}`}
-            type="number"
-            inputMode="decimal"
-            min="0.001"
-            step="0.001"
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-            placeholder="11.664"
-            className="nums mt-1.5"
-          />
-          {/* Grams go in because that is what the scale shows; tola comes back
-              because that is what the counter says. Live, so a slipped decimal
-              point is obvious before it is saved. */}
-          <p className="nums mt-1 text-xs font-medium text-warmgrey">
-            {hasWeight
-              ? formatTola(weightG)
-              : metal
-                ? `A weight is needed for ${which === "silver" ? "chandi" : "sona"}.`
-                : "\u00a0"}
-          </p>
-          {/* The whole of what is jama, in one tap: the piece going back over
-              the counter is the commonest thing this box is filled with. */}
-          {heldNow > 0 ? (
-            <button
-              type="button"
-              onClick={() => setWeight(String(heldNow))}
-              className="nums text-xs font-medium text-gold-deep underline underline-offset-2"
-            >
-              Jama {formatLedgerGrams(heldNow)}. Use it
-            </button>
-          ) : null}
-        </div>
-
-        {pricing ? (
-          <div>
-            <Label htmlFor={`per-tola-${customerId}`}>
-              {sale ? "Polish (grams per tola)" : "Kaat (rati per tola)"}
-              {sale ? <span className="font-normal text-warmgrey"> · optional</span> : null}
-            </Label>
-            <Input
-              id={`per-tola-${customerId}`}
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step={sale ? "0.001" : "any"}
-              value={perTola}
-              onChange={(e) => setPerTola(e.target.value)}
-              placeholder={sale ? "0.5" : "20"}
-              className="nums mt-1.5"
-            />
-            {/* The grams it comes to and the weight that is priced, so the two
-                readings -- per tola and in all -- can be checked against each
-                other at the counter. */}
-            <p className="nums mt-1 text-xs font-medium text-warmgrey">
-              {pricing.ok && pricing.perTola > 0
-                ? `${sale ? "+" : "\u2212"}${pricing.adjustG.toFixed(3)} g \u2192 ${pricing.pricedG.toFixed(3)} g${sale ? "" : " of 24K"}`
-                : "\u00a0"}
-            </p>
-          </div>
-        ) : null}
 
         {/*
-          The rate itself, which until now was the board's and nobody else's.
-          It starts on the board's figure and is tinted while it is still
-          following it, the same signal the Amount box uses; typing in it
-          prices the piece at what was actually agreed, and the working line
-          below, the note in the book and the statement all follow.
-
-          A purchase shows the 24K rate here, because that is the one its
-          figure is built on -- see entry-pricing.ts.
+          On a sale or a purchase the piece comes before the amount, because
+          its weight is where the amount comes from: weight, polish or kaat,
+          rate, amount, in the order the counter works it out. On a metal kind
+          there is no amount and the weight is the entry. Anything else is
+          money first, and the piece only if there is one.
         */}
         {pricing ? (
-          <div>
-            <Label htmlFor={`rate-${customerId}`}>Rate (Rs per tola)</Label>
-            <Input
-              id={`rate-${customerId}`}
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="1"
-              value={typedRate ?? (boardRate ? String(boardRate.perTola) : "")}
-              onChange={(e) => setTypedRate(e.target.value)}
-              placeholder={boardRate ? String(boardRate.perTola) : "Rate"}
-              className={cn(
-                "nums mt-1.5",
-                typedRate === null && boardRate ? "bg-champagne/30" : null,
-              )}
-            />
-            {typedRate !== null && boardRate ? (
-              <button
-                type="button"
-                onClick={() => setTypedRate(null)}
-                className="nums mt-1 text-xs font-medium text-gold-deep underline underline-offset-2"
-              >
-                Board {boardRate.karat} {formatLedgerPKR(boardRate.perTola)}. Use it
-              </button>
-            ) : (
-              <p className="nums mt-1 text-xs font-medium text-warmgrey">
-                {boardRate ? `${boardRate.karat} \u00b7 today's board` : "\u00a0"}
-              </p>
-            )}
-          </div>
-        ) : null}
+          <>
+            {pieceFields}
+            {rateFields}
+            {amountField}
+            {whatField}
+          </>
+        ) : metal ? (
+          <>
+            {pieceFields}
+            {whatField}
+          </>
+        ) : (
+          <>
+            {amountField}
+            {whatField}
+            {pieceFields}
+          </>
+        )}
 
         {/*
           How the figure was reached, in one line, or why there is no figure.
@@ -1146,43 +1144,76 @@ function EntryForm({
           today's book is the kind of mistake nobody sees.
         */}
         {pricing ? (
-          <div
-            className="space-y-1 text-sm sm:col-span-2 lg:col-span-3 xl:col-span-5"
-            aria-live="polite"
-          >
+          <div className="col-span-full space-y-1 text-[13px] text-warmgrey" aria-live="polite">
             {pricing.ok ? (
               <>
-                <p className="nums font-medium text-ink">
+                <p className="nums text-sm font-medium text-ink">
                   {workingLine(pricing)} = {formatLedgerPKR(pricing.amount)}
                 </p>
                 {pricing.derived ? (
-                  <p className="text-xs text-warmgrey">
-                    {pricing.rateKarat} is not on the board, so its rate is worked out from pathor,
-                    the way the website works it out.
-                  </p>
+                  <p>{pricing.rateKarat} is not on the board, so its rate comes from pathor.</p>
                 ) : null}
                 {pricing.overBuyBack && pricing.buyBack !== null ? (
-                  <p className="nums text-xs font-medium text-callback">
+                  <p className="nums font-medium text-callback">
                     More than the website's {BUY_KARAT} buy-back would pay (
                     {formatLedgerPKR(pricing.buyBack)}). Check the kaat.
                   </p>
                 ) : null}
               </>
             ) : (
-              <p className="text-warmgrey">
+              <p className="text-sm">
                 {pricing.reason === "no-rate" && rates.isPending
                   ? "Loading today's rate…"
                   : UNPRICED[pricing.reason]}
               </p>
             )}
             {board ? (
-              <p className={cn("text-xs", stale ? "font-medium text-callback" : "text-warmgrey")}>
+              <p className={cn(stale && "font-medium text-callback")}>
                 {stale ? "Not today's board: " : "Board: "}
                 {formatRateStamp(board)}
               </p>
             ) : null}
           </div>
         ) : null}
+
+        {/*
+          The extra boxes, on a sale and on a purchase only. Each one that
+          carries money files a row of its own, which is why the hint under it
+          names the kind it will be filed as: four boxes on one sale become
+          four rows that add up on their own, and the person at the counter can
+          see that is what is about to happen.
+        */}
+        {boxes.map((box, index) => {
+          const value = extras[box.key];
+          return (
+            <div
+              key={box.key}
+              className={cn(
+                index === 0 && "col-span-2",
+                boxes.length === 1 ? null : index === 0 ? "sm:col-span-2" : "sm:col-span-1",
+              )}
+            >
+              <Label htmlFor={id(box.key)}>{box.label}</Label>
+              <Input
+                id={id(box.key)}
+                type="number"
+                inputMode="decimal"
+                min="0.01"
+                step="0.01"
+                value={value}
+                onChange={(e) => setExtras((all) => ({ ...all, [box.key]: e.target.value }))}
+                className="nums mt-1.5 bg-card"
+              />
+              <p className={fieldHint}>
+                {value.trim() === ""
+                  ? box.key === "chargePkr"
+                    ? "Optional. On its own, for a repair"
+                    : "Optional"
+                  : `Files a ${LEDGER_KIND_INFO[box.files].label} row`}
+              </p>
+            </div>
+          );
+        })}
 
         {/*
           Sold, and left here.
@@ -1195,90 +1226,57 @@ function EntryForm({
         */}
         {sale ? (
           <label
-            htmlFor={`jama-${customerId}`}
-            className="flex cursor-pointer items-start gap-3 rounded-[12px] border border-gold/30 bg-ivory/80 p-3 sm:col-span-2 lg:col-span-3 xl:col-span-5"
+            htmlFor={id("jama")}
+            className="col-span-full flex min-h-12 cursor-pointer items-center gap-3 rounded-[12px] border border-ink/10 bg-card px-3.5 py-2.5"
           >
             <input
-              id={`jama-${customerId}`}
+              id={id("jama")}
               type="checkbox"
               checked={keepsMetal}
               onChange={(e) => setKeepsMetal(e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+              className="h-5 w-5 shrink-0 accent-primary"
             />
             <span className="text-sm">
               <span className="block font-medium text-ink">
-                Jama — the piece stays with the shop
+                Jama: the piece stays with the shop
               </span>
-              <span
-                className={cn(
-                  "nums block text-xs",
-                  keepsMetal && !hasWeight ? "font-medium text-callback" : "text-warmgrey",
-                )}
-              >
-                {!keepsMetal
-                  ? "Sold now, kept here"
-                  : hasWeight
-                    ? `Files ${LEDGER_KIND_INFO[keptKind].label} \u00b7 ${LEDGER_KIND_INFO[keptKind].urdu} \u2014 ${formatTola(weightG)}`
+              {keepsMetal ? (
+                <span
+                  className={cn(
+                    "nums block text-[13px]",
+                    hasWeight ? "text-warmgrey" : "font-medium text-callback",
+                  )}
+                >
+                  {hasWeight
+                    ? `Files ${LEDGER_KIND_INFO[keptKind].label} (${LEDGER_KIND_INFO[keptKind].urdu}), ${formatTola(weightG)}`
                     : "Give the weight, or nothing is held"}
-              </span>
+                </span>
+              ) : null}
             </span>
           </label>
         ) : null}
       </div>
 
-      {/*
-        The extra boxes, on a sale and on a purchase only. Each one that carries
-        money files a row of its own, which is why the hint under it names the
-        kind it will be filed as: four boxes on one sale become four rows that
-        add up on their own, and the person at the counter can see that is what
-        is about to happen.
-      */}
-      {boxes.length > 0 ? (
-        <div className="grid gap-4 rounded-[12px] border border-settled/20 bg-gradient-to-br from-settled-tint to-ivory/40 p-4 sm:grid-cols-3">
-          {boxes.map((box) => {
-            const value = extras[box.key];
-            return (
-              <div key={box.key}>
-                <Label htmlFor={`${box.key}-${customerId}`}>
-                  {box.label} <span className="font-normal text-warmgrey">· optional</span>
-                </Label>
-                <Input
-                  id={`${box.key}-${customerId}`}
-                  type="number"
-                  inputMode="decimal"
-                  min="0.01"
-                  step="0.01"
-                  value={value}
-                  onChange={(e) => setExtras((all) => ({ ...all, [box.key]: e.target.value }))}
-                  className="nums mt-1.5"
-                />
-                <p className="mt-1 text-xs font-medium text-warmgrey">
-                  {value.trim() === ""
-                    ? box.key === "chargePkr"
-                      ? "On its own, for a repair"
-                      : "\u00a0"
-                    : `Files a ${LEDGER_KIND_INFO[box.files].label} row`}
-                </p>
-              </div>
-            );
-          })}
-
-          {net === null ? null : (
-            <p
-              className={cn(
-                "nums text-sm font-medium sm:col-span-3",
-                net > 0 ? "text-callback" : "text-settled",
-              )}
-            >
-              {net === 0
-                ? "Settled at the counter: nothing owed either way"
-                : `${net > 0 ? "They will owe " : "Their credit will rise by "}${formatLedgerPKR(Math.abs(net))}${net > 0 ? " more" : ""}`}
-            </p>
-          )}
-        </div>
-      ) : null}
-
-      {fault ? <FieldError message={fault} /> : null}
+      {/* Last, under everything it is about to file. */}
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <Button type="submit" disabled={save.isPending} className="w-full sm:w-auto sm:min-w-40">
+          {save.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+          Record
+        </Button>
+        {net === null ? null : (
+          <p
+            className={cn(
+              "nums order-first w-full text-sm font-medium sm:order-none sm:w-auto",
+              net > 0 ? "text-callback" : "text-settled",
+            )}
+          >
+            {net === 0
+              ? "Settled at the counter: nothing owed either way"
+              : `${net > 0 ? "They will owe " : "Their credit will rise by "}${formatLedgerPKR(Math.abs(net))}${net > 0 ? " more" : ""}`}
+          </p>
+        )}
+        {fault ? <FieldError message={fault} /> : null}
+      </div>
     </form>
   );
 }
@@ -1309,7 +1307,7 @@ function SendOnWhatsApp({
   label: string;
 }) {
   return (
-    <Button variant="outline" asChild>
+    <Button variant="outline" className="col-span-2" asChild>
       <a href={customerWhatsAppLink(phone, message)} target="_blank" rel="noopener noreferrer">
         <ButtonIcon tone="whatsapp">
           <WhatsAppIcon className="h-4 w-4" />
@@ -1365,8 +1363,9 @@ function SendStatement({
         text={SITE.name}
         filename={statementFileName(customer.name, day, "jpg")}
         shape="pill"
+        className="w-full"
       >
-        Statement JPG
+        Picture
       </ShareCardButton>
       <ShareCardButton
         render={() => renderStatementPdf(card)}
@@ -1375,8 +1374,9 @@ function SendStatement({
         filename={statementFileName(customer.name, day, "pdf")}
         noun="file"
         shape="pill"
+        className="w-full"
       >
-        Statement PDF
+        PDF
       </ShareCardButton>
     </>
   );
@@ -1403,24 +1403,18 @@ function NewCustomerForm({ onDone }: { onDone: () => void }) {
 
   if (done) {
     return (
-      <Card className="mb-8 p-5">
+      <Card className="mb-5 p-4 sm:p-5">
         <Banner tone="ok">
-          {done.name} can now sign in. Give them these, out loud — they are not shown again.
+          {done.name} can now sign in. Give them these now, they are not shown again.
         </Banner>
         <dl className="nums mt-4 grid gap-3 sm:grid-cols-2">
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-              Mobile number
-            </dt>
-            <dd className="font-display text-2xl font-light text-primary">+{done.phone}</dd>
+            <dt className="text-[13px] text-warmgrey">Mobile number</dt>
+            <dd className="text-2xl font-semibold text-primary">+{done.phone}</dd>
           </div>
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-widest text-warmgrey">
-              PIN
-            </dt>
-            <dd className="font-display text-2xl font-light tracking-[0.3em] text-primary">
-              {done.pin}
-            </dd>
+            <dt className="text-[13px] text-warmgrey">PIN</dt>
+            <dd className="text-2xl font-semibold tracking-[0.3em] text-primary">{done.pin}</dd>
           </div>
         </dl>
         <div className="mt-5 flex flex-wrap gap-3">
@@ -1441,7 +1435,7 @@ function NewCustomerForm({ onDone }: { onDone: () => void }) {
   const normalised = normaliseCustomerPhone(phone);
 
   return (
-    <Card className="mb-8 p-5">
+    <Card className="mb-5 p-4 sm:p-5">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -1449,7 +1443,7 @@ function NewCustomerForm({ onDone }: { onDone: () => void }) {
         }}
         /* Two across in between, one row once there is room — the same
            reasoning as the entry form below. */
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_10rem_auto] xl:items-end"
+        className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_12rem_auto]"
       >
         <div>
           <Label htmlFor="new-name">Name</Label>
@@ -1472,7 +1466,7 @@ function NewCustomerForm({ onDone }: { onDone: () => void }) {
             placeholder="0321 1234567"
             className="mt-1.5"
           />
-          <p className="nums mt-1 text-xs text-warmgrey">
+          <p className={cn(fieldHint, "nums")}>
             {phone.trim() === ""
               ? "This is what they sign in with."
               : normalised
@@ -1491,16 +1485,16 @@ function NewCustomerForm({ onDone }: { onDone: () => void }) {
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
             className="nums mt-1.5 tracking-[0.3em]"
           />
-          <button
-            type="button"
-            onClick={() => setPin(suggestPin())}
-            className="mt-1 text-xs font-medium text-gold-deep underline"
-          >
+          <button type="button" onClick={() => setPin(suggestPin())} className={useIt}>
             Suggest another
           </button>
         </div>
 
-        <Button type="submit" disabled={create.isPending || !normalised || !isValidPin(pin)}>
+        <Button
+          type="submit"
+          disabled={create.isPending || !normalised || !isValidPin(pin)}
+          className="xl:mt-6"
+        >
           {create.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
           Add
         </Button>
@@ -1524,10 +1518,10 @@ function PinReset({ customer }: { customer: CustomerBalance }) {
 
   if (reset.isSuccess && pin) {
     return (
-      <div className="space-y-3">
+      <div className="col-span-2 space-y-3 sm:w-full">
         <Banner tone="ok">
-          New PIN for {customer.name}: <span className="nums tracking-[0.3em]">{pin}</span> — give
-          it to them now, it is not shown again.
+          New PIN for {customer.name}: <span className="nums tracking-[0.3em]">{pin}</span>. Give it
+          to them now, it is not shown again.
         </Banner>
         <SendOnWhatsApp
           phone={customer.phone}
@@ -1558,7 +1552,11 @@ function PinReset({ customer }: { customer: CustomerBalance }) {
         </ButtonIcon>
         {customer.has_sign_in ? "New PIN" : "Give a sign-in"}
       </Button>
-      {reset.error ? <Banner tone="error">{(reset.error as Error).message}</Banner> : null}
+      {reset.error ? (
+        <div className="col-span-2 sm:w-full">
+          <Banner tone="error">{(reset.error as Error).message}</Banner>
+        </div>
+      ) : null}
     </>
   );
 }

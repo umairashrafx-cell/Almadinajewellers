@@ -4,7 +4,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Coins, Gem, Loader2, Scale, Tag } from "lucide-react";
 
-import { Banner, Card, PageHeading, StatCard } from "@/components/admin/ui";
+import {
+  Banner,
+  Card,
+  Meta,
+  PageHeading,
+  StatCard,
+  StatRow,
+  blockTitle,
+} from "@/components/admin/ui";
 
 import { fetchAdminCategories, fetchAdminProducts, soldOn } from "@/lib/admin";
 import { buildStockReport, formatTola, ratePriorTo } from "@/lib/reports";
@@ -108,21 +116,12 @@ function Sparkline({ series }: { series: RatePoint[] }) {
   );
 }
 
-/** A titled block. The admin screens are plain surfaces with a heading on top. */
-function Section({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: string | undefined;
-  children: ReactNode;
-}) {
+/** A titled block. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card className="mt-6 p-5">
-      <h2 className="font-display text-xl font-light tracking-wide text-primary">{title}</h2>
-      {hint ? <p className="mt-1 text-sm leading-relaxed text-warmgrey">{hint}</p> : null}
-      <div className="mt-4">{children}</div>
+    <Card className="mt-4 p-4 sm:p-5">
+      <h2 className={blockTitle}>{title}</h2>
+      <div className="mt-3">{children}</div>
     </Card>
   );
 }
@@ -142,46 +141,43 @@ function GroupTable({ groups, heading }: { groups: Group[]; heading: string }) {
 
   return (
     <>
-      <ul className="space-y-3 sm:hidden">
+      <ul className="divide-y divide-ink/8 border-t border-ink/8 sm:hidden">
         {groups.map((group) => (
-          <li key={group.key} className="rounded-lg border border-gold/20 p-3">
+          <li key={group.key} className="py-2.5">
             {/*
               The collection and what it is worth on one line each, because
               those are the two the eye is here for; the count and the weight
               share the line underneath. Three columns put a seven-figure
               rupee total in a third of 375px, which broke it mid-number.
             */}
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <p className="font-medium text-ink">{group.label}</p>
-              <p className="nums font-display text-lg text-primary">{formatPKR(group.value)}</p>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <p className="font-medium text-ink first-letter:uppercase">{group.label}</p>
+              <p className="nums font-semibold text-primary">{formatPKR(group.value)}</p>
             </div>
-            <dl className="mt-1 flex flex-wrap gap-x-4 text-xs text-warmgrey">
-              <div className="flex gap-1.5">
-                <dt>Pieces</dt>
-                <dd className="nums text-ink">{group.pieces}</dd>
-              </div>
-              <div className="flex gap-1.5">
-                <dt>Gold</dt>
-                <dd className="nums text-ink">{formatTola(group.grams)}</dd>
-              </div>
-            </dl>
+            <Meta
+              items={[
+                `${group.pieces} ${group.pieces === 1 ? "piece" : "pieces"}`,
+                formatTola(group.grams),
+              ]}
+              className="mt-0.5"
+            />
           </li>
         ))}
       </ul>
 
       <table className="hidden w-full text-sm sm:table">
         <thead>
-          <tr className="border-b border-gold/20 text-left text-[11px] uppercase tracking-widest text-warmgrey">
-            <th className="pb-2 font-semibold">{heading}</th>
-            <th className="pb-2 text-right font-semibold">Pieces</th>
-            <th className="pb-2 text-right font-semibold">Gold</th>
-            <th className="pb-2 text-right font-semibold">Worth today</th>
+          <tr className="border-b border-ink/10 text-left text-[13px] text-warmgrey">
+            <th className="pb-2 font-medium">{heading}</th>
+            <th className="pb-2 text-right font-medium">Pieces</th>
+            <th className="pb-2 text-right font-medium">Gold</th>
+            <th className="pb-2 text-right font-medium">Worth today</th>
           </tr>
         </thead>
         <tbody>
           {groups.map((group) => (
-            <tr key={group.key} className="border-b border-gold/10 last:border-0">
-              <td className="py-2 pr-3 text-ink">{group.label}</td>
+            <tr key={group.key} className="border-b border-ink/8 last:border-0">
+              <td className="py-2 pr-3 text-ink first-letter:uppercase">{group.label}</td>
               <td className="nums py-2 text-right text-ink">{group.pieces}</td>
               <td className="nums py-2 text-right text-warmgrey">{formatTola(group.grams)}</td>
               <td className="nums py-2 text-right font-medium text-ink">
@@ -206,11 +202,9 @@ function Change({ series, days }: { series: RatePoint[]; days: number }) {
   const up = change !== undefined && change >= 0;
 
   return (
-    <div className="rounded-[12px] border border-ink/8 bg-ivory/60 px-4 py-3">
-      <p className="text-[11px] font-semibold tracking-widest text-warmgrey uppercase">
-        {days} days
-      </p>
-      <p className="nums mt-1 text-lg text-ink">
+    <div>
+      <p className="nums text-[13px] text-warmgrey">{days} days</p>
+      <p className="nums mt-0.5 font-semibold text-ink sm:text-lg">
         {change === undefined ? "—" : `${up ? "+" : "−"}${formatPKR(Math.abs(change))}`}
       </p>
       {/*
@@ -221,7 +215,7 @@ function Change({ series, days }: { series: RatePoint[]; days: number }) {
         falling rate is a good morning for somebody buying.
       */}
       {percent === undefined ? (
-        <p className="mt-1.5 text-xs text-warmgrey">Not that far back yet</p>
+        <p className="mt-1.5 text-[13px] text-warmgrey">Not that far back yet</p>
       ) : (
         <span
           className={cn(
@@ -297,22 +291,18 @@ function ReportsScreen() {
         title="Reports"
         hint={
           snapshot.data?.date
-            ? `Counted from the catalogue, priced at the rate published ${formatRateDate(
-                snapshot.data.date,
-              )}. Nothing here is typed in or stored.`
-            : "Counted from the catalogue. Nothing here is typed in or stored."
+            ? `At the rate published ${formatRateDate(snapshot.data.date)}.`
+            : undefined
         }
       />
 
-      <div className="admin-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatRow money>
         <StatCard
           label="Stock worth today"
           value={formatPKR(report.value)}
           hint={`${report.forSale.length} pieces for sale`}
           tone="bridal"
           icon={Tag}
-          /* Eight figures and a "Rs." wrap mid-number at 4xl in a four-up row. */
-          valueClassName="text-3xl"
         />
         <StatCard
           label="Gold in stock"
@@ -322,9 +312,9 @@ function ReportsScreen() {
           icon={Scale}
         />
         <StatCard
-          label="Sold"
+          label="Pieces sold"
           value={report.sold.length}
-          hint={report.sold.length === 0 ? "Nothing marked sold yet" : "Pieces marked sold, so far"}
+          hint={report.sold.length === 0 ? "None marked sold yet" : "Marked sold, so far"}
           tone="settled"
           icon={Gem}
         />
@@ -337,46 +327,37 @@ function ReportsScreen() {
           tone="contact"
           icon={Coins}
         />
-      </div>
+      </StatRow>
 
       {report.fromStored > 0 ? (
-        <Banner tone="caution" className="mt-4">
-          {report.fromStored} {report.fromStored === 1 ? "piece is" : "pieces are"} priced from the
-          figure stored against them rather than today&rsquo;s rate — silver, which the shop prices
-          by hand, or a piece with no making charge recorded. Their price is in the total above;
-          their weight is not in the gold figure, because no rate was charged on it.
+        <Banner tone="caution">
+          {report.fromStored} {report.fromStored === 1 ? "piece is" : "pieces are"} at a stored
+          price, not today&rsquo;s rate, and left out of the gold weight.
         </Banner>
       ) : null}
 
-      <Section
-        title="Where the stock sits"
-        hint="The same prices the catalogue quotes, added up by collection. Gold is the weight the rate is charged on, so it leaves out the stones."
-      >
+      <Section title="Where the stock sits">
         <GroupTable groups={report.byCategory} heading="Collection" />
       </Section>
 
-      <Section title="By metal" hint="Useful once more than gold is on the shelf.">
+      <Section title="By metal">
         <GroupTable groups={report.byMetal} heading="Metal" />
       </Section>
 
-      <Section
-        title="What has sold"
-        hint="The shop records that a piece sold, not what was paid for it, so there is no takings figure here — that would be a guess from the list price."
-      >
+      <Section title="What has sold">
         {report.sold.length === 0 ? (
           <p className="text-sm text-warmgrey">
-            Nothing marked sold yet. Mark a piece sold on the Products screen and it will appear
-            here.
+            Nothing yet. A piece marked sold in Products appears here.
           </p>
         ) : (
-          <ul className="divide-y divide-gold/10">
+          <ul className="divide-y divide-ink/8 border-t border-ink/8">
             {report.sold.map((row) => (
-              <li key={row.product.id} className="flex flex-wrap justify-between gap-2 py-2">
-                <span className="text-sm text-ink">
-                  {row.product.name}
-                  <span className="ml-2 text-xs text-warmgrey">{row.product.sku}</span>
-                </span>
-                <span className="nums text-sm text-warmgrey">
+              <li key={row.product.id} className="flex items-start justify-between gap-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm text-ink">{row.product.name}</p>
+                  <Meta items={[row.product.sku]} className="mt-0" />
+                </div>
+                <span className="nums shrink-0 text-[13px] text-warmgrey">
                   {row.product.sold_at ? soldOn(row.product.sold_at) : "—"}
                 </span>
               </li>
@@ -385,14 +366,7 @@ function ReportsScreen() {
         )}
       </Section>
 
-      <Section
-        title={`The ${HEADLINE_KARAT} rate`}
-        hint={
-          points.length > 0
-            ? `${points.length} published days, oldest on the left.`
-            : "No published history yet."
-        }
-      >
+      <Section title={`The ${HEADLINE_KARAT} rate`}>
         {series.isPending ? (
           <p className="flex items-center gap-2 text-sm text-warmgrey">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -400,12 +374,17 @@ function ReportsScreen() {
           </p>
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-3">
               {[7, 30, 90].map((days) => (
                 <Change key={days} series={points} days={days} />
               ))}
             </div>
             <Sparkline series={points} />
+            <p className="nums mt-2 text-[13px] text-warmgrey">
+              {points.length > 0
+                ? `${points.length} published days, oldest on the left`
+                : "Nothing published yet"}
+            </p>
           </>
         )}
       </Section>

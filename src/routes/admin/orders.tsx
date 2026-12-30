@@ -1,20 +1,22 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { History, Link2, Loader2, Package, Wallet } from "lucide-react";
+import { ChevronDown, History, Link2, Loader2, Package, Wallet } from "lucide-react";
 
 import {
   Banner,
   Card,
   Chip,
+  ContactLinks,
   EmptyState,
   FilterPills,
   Flash,
+  Meta,
   PageHeading,
-  PhoneLink,
   StatCard,
+  StatRow,
   StatusSelect,
-  WhatsAppLink,
+  Words,
   toneBar,
   useFlash,
 } from "@/components/admin/ui";
@@ -49,6 +51,11 @@ const STATUSES: { key: OrderStatus; label: string }[] = [
   { key: "cancelled", label: "Cancelled" },
 ];
 
+/** "awaiting_payment" as the shop says it. An unknown one is shown as it is. */
+function statusLabel(status: string | null): string {
+  return STATUSES.find((s) => s.key === status)?.label ?? status ?? "Unknown";
+}
+
 /** Status drives the accent, so an unworked order is visible at a glance. */
 function toneForStatus(status: string) {
   if (status === "new") return "bridal" as const;
@@ -71,8 +78,7 @@ function OrdersScreen() {
   const update = useMutation({
     mutationFn: ({ id, status }: { id: string; status: OrderStatus }) => setOrderStatus(id, status),
     onSuccess: (_result, variables) => {
-      const label = STATUSES.find((s) => s.key === variables.status)?.label ?? variables.status;
-      flash(`Order moved to ${label}.`);
+      flash(`Order moved to ${statusLabel(variables.status)}.`);
       return queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
     },
   });
@@ -89,28 +95,24 @@ function OrdersScreen() {
 
   return (
     <>
-      <PageHeading
-        title="Orders"
-        hint="Requests placed through the cart. No payment is taken on the website — confirm the weights and the day's rate, then settle in store or on delivery."
-      />
+      <PageHeading title="Orders" />
 
-      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <StatRow>
         <StatCard
-          label="Awaiting confirmation"
+          label="To confirm"
           value={open.length}
           tone={open.length > 0 ? "bridal" : "settled"}
           hint={open.length > 0 ? "Call these first" : "All caught up"}
           icon={Package}
         />
         <StatCard
-          label="Value awaiting"
+          label="Their value"
           value={formatPKR(openValue)}
           tone="contact"
           hint="At the price quoted"
           icon={Wallet}
         />
-        <StatCard label="All time" value={all.length} tone="neutral" />
-      </div>
+      </StatRow>
 
       <FilterPills
         label="Show which orders"
@@ -130,7 +132,7 @@ function OrdersScreen() {
       {isPending ? (
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-40 w-full rounded-xl" />
+            <Skeleton key={i} className="h-40 w-full rounded-[14px]" />
           ))}
         </div>
       ) : shown.length === 0 ? (
@@ -151,11 +153,10 @@ function OrdersScreen() {
               }
             : {})}
         >
-          They arrive as customers send them from the cart. Nothing is charged on the website —
-          confirm the weights and the day&rsquo;s rate first, then settle at the counter.
+          They arrive as customers send them from the cart.
         </EmptyState>
       ) : (
-        <ul className="space-y-4">
+        <ul className="space-y-3">
           {shown.map((order) => (
             <OrderCard
               key={order.id}
@@ -181,54 +182,46 @@ function OrderCard({
 }) {
   const tone = toneForStatus(order.status);
   const wa = whatsappNumber(order.phone);
+  const [open, setOpen] = useState<"pay" | "history" | null>(null);
+  const toggle = (which: "pay" | "history") => setOpen((was) => (was === which ? null : which));
 
   return (
     <li>
       <Card className="relative overflow-hidden">
         <span className={cn("absolute inset-y-0 left-0 w-1", toneBar(tone))} aria-hidden="true" />
 
-        <div className="p-5 pl-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="flex flex-wrap items-center gap-2">
-                <span className="nums font-semibold tracking-widest text-primary">
-                  {order.reference}
-                </span>
-                <Chip tone={tone}>{order.status}</Chip>
-              </p>
-              <p className="mt-1 text-sm text-ink">
-                {order.name}
-                {order.city ? ` · ${order.city}` : ""}
-              </p>
-              <p className="nums mt-1 text-xs text-warmgrey">
-                {formatEnquiryDate(order.created_at)}
-              </p>
-            </div>
-
-            <div className="text-right">
-              <p className="nums font-display text-2xl text-primary">
-                {formatPKR(order.total_pkr)}
-              </p>
-              <p className="nums text-xs text-warmgrey">
-                {order.item_count} {order.item_count === 1 ? "piece" : "pieces"}
-              </p>
-            </div>
+        <div className="p-4 pl-5 sm:p-5 sm:pl-6">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="min-w-0 font-semibold break-words text-ink">{order.name}</p>
+            <p className="nums shrink-0 text-lg leading-tight font-semibold text-primary">
+              {formatPKR(order.total_pkr)}
+            </p>
           </div>
+          <Meta
+            items={[
+              <span className="font-medium text-ink">{order.reference}</span>,
+              order.city,
+              formatEnquiryDate(order.created_at),
+              <span className="sm:hidden">{order.phone}</span>,
+              <Chip tone={tone}>{statusLabel(order.status)}</Chip>,
+            ]}
+            className="items-center"
+          />
 
           {/*
-            The SKU moves under the name on a phone. On one line with the
-            price it was clipped to "AMJ-RNG…", and the SKU is what gets read
-            out over the counter.
+            The SKU sits under the name on a phone. On one line with the price
+            it was clipped to "AMJ-RNG…", and the SKU is what gets read out
+            over the counter.
           */}
-          <ul className="mt-4 divide-y divide-gold/15 border-t border-gold/15">
+          <ul className="mt-4 divide-y divide-ink/8 border-t border-ink/8">
             {order.items.map((item, i) => (
-              <li key={`${item.sku}-${i}`} className="flex items-start gap-3 py-2 text-sm">
-                <span className="nums w-8 shrink-0 text-warmgrey">{item.quantity}×</span>
+              <li key={`${item.sku}-${i}`} className="flex items-start gap-3 py-2.5 text-sm">
+                {item.quantity > 1 ? (
+                  <span className="nums shrink-0 font-semibold text-ink">{item.quantity}×</span>
+                ) : null}
                 <span className="min-w-0 flex-1 text-ink">
                   {item.name}
-                  <span className="nums mt-0.5 block text-xs text-warmgrey sm:mt-0 sm:ml-2 sm:inline">
-                    {item.sku} · {item.karat}
-                  </span>
+                  <Meta items={[item.sku, item.karat]} className="mt-0" />
                 </span>
                 <span className="nums shrink-0 text-ink">
                   {formatPKR(item.unitPricePkr * item.quantity)}
@@ -238,20 +231,16 @@ function OrderCard({
           </ul>
 
           {order.notes ? (
-            <p className="mt-4 whitespace-pre-wrap rounded-lg bg-champagne/25 px-4 py-3 text-sm leading-relaxed text-ink">
-              {order.notes}
-            </p>
+            <div className="mt-2 mb-4">
+              <Words>{order.notes}</Words>
+            </div>
           ) : null}
 
-          <PayLink order={order} />
-
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <PhoneLink phone={order.phone} />
-            <WhatsAppLink digits={wa} />
-
+          <div className="flex flex-wrap items-center gap-2 border-t border-ink/8 pt-4">
+            <ContactLinks phone={order.phone} digits={wa} />
             <StatusSelect
               id={`status-${order.id}`}
-              label="Order"
+              label="Status"
               value={order.status}
               options={STATUSES}
               busy={busy}
@@ -259,10 +248,52 @@ function OrderCard({
             />
           </div>
 
-          <Trail orderId={order.id} />
+          {/* Two things wanted now and then, and never both at once. */}
+          <div className="mt-2 -mb-2 flex flex-wrap gap-x-5">
+            <Fold open={open === "pay"} onClick={() => toggle("pay")} icon={<Link2 />}>
+              {order.amount_due_pkr != null && order.pay_token
+                ? `Pay link for ${formatPKR(order.amount_due_pkr)}`
+                : "Pay link"}
+            </Fold>
+            <Fold open={open === "history"} onClick={() => toggle("history")} icon={<History />}>
+              History
+            </Fold>
+          </div>
+
+          {open === "pay" ? <PayLink order={order} /> : null}
+          {open === "history" ? <Trail orderId={order.id} /> : null}
         </div>
       </Card>
     </li>
+  );
+}
+
+/** The line that opens one of the two panels under an order. */
+function Fold({
+  open,
+  onClick,
+  icon,
+  children,
+}: {
+  open: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      className="nums inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink/75 transition-colors hover:text-primary [&_svg]:h-4 [&_svg]:w-4"
+    >
+      {icon}
+      {children}
+      <ChevronDown
+        className={cn("text-warmgrey transition-transform", open && "rotate-180")}
+        aria-hidden="true"
+      />
+    </button>
   );
 }
 
@@ -292,14 +323,11 @@ function PayLink({ order }: { order: AdminOrder }) {
   const usable = Number.isFinite(typed) && typed >= 1;
 
   return (
-    <div className="mt-5 rounded-lg border border-gold/30 bg-champagne/15 p-4">
+    <div className="mt-3 mb-1 rounded-[12px] bg-champagne/25 p-4">
       <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-[9rem] flex-1 sm:flex-none">
-          <label
-            className="block text-xs font-semibold uppercase tracking-widest text-warmgrey"
-            htmlFor={`amount-${order.id}`}
-          >
-            Agreed amount
+        <div className="min-w-[8rem] flex-1 sm:flex-none">
+          <label className="block text-[13px] text-ink/75" htmlFor={`amount-${order.id}`}>
+            Agreed amount, Rs
           </label>
           <Input
             id={`amount-${order.id}`}
@@ -324,24 +352,20 @@ function PayLink({ order }: { order: AdminOrder }) {
 
       {order.amount_due_pkr != null && url ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="nums break-all text-xs text-warmgrey">{url}</span>
+          <span className="nums min-w-0 text-[13px] break-all text-warmgrey">{url}</span>
           <CopyTextButton
             text={url}
             label="Copy link"
             announce="Payment link copied to the clipboard"
             shape="pill"
           />
-          <span className="nums text-xs text-ink">asks for {formatPKR(order.amount_due_pkr)}</span>
         </div>
       ) : (
-        <p className="mt-2 text-xs leading-relaxed text-warmgrey">
-          Send this to the customer once the weight and the day's rate are agreed. Nothing is
-          charged until they pay it, and Easypaisa tells us — not the customer's browser.
-        </p>
+        <p className="mt-2 text-[13px] text-ink/75">Agree the weight and the rate first.</p>
       )}
 
       {issue.isError ? (
-        <p className="mt-2 text-xs text-destructive">
+        <p className="mt-2 text-[13px] text-destructive" role="alert">
           {issue.error instanceof Error ? issue.error.message : "That did not work."}
         </p>
       ) : null}
@@ -352,10 +376,10 @@ function PayLink({ order }: { order: AdminOrder }) {
 /**
  * How this order got where it is.
  *
- * Folded away, and read only when somebody opens it. The trail matters when a
- * customer is on the phone asking why their order has not moved, which is rare
- * enough that fetching it for five hundred orders nobody asked about would be
- * the wrong trade.
+ * Only mounted, and so only read, when somebody opens it. The trail matters
+ * when a customer is on the phone asking why their order has not moved, which
+ * is rare enough that fetching it for five hundred orders nobody asked about
+ * would be the wrong trade.
  *
  * A failure is shown rather than swallowed. An empty trail and a trail that
  * could not be read look identical once the difference is hidden, and they
@@ -363,56 +387,36 @@ function PayLink({ order }: { order: AdminOrder }) {
  * existed, the second is the migration not having been applied.
  */
 function Trail({ orderId }: { orderId: string }) {
-  const [open, setOpen] = useState(false);
-
   const { data, isPending, error } = useQuery({
     queryKey: ["admin", "orders", orderId, "history"],
     queryFn: () => fetchOrderStatusHistory(orderId),
-    enabled: open,
   });
 
-  return (
-    <div className="mt-5 border-t border-gold/15 pt-3">
-      <button
-        type="button"
-        onClick={() => setOpen((was) => !was)}
-        aria-expanded={open}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-warmgrey transition-colors hover:text-primary"
-      >
-        <History className="h-3.5 w-3.5" aria-hidden="true" />
-        {open ? "Hide history" : "History"}
-      </button>
+  if (isPending) return <p className="py-3 text-[13px] text-warmgrey">Loading the history…</p>;
+  if (error) return <Banner tone="error">{(error as Error).message}</Banner>;
+  if (!data || data.length === 0) {
+    return <p className="py-3 text-[13px] text-warmgrey">Nothing recorded for this order.</p>;
+  }
 
-      {open ? (
-        <div className="mt-3">
-          {isPending ? (
-            <p className="text-xs text-warmgrey">Reading the trail…</p>
-          ) : error ? (
-            <Banner tone="error">{(error as Error).message}</Banner>
-          ) : data && data.length > 0 ? (
-            <ol className="grid gap-1.5">
-              {data.map((step) => (
-                <li key={step.id} className="flex flex-wrap items-baseline gap-x-2 text-xs">
-                  <span className="font-medium text-ink">
-                    {step.action === "placed"
-                      ? "Placed"
-                      : `${step.old_status ?? "unknown"} → ${step.new_status}`}
-                  </span>
-                  <span className="nums text-warmgrey">{formatEnquiryDate(step.changed_at)}</span>
-                  <span className="text-warmgrey">
-                    {step.changed_by_email ??
-                      (step.action === "placed" ? "by the customer" : "not signed in")}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="text-xs text-warmgrey">
-              Nothing recorded. An order placed before this was switched on carries no trail.
-            </p>
-          )}
-        </div>
-      ) : null}
-    </div>
+  return (
+    <ol className="grid gap-3 py-3">
+      {data.map((step) => (
+        <li key={step.id} className="text-sm">
+          <span className="font-medium text-ink">
+            {step.action === "placed"
+              ? "Placed"
+              : `${statusLabel(step.old_status)} to ${statusLabel(step.new_status)}`}
+          </span>
+          <Meta
+            items={[
+              formatEnquiryDate(step.changed_at),
+              step.changed_by_email ??
+                (step.action === "placed" ? "by the customer" : "not signed in"),
+            ]}
+            className="mt-0"
+          />
+        </li>
+      ))}
+    </ol>
   );
 }

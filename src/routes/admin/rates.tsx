@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 
-import { Banner, Card, PageHeading } from "@/components/admin/ui";
+import { Banner, Card, Chip, PageHeading, blockTitle, fieldHint } from "@/components/admin/ui";
 import { Button, ButtonIcon } from "@/components/ui/button";
 import { CopyTextButton } from "@/components/ui/CopyTextButton";
 import { Input } from "@/components/ui/input";
@@ -30,15 +30,15 @@ export const Route = createFileRoute("/admin/rates")({
 });
 
 /** Every metal the catalogue prices against, in the order they are shown. */
-const KARAT_ROWS: { karat: string; label: string }[] = [
-  ...RATE_BOARD.map((r) => ({ karat: r.karat, label: `${r.name} — ${r.mark}` })),
+const KARAT_ROWS: { karat: string; name: string; mark: string }[] = [
+  ...RATE_BOARD,
   // What the shop pays for jewellery brought in. Published with the rest so it
   // moves with them, but kept off the public board — see BUY_KARAT.
-  { karat: BUY_KARAT, label: "We buy at — 20k" },
+  { karat: BUY_KARAT, name: "We buy at", mark: "20k" },
   // Sterling is what the silver pieces are stamped, and it is kept separate
   // from the 999 the board quotes. It is not priced against the rate, but the
   // shop still records it.
-  { karat: "925", label: "925 sterling silver" },
+  { karat: "925", name: "Sterling silver", mark: "925" },
 ];
 
 /** Local calendar date as YYYY-MM-DD. Not UTC — the shop publishes its own day. */
@@ -130,7 +130,7 @@ function RatesScreen() {
       await queryClient.invalidateQueries();
       setStatus({
         tone: "ok",
-        text: `Published ${drafts.length} rates for ${formatRateDate(rateDate)}. Share them from Currently live.`,
+        text: `Published ${drafts.length} rates for ${formatRateDate(rateDate)}.`,
       });
     } catch (e) {
       setStatus({ tone: "error", text: e instanceof Error ? e.message : "Could not publish." });
@@ -139,54 +139,69 @@ function RatesScreen() {
     }
   }
 
+  const live = (karat: string) => published?.rates.find((rate) => rate.karat === karat)?.perTola;
+  const publishedToday = published?.date === todayIso();
+
   return (
     <>
-      <PageHeading
-        title="Gold rate"
-        hint="Type the per-tola rate. Per gram is calculated from it (1 tola = 11.6638 g). Publishing twice in one day corrects that day rather than adding a second set."
-      />
+      <PageHeading title="Gold rate">
+        {isPending ? null : (
+          <Chip tone={publishedToday ? "settled" : "bridal"}>
+            {publishedToday ? "Published today" : "Not published today"}
+          </Chip>
+        )}
+      </PageHeading>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <Card className="p-6">
-          <div className="max-w-xs">
-            <Label htmlFor="rate-date">Rate date</Label>
-            <Input
-              id="rate-date"
-              type="date"
-              value={rateDate}
-              onChange={(e) => setRateDate(e.target.value)}
-              className="mt-1.5"
-            />
+      <div className="grid gap-4 lg:grid-cols-[1fr_21rem] lg:gap-6">
+        <Card className="h-fit p-4 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="w-full sm:w-52">
+              <Label htmlFor="rate-date">Rate date</Label>
+              <Input
+                id="rate-date"
+                type="date"
+                value={rateDate}
+                onChange={(e) => setRateDate(e.target.value)}
+                className="nums mt-1.5"
+              />
+            </div>
+            <Button
+              variant="outline"
+              onClick={copyPublished}
+              disabled={!published}
+              className="w-full sm:w-auto"
+            >
+              Start from the live rates
+            </Button>
           </div>
 
-          <div className="mt-6 space-y-3">
+          {/*
+            One line to a metal: what it is and what it stands at now on the
+            left, today's figure on the right. The two sit side by side so a
+            digit too many is seen before it is published, not after.
+          */}
+          <p className="mt-5 text-right text-[13px] text-warmgrey sm:pr-32" aria-hidden="true">
+            Rs per tola
+          </p>
+          <ul className="mt-1 divide-y divide-ink/8 border-y border-ink/8">
             {KARAT_ROWS.map((row) => {
               const value = Number(tola[row.karat] ?? 0);
               const filled = value > 0;
+              const now = live(row.karat);
               return (
-                <div
-                  key={row.karat}
-                  className={cn(
-                    "flex flex-wrap items-center gap-4 rounded-lg border p-3 transition-colors",
-                    filled ? "border-gold/40 bg-champagne/20" : "border-gold/15 bg-transparent",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "nums grid h-11 w-14 shrink-0 place-items-center rounded-md font-display text-lg",
-                      row.karat === "925"
-                        ? "bg-muted text-warmgrey"
-                        : "bg-gradient-to-br from-gold to-champagne text-primary",
-                    )}
-                    aria-hidden="true"
-                  >
-                    {row.karat}
-                  </span>
+                <li key={row.karat} className="py-3">
+                  <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] items-center gap-x-4 sm:grid-cols-[minmax(0,1fr)_11rem_7rem]">
+                    <div>
+                      <Label htmlFor={`rate-${row.karat}`} className="text-base font-semibold">
+                        {row.name}{" "}
+                        <span className="nums font-normal text-warmgrey">{row.mark}</span>
+                        <span className="sr-only"> rate per tola</span>
+                      </Label>
+                      <p className="nums mt-1 text-[13px] text-warmgrey">
+                        {now ? `Live ${now.toLocaleString("en-US")}` : "Not published yet"}
+                      </p>
+                    </div>
 
-                  <div className="min-w-[10rem] flex-1">
-                    <Label htmlFor={`rate-${row.karat}`} className="text-xs text-warmgrey">
-                      {row.label} — per tola
-                    </Label>
                     <Input
                       id={`rate-${row.karat}`}
                       type="number"
@@ -197,73 +212,78 @@ function RatesScreen() {
                       onChange={(e) =>
                         setTola((current) => ({ ...current, [row.karat]: e.target.value }))
                       }
-                      className="nums mt-1"
+                      className="nums h-12 text-right text-lg font-semibold md:text-lg"
                     />
-                  </div>
 
-                  <div className="text-right">
-                    <p className="text-[11px] uppercase tracking-widest text-warmgrey">Per gram</p>
                     <p
                       className={cn(
-                        "nums mt-1 font-display text-2xl",
-                        filled ? "text-primary" : "text-warmgrey/50",
+                        "nums col-start-2 mt-1 text-right text-[13px] sm:col-start-3 sm:mt-0",
+                        filled ? "text-ink" : "text-warmgrey",
                       )}
                     >
-                      {filled ? perGramFromTola(value).toLocaleString("en-US") : "—"}
+                      {filled
+                        ? `${perGramFromTola(value).toLocaleString("en-US")} a gram`
+                        : "\u00a0"}
                     </p>
                   </div>
-                </div>
+
+                  {/* Under the one figure it works from. */}
+                  {row.karat === "24K" ? (
+                    <Button
+                      variant="outline"
+                      onClick={deriveFrom24k}
+                      disabled={!filled}
+                      className="mt-3 w-full sm:w-auto"
+                    >
+                      Fill the rest from Piece
+                    </Button>
+                  ) : null}
+                </li>
               );
             })}
-          </div>
+          </ul>
 
-          {/*
-            Publishing is what this screen is for, and the two beside it only
-            fill the boxes in. On a phone it takes the width so there is no
-            question which one ends the job; the helpers sit under it.
-          */}
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <Button onClick={() => void onPublish()} disabled={saving}>
-              {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-              Publish rates
-            </Button>
-            <Button variant="outline" onClick={deriveFrom24k}>
-              Fill the rest from Piece
-            </Button>
-            <Button variant="outline" onClick={copyPublished} disabled={!published}>
-              Start from published
-            </Button>
-          </div>
+          <Button
+            onClick={() => void onPublish()}
+            disabled={saving}
+            className="mt-5 w-full sm:w-auto"
+          >
+            {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+            Publish rates
+          </Button>
 
           {status ? (
             <div className="mt-4">
               <Banner tone={status.tone}>{status.text}</Banner>
             </div>
-          ) : null}
-
-          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            Rows left blank are not published — the previous day's figure stands for that metal.
-            Existing product prices are not recalculated; they hold the rate they were struck at
-            until you edit them.
-          </p>
+          ) : (
+            <p className={fieldHint}>A line left blank keeps the rate it has now.</p>
+          )}
         </Card>
 
-        <Card className="h-fit p-6">
-          <h2 className="text-sm font-medium">Currently live</h2>
+        <Card className="h-fit p-4 sm:p-6">
+          <h2 className={blockTitle}>Currently live</h2>
           {isPending ? (
-            <p className="mt-3 text-sm text-muted-foreground">Loading…</p>
+            <p className="mt-3 text-sm text-warmgrey">Loading…</p>
           ) : !published ? (
-            <p className="mt-3 text-sm text-muted-foreground">Nothing published yet.</p>
+            <p className="mt-3 text-sm text-warmgrey">Nothing published yet.</p>
           ) : (
             <>
-              <p className="mt-1 text-xs text-muted-foreground">{formatRateDate(published.date)}</p>
-              <dl className="mt-3 space-y-1 text-sm">
-                {published.rates.map((rate) => (
-                  <div key={rate.karat} className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">{rate.karat}</dt>
-                    <dd className="nums">{formatPKR(rate.perTola)} / tola</dd>
-                  </div>
-                ))}
+              <p className="nums mt-0.5 text-[13px] text-warmgrey">
+                {formatRateDate(published.date)}, per tola
+              </p>
+              <dl className="mt-3 divide-y divide-ink/8 text-sm">
+                {published.rates.map((rate) => {
+                  const row = KARAT_ROWS.find((r) => r.karat === rate.karat);
+                  return (
+                    <div key={rate.karat} className="flex justify-between gap-4 py-2">
+                      <dt className="nums text-ink/75">
+                        {row ? `${row.name} ${row.mark}` : rate.karat}
+                      </dt>
+                      <dd className="nums font-semibold text-ink">{formatPKR(rate.perTola)}</dd>
+                    </div>
+                  );
+                })}
               </dl>
               <ShareRates snapshot={published} />
             </>
@@ -291,12 +311,9 @@ function ShareRates({ snapshot }: { snapshot: RateSnapshot }) {
   const text = rateShareMessage(snapshot);
 
   return (
-    <div className="mt-6 border-t border-border pt-5">
-      <h3 className="text-sm font-medium">Share today's rate</h3>
-      <p className="mt-1 text-xs text-muted-foreground">
-        The picture is ready for a WhatsApp status or a broadcast list.
-      </p>
-      <div className="mt-4 flex flex-col gap-2 [&>*]:w-full">
+    <div className="mt-3 border-t border-ink/8 pt-5">
+      <h3 className={blockTitle}>Share today&rsquo;s rate</h3>
+      <div className="mt-3 flex flex-col gap-2 [&>*]:w-full">
         <ShareCardButton
           render={() => renderRateCard(snapshot)}
           title="Today's Gold Rate"

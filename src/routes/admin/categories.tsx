@@ -1,9 +1,21 @@
 import { useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseMutationResult,
+} from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CornerDownRight, FolderTree, Image as ImageIcon, Loader2 } from "lucide-react";
+import {
+  ChevronRight,
+  FolderTree,
+  Image as ImageIcon,
+  Loader2,
+  PackageX,
+  Rows3,
+} from "lucide-react";
 
 import {
   Banner,
@@ -11,11 +23,15 @@ import {
   ConfirmButton,
   FieldError,
   Flash,
+  FormSection,
   PageHeading,
   SaveBar,
   Select,
   StatCard,
+  StatRow,
+  fieldHint,
   useFlash,
+  useFormInPlaceOfList,
 } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +63,7 @@ function CategoriesScreen() {
   const [editing, setEditing] = useState<Editing | null>(null);
   const queryClient = useQueryClient();
   const { message, flash } = useFlash();
+  useFormInPlaceOfList(editing !== null);
 
   const categories = useQuery({
     queryKey: ["admin", "categories"],
@@ -68,6 +85,7 @@ function CategoriesScreen() {
   const remove = useMutation({
     mutationFn: deleteCategory,
     onSuccess: (_result, slug) => {
+      setEditing(null);
       flash(`Deleted /collections/${slug}.`);
       invalidate();
     },
@@ -83,183 +101,139 @@ function CategoriesScreen() {
       <CategoryForm
         editing={editing}
         categories={all}
+        count={editing.mode === "edit" ? (counts.data?.[editing.row.slug] ?? 0) : 0}
+        remove={remove}
         onDone={(note) => {
           invalidate();
           setEditing(null);
           flash(note);
         }}
-        onCancel={() => setEditing(null)}
+        onCancel={() => {
+          remove.reset();
+          setEditing(null);
+        }}
       />
     );
   }
 
   return (
     <>
-      <PageHeading
-        title="Categories"
-        hint="What the Collections menu offers, and where each piece is filed. A category can sit under another one — that is how the four kinds of necklace set hang together."
-      >
-        <Button onClick={() => setEditing({ mode: "new" })} className="w-full sm:w-auto">
-          Add category
-        </Button>
+      <PageHeading title="Categories">
+        <Button onClick={() => setEditing({ mode: "new" })}>Add category</Button>
       </PageHeading>
 
-      <div className="admin-stagger mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <StatRow>
         <StatCard label="Categories" value={tops.length} tone="product" icon={FolderTree} />
         <StatCard
-          label="Sub-categories"
+          label="Subcategories"
           value={all.length - tops.length}
           tone="contact"
-          hint="Nested one level"
+          icon={Rows3}
         />
         <StatCard
-          label="Unfiled pieces"
+          label="Unfiled"
           value={counts.data?.["unfiled"] ?? 0}
           tone={counts.data?.["unfiled"] ? "bridal" : "settled"}
+          icon={PackageX}
         />
-      </div>
+      </StatRow>
 
       <Flash message={message} />
       {categories.error ? (
         <Banner tone="error">{(categories.error as Error).message}</Banner>
       ) : null}
-      {remove.error ? <Banner tone="error">{(remove.error as Error).message}</Banner> : null}
 
       {categories.isPending ? (
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 w-full rounded-xl" />
+            <Skeleton key={i} className="h-20 w-full rounded-[14px]" />
           ))}
         </div>
       ) : (
-        <ul className="space-y-3">
-          {tops.map((top) => (
-            <li key={top.slug}>
-              <CategoryRow
-                row={top}
-                count={counts.data?.[top.slug] ?? 0}
-                busy={remove.isPending && remove.variables === top.slug}
-                childCount={childrenOf(top.slug).length}
-                onEdit={() => setEditing({ mode: "edit", row: top })}
-                onDelete={() => remove.mutate(top.slug)}
-              />
-
-              {childrenOf(top.slug).length > 0 ? (
-                <ul className="mt-3 space-y-3 pl-6 sm:pl-10">
-                  {childrenOf(top.slug).map((child) => (
-                    <li key={child.slug}>
-                      <CategoryRow
-                        row={child}
-                        nested
-                        count={counts.data?.[child.slug] ?? 0}
-                        busy={remove.isPending && remove.variables === child.slug}
-                        childCount={0}
-                        onEdit={() => setEditing({ mode: "edit", row: child })}
-                        onDelete={() => remove.mutate(child.slug)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <Card className="overflow-hidden">
+          <ul className="divide-y divide-ink/8">
+            {tops
+              .flatMap((top) => [top, ...childrenOf(top.slug)])
+              .map((row) => (
+                <li key={row.slug}>
+                  <CategoryRow
+                    row={row}
+                    count={counts.data?.[row.slug] ?? 0}
+                    onEdit={() => setEditing({ mode: "edit", row })}
+                  />
+                </li>
+              ))}
+          </ul>
+        </Card>
       )}
     </>
   );
 }
 
+/**
+ * One category, and the whole line opens it.
+ *
+ * Every line used to carry an Edit and a Delete, which on seventeen of them
+ * was thirty-four buttons to look past -- and Delete is refused on all but the
+ * empty ones. It is at the foot of the category's own form now, where there is
+ * room to say why it cannot be pressed.
+ */
 function CategoryRow({
   row,
   count,
-  childCount,
-  busy,
-  nested,
   onEdit,
-  onDelete,
 }: {
   row: AdminCategory;
   count: number;
-  childCount: number;
-  busy: boolean;
-  nested?: boolean;
   onEdit: () => void;
-  onDelete: () => void;
 }) {
-  // The foreign key would refuse it anyway; saying so first is more use than a
-  // button that fails.
-  const blocked = count > 0;
-
-  /*
-   * What the sub-categories do is the part nobody expects, so it is the
-   * question rather than a footnote inside one.
-   */
-  const question =
-    childCount > 0
-      ? `Delete it? Its ${childCount} sub-categor${childCount === 1 ? "y becomes" : "ies become"} top-level.`
-      : "Delete for good?";
+  const nested = Boolean(row.parent_slug);
 
   return (
-    <Card className="flex flex-wrap items-center gap-4 p-4">
-      {nested ? (
-        <CornerDownRight
-          className="h-4 w-4 shrink-0 text-warmgrey"
-          strokeWidth={1.5}
-          aria-hidden="true"
-        />
-      ) : null}
-
+    <button
+      type="button"
+      onClick={onEdit}
+      className={cn(
+        "flex w-full items-center gap-3 py-2.5 pr-4 text-left transition-colors hover:bg-champagne/20",
+        nested ? "pl-11 sm:pl-14" : "pl-4",
+      )}
+    >
       <img
         src={imageFor(row.image_key)}
         alt=""
         aria-hidden="true"
-        className="h-14 w-14 shrink-0 rounded-lg object-cover"
+        loading="lazy"
+        className={cn("shrink-0 rounded-[8px] object-cover", nested ? "h-10 w-10" : "h-12 w-12")}
       />
-
-      <div className="min-w-0 flex-1">
-        <p className={cn("text-primary", nested ? "font-medium" : "font-semibold")}>{row.name}</p>
-        <p className="nums text-xs text-warmgrey">
-          /collections/{row.slug} · {count} {count === 1 ? "piece" : "pieces"}
-          {childCount > 0 ? ` · ${childCount} sub` : ""}
-        </p>
-      </div>
-
-      {/*
-        The buttons take their own line on a phone. Beside the name they left
-        it about six characters wide, so every category read as "Bridal…".
-      */}
-      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-        {busy ? (
-          <Loader2 className="h-4 w-4 animate-spin text-warmgrey" aria-hidden="true" />
-        ) : null}
-        <Button variant="outline" onClick={onEdit} className="flex-1 sm:flex-none">
-          Edit
-        </Button>
-        <ConfirmButton
-          busy={busy}
-          disabled={blocked}
-          question={question}
-          onConfirm={onDelete}
-          className="flex-1 justify-center sm:flex-none"
-          title={
-            blocked
-              ? `${count} ${count === 1 ? "piece is" : "pieces are"} filed here. Move them first.`
-              : "Delete this category"
-          }
-        />
-      </div>
-    </Card>
+      <span className="min-w-0 flex-1">
+        <span className={cn("block text-ink", nested ? "text-sm font-medium" : "font-semibold")}>
+          {row.name}
+        </span>
+        <span className="hidden truncate text-[13px] text-warmgrey sm:block">
+          /collections/{row.slug}
+        </span>
+      </span>
+      <span className="nums shrink-0 text-[13px] text-warmgrey">
+        {count} {count === 1 ? "piece" : "pieces"}
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-warmgrey" aria-hidden="true" />
+    </button>
   );
 }
 
 function CategoryForm({
   editing,
   categories,
+  count,
+  remove,
   onDone,
   onCancel,
 }: {
   editing: Editing;
   categories: AdminCategory[];
+  /** How many pieces are filed under it. */
+  count: number;
+  remove: UseMutationResult<void, Error, string>;
   /** Takes the message the list should show once this form has closed. */
   onDone: (note: string) => void;
   onCancel: () => void;
@@ -290,7 +264,8 @@ function CategoryForm({
   const parentOptions = categories.filter((c) => !c.parent_slug && c.slug !== row?.slug);
 
   // Editing a category that already has children must not push it under another.
-  const hasChildren = categories.some((c) => c.parent_slug === row?.slug);
+  const childCount = row ? categories.filter((c) => c.parent_slug === row.slug).length : 0;
+  const hasChildren = childCount > 0;
 
   async function onPickImage(file: File | undefined) {
     if (!file) return;
@@ -310,9 +285,7 @@ function CategoryForm({
     setFailure(null);
     try {
       await saveCategory(values, row?.slug);
-      onDone(
-        row ? `Saved “${values.name}”.` : `“${values.name}” is in the Collections menu now.`,
-      );
+      onDone(row ? `Saved “${values.name}”.` : `“${values.name}” is in the Collections menu now.`);
     } catch (e) {
       setFailure(e instanceof Error ? e.message : "Could not save.");
     }
@@ -322,19 +295,15 @@ function CategoryForm({
     <>
       <PageHeading
         title={row ? row.name : "New category"}
-        hint={row ? `/collections/${row.slug}` : "It appears in the Collections menu once saved."}
+        hint={row ? `/collections/${row.slug}` : undefined}
       >
         <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>
       </PageHeading>
 
-      {failure ? <Banner tone="error">{failure}</Banner> : null}
-
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-6">
-        <fieldset className="rounded-xl border border-gold/25 bg-card p-6 shadow-[var(--shadow-soft)]">
-          <legend className="px-2 font-display text-lg text-primary">Details</legend>
-
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <FormSection title="Details">
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <Label htmlFor="cat-name">Name</Label>
@@ -363,10 +332,8 @@ function CategoryForm({
             <div>
               <Label htmlFor="cat-slug">Web address</Label>
               <Input id="cat-slug" className="mt-1.5" disabled={!!row} {...register("slug")} />
-              <p className="mt-1 text-xs leading-relaxed text-warmgrey">
-                {row
-                  ? "Fixed once created. Every piece filed here points at it, and changing it would strand them."
-                  : "Becomes /collections/… — lowercase letters, numbers and hyphens."}
+              <p className={fieldHint}>
+                {row ? "Fixed once created." : "Small letters, numbers and hyphens."}
               </p>
               <FieldError message={errors.slug?.message} />
             </div>
@@ -379,18 +346,16 @@ function CategoryForm({
                 disabled={hasChildren}
                 {...register("parentSlug")}
               >
-                <option value="">Nothing — a top-level category</option>
+                <option value="">Nothing, it stands on its own</option>
                 {parentOptions.map((c) => (
                   <option key={c.slug} value={c.slug}>
                     {c.name}
                   </option>
                 ))}
               </Select>
-              <p className="mt-1 text-xs leading-relaxed text-warmgrey">
-                {hasChildren
-                  ? "This one has sub-categories of its own, so it has to stay top-level — categories nest one level only."
-                  : "A sub-category still shows on its parent's page, alongside the parent's other kinds."}
-              </p>
+              {hasChildren ? (
+                <p className={fieldHint}>It has others under it, so it stays at the top.</p>
+              ) : null}
               <FieldError message={errors.parentSlug?.message} />
             </div>
 
@@ -403,27 +368,19 @@ function CategoryForm({
                 className="nums mt-1.5"
                 {...register("sortOrder")}
               />
-              <p className="mt-1 text-xs leading-relaxed text-warmgrey">
-                Lowest first, within its own level.
-              </p>
+              <p className={fieldHint}>Lowest first.</p>
               <FieldError message={errors.sortOrder?.message} />
             </div>
           </div>
-        </fieldset>
+        </FormSection>
 
-        <fieldset className="rounded-xl border border-gold/25 bg-card p-6 shadow-[var(--shadow-soft)]">
-          <legend className="px-2 font-display text-lg text-primary">Image</legend>
-          <p className="mb-5 max-w-2xl text-xs leading-relaxed text-warmgrey">
-            Shown on the home page tiles and at the top of the collection. A tall photograph suits
-            the tile, which is a 3:4 crop.
-          </p>
-
+        <FormSection title="Photograph">
           <div className="flex flex-wrap items-center gap-5">
             <img
               src={imageFor(imageKey)}
               alt=""
               aria-hidden="true"
-              className="h-32 w-24 rounded-lg object-cover"
+              className="h-32 w-24 rounded-[10px] object-cover"
             />
             <div>
               <input
@@ -446,15 +403,40 @@ function CategoryForm({
                 )}
                 {uploading ? "Uploading…" : "Choose a photograph"}
               </Button>
-              <p className="nums mt-2 max-w-xs truncate text-xs text-warmgrey" title={imageKey}>
-                {imageKey}
-              </p>
+              <p className={fieldHint}>Taller than it is wide suits it best.</p>
               <FieldError message={errors.imageKey?.message} />
             </div>
           </div>
-        </fieldset>
+        </FormSection>
 
-        <SaveBar>
+        {row ? (
+          <FormSection title="Delete this category">
+            {remove.error ? <Banner tone="error">{remove.error.message}</Banner> : null}
+            <div className="flex flex-wrap items-center gap-3">
+              <ConfirmButton
+                busy={remove.isPending}
+                disabled={count > 0}
+                /* What the ones under it do is the part nobody expects, so it
+                   is the question rather than a footnote inside one. */
+                question={
+                  hasChildren
+                    ? `Delete it? The ${childCount} under it will stand on their own.`
+                    : "Delete for good?"
+                }
+                onConfirm={() => remove.mutate(row.slug)}
+              />
+              {/* The database would refuse it anyway. Said before it is tried. */}
+              {count > 0 ? (
+                <p className="text-sm text-warmgrey">
+                  {count} {count === 1 ? "piece is" : "pieces are"} filed here. Move{" "}
+                  {count === 1 ? "it" : "them"} first.
+                </p>
+              ) : null}
+            </div>
+          </FormSection>
+        ) : null}
+
+        <SaveBar failure={failure}>
           <Button
             type="submit"
             disabled={isSubmitting || uploading}
