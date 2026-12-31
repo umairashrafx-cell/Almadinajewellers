@@ -203,7 +203,7 @@ export function Footer() {
 
         {/* Where to come, when, and the numbers that are answered. */}
         <div className="mt-14 grid gap-8 border-t border-gold/25 pt-8 md:grid-cols-12 md:items-start">
-          <address className="grid gap-x-8 gap-y-5 text-[15px] not-italic leading-relaxed text-champagne/75 sm:grid-cols-3 md:col-span-9">
+          <address className="grid gap-x-8 gap-y-5 text-[15px] not-italic leading-relaxed text-champagne/75 sm:grid-cols-2 md:col-span-9 xl:grid-cols-[1fr_1fr_auto]">
             <div>
               <p id="footer-visit" className={COLUMN_LABEL}>
                 {t("footer.visit")}
@@ -215,10 +215,12 @@ export function Footer() {
               <p>{t("footer.closed")}</p>
             </div>
             {/*
-              Each name with its number under it. On a touch screen both links
-              are 44px tall, so they lean towards each other to stay a pair.
+              Each name with its number under it, and the two side by side.
+              Below xl there is no room for them beside the hours, so they take
+              the next row. On a touch screen both links are 44px tall, so they
+              lean towards each other to stay a pair.
             */}
-            <div className="space-y-3 sm:pt-[1.875rem] pointer-coarse:space-y-0">
+            <div className="flex flex-wrap gap-x-6 gap-y-3 sm:col-span-2 sm:gap-x-8 xl:col-span-1 xl:pt-[1.875rem] pointer-coarse:gap-y-0">
               {PEOPLE.map((person) => (
                 <p key={person.slug} className="flex flex-col items-start">
                   {/* Whose number it is, and the way to their visiting card. */}
