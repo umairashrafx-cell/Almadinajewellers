@@ -214,16 +214,14 @@ export function Footer() {
               <p className="nums">{t("footer.hours")}</p>
               <p>{t("footer.closed")}</p>
             </div>
-            <div className="space-y-2 sm:pt-[1.875rem] lg:space-y-0">
+            {/*
+              Names in one column and numbers in the next, so the numbers line
+              up. Between sm and lg there is no room for two columns, and each
+              number sits under its name instead.
+            */}
+            <div className="grid grid-cols-[auto_auto] justify-start gap-x-4 sm:grid-cols-1 sm:gap-y-2 sm:pt-[1.875rem] lg:grid-cols-[auto_auto] lg:gap-y-0">
               {PEOPLE.map((person) => (
-                <p key={person.slug} className="flex flex-wrap items-center gap-x-3">
-                  <a
-                    // Strip spaces: a dialler will not parse "+92 321 7759959".
-                    href={`tel:${person.phone.replace(/\s/g, "")}`}
-                    className={cn(FOOTER_LINK, "nums")}
-                  >
-                    <bdi>{person.phone}</bdi>
-                  </a>
+                <p key={person.slug} className="contents sm:block lg:contents">
                   {/* Whose number it is, and the way to their visiting card. */}
                   <Link
                     to="/card/$slug"
@@ -235,6 +233,13 @@ export function Footer() {
                   >
                     {t.lang === "ur" ? person.nameUr : person.name}
                   </Link>
+                  <a
+                    // Strip spaces: a dialler will not parse "+92 321 7759959".
+                    href={`tel:${person.phone.replace(/\s/g, "")}`}
+                    className={cn(FOOTER_LINK, "nums whitespace-nowrap sm:flex")}
+                  >
+                    <bdi>{person.phone}</bdi>
+                  </a>
                 </p>
               ))}
             </div>

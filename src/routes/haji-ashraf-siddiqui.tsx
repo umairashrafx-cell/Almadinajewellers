@@ -17,6 +17,10 @@ import { EnglishMain } from "@/components/page/EnglishMain";
 
 const FOUNDED = 1980;
 
+/** A son's name in the text, which opens his visiting card. */
+const SON_LINK =
+  "font-semibold text-ink underline decoration-gold underline-offset-4 transition-colors hover:text-gold-deep";
+
 export const Route = createFileRoute("/haji-ashraf-siddiqui")({
   head: () => {
     const title = `${SITE.founder} — Founder · ${SITE.name}`;
@@ -59,10 +63,15 @@ const LIFE = [
     title: "His sons serve the shop",
     body: (
       <>
-        <strong className="font-semibold text-ink">Bilal Ashraf</strong> and{" "}
-        <strong className="font-semibold text-ink">Umair Ashraf Siddiqui</strong> are at the
-        counter, in the same market. What he built was a way of dealing with people, and they have
-        not found a reason to change it.
+        <Link to="/card/$slug" params={{ slug: "bilal-ashraf" }} className={SON_LINK}>
+          Bilal Ashraf
+        </Link>{" "}
+        and{" "}
+        <Link to="/card/$slug" params={{ slug: "umair-ashraf-siddiqui" }} className={SON_LINK}>
+          Umair Ashraf Siddiqui
+        </Link>{" "}
+        are at the counter, in the same market. What he built was a way of dealing with people, and
+        they have not found a reason to change it.
       </>
     ),
   },
