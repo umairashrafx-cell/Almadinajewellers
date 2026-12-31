@@ -75,6 +75,8 @@ const TONES = {
   onGold: "bg-primary/12 text-primary ring-primary/25",
   whatsapp:
     "bg-[oklch(0.78_0.17_150/0.2)] text-[oklch(0.5_0.14_152)] ring-[oklch(0.7_0.17_150/0.4)]",
+  facebook:
+    "bg-[oklch(0.62_0.19_258/0.16)] text-[oklch(0.5_0.19_259)] ring-[oklch(0.62_0.19_258/0.35)]",
   danger: "bg-destructive/12 text-destructive ring-destructive/30",
   settled: "bg-settled/18 text-settled ring-settled/35",
   ivory: "bg-ivory/20 text-ivory ring-ivory/40",
