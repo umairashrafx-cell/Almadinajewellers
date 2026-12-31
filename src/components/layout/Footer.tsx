@@ -222,7 +222,7 @@ export function Footer() {
             */}
             <div className="flex flex-wrap gap-x-6 gap-y-3 sm:col-span-2 sm:gap-x-8 xl:col-span-1 xl:pt-[1.875rem] pointer-coarse:gap-y-0">
               {PEOPLE.map((person) => (
-                <p key={person.slug} className="flex flex-col items-start">
+                <p key={person.slug} className="flex flex-col items-center">
                   {/* Whose number it is, and the way to their visiting card. */}
                   <Link
                     to="/card/$slug"
