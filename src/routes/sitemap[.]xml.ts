@@ -48,7 +48,7 @@ const STATIC_ENTRIES: Entry[] = [
   { path: "/custom-order", changefreq: "monthly", priority: "0.8" },
   { path: "/repair", changefreq: "monthly", priority: "0.7" },
   { path: "/our-story", changefreq: "yearly", priority: "0.5" },
-  { path: "/our-story/founder", changefreq: "yearly", priority: "0.5" },
+  { path: "/haji-ashraf-siddiqui", changefreq: "yearly", priority: "0.5" },
   { path: "/stores", changefreq: "monthly", priority: "0.7" },
   { path: "/contact", changefreq: "monthly", priority: "0.6" },
   { path: "/faq", changefreq: "monthly", priority: "0.6" },

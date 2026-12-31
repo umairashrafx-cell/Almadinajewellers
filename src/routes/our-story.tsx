@@ -107,7 +107,7 @@ function OurStoryPage() {
               <p className="mt-6 max-w-xl text-base leading-relaxed text-champagne/85 sm:text-base">
                 A family jewellery house in Sarafa Market, Mandi Bahauddin — founded in 1980 by{" "}
                 <Link
-                  to="/our-story/founder"
+                  to="/haji-ashraf-siddiqui"
                   className="border-b border-gold/50 pb-0.5 text-ivory transition-colors hover:text-gold"
                 >
                   {SITE.founder}

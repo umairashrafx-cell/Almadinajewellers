@@ -557,7 +557,7 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                 <figcaption className="mt-8 text-base leading-relaxed text-champagne/85">
                   {SITE.founder}, who opened the shop in Sarafa Market in {SITE.founded}.{" "}
                   <Link
-                    to="/our-story/founder"
+                    to="/haji-ashraf-siddiqui"
                     className="text-gold underline-offset-4 transition-colors hover:text-rate-gold-light hover:underline"
                   >
                     Read his story

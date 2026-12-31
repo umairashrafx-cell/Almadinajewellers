@@ -22,6 +22,7 @@ import { Route as DeliveryPaymentRouteImport } from './routes/delivery-payment'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as GoldRateRouteImport } from './routes/gold-rate'
 import { Route as GoldRateInMandiBahauddinTodayRouteImport } from './routes/gold-rate-in-mandi-bahauddin-today'
+import { Route as HajiAshrafSiddiquiRouteImport } from './routes/haji-ashraf-siddiqui'
 import { Route as HallmarkingRouteImport } from './routes/hallmarking'
 import { Route as NewArrivalsRouteImport } from './routes/new-arrivals'
 import { Route as OurStoryRouteImport } from './routes/our-story'
@@ -46,9 +47,9 @@ import { Route as AdminReportsRouteImport } from './routes/admin/reports'
 import { Route as AdminReviewsRouteImport } from './routes/admin/reviews'
 import { Route as CollectionsIndexRouteImport } from './routes/collections/index'
 import { Route as CollectionsSlugRouteImport } from './routes/collections/$slug'
-import { Route as OurStoryFounderRouteImport } from './routes/our-story_.founder'
 import { Route as PayTokenRouteImport } from './routes/pay/$token'
 import { Route as ProductsSlugRouteImport } from './routes/products/$slug'
+import { Route as OurStoryFounderSplatRouteImport } from './routes/our-story_.founder.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -116,6 +117,11 @@ const GoldRateInMandiBahauddinTodayRoute =
     path: '/gold-rate-in-mandi-bahauddin-today',
     getParentRoute: () => rootRouteImport,
   } as any)
+const HajiAshrafSiddiquiRoute = HajiAshrafSiddiquiRouteImport.update({
+  id: '/haji-ashraf-siddiqui',
+  path: '/haji-ashraf-siddiqui',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HallmarkingRoute = HallmarkingRouteImport.update({
   id: '/hallmarking',
   path: '/hallmarking',
@@ -236,11 +242,6 @@ const CollectionsSlugRoute = CollectionsSlugRouteImport.update({
   path: '/collections/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OurStoryFounderRoute = OurStoryFounderRouteImport.update({
-  id: '/our-story_/founder',
-  path: '/our-story/founder',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PayTokenRoute = PayTokenRouteImport.update({
   id: '/pay/$token',
   path: '/pay/$token',
@@ -249,6 +250,11 @@ const PayTokenRoute = PayTokenRouteImport.update({
 const ProductsSlugRoute = ProductsSlugRouteImport.update({
   id: '/products/$slug',
   path: '/products/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OurStoryFounderSplatRoute = OurStoryFounderSplatRouteImport.update({
+  id: '/our-story_/founder/$',
+  path: '/our-story/founder/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -266,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/faq': typeof FaqRoute
   '/gold-rate': typeof GoldRateRoute
   '/gold-rate-in-mandi-bahauddin-today': typeof GoldRateInMandiBahauddinTodayRoute
+  '/haji-ashraf-siddiqui': typeof HajiAshrafSiddiquiRoute
   '/hallmarking': typeof HallmarkingRoute
   '/new-arrivals': typeof NewArrivalsRoute
   '/our-story': typeof OurStoryRoute
@@ -288,11 +295,11 @@ export interface FileRoutesByFullPath {
   '/admin/reports': typeof AdminReportsRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/collections/$slug': typeof CollectionsSlugRoute
-  '/our-story/founder': typeof OurStoryFounderRoute
   '/pay/$token': typeof PayTokenRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/collections/': typeof CollectionsIndexRoute
+  '/our-story/founder/$': typeof OurStoryFounderSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -307,6 +314,7 @@ export interface FileRoutesByTo {
   '/faq': typeof FaqRoute
   '/gold-rate': typeof GoldRateRoute
   '/gold-rate-in-mandi-bahauddin-today': typeof GoldRateInMandiBahauddinTodayRoute
+  '/haji-ashraf-siddiqui': typeof HajiAshrafSiddiquiRoute
   '/hallmarking': typeof HallmarkingRoute
   '/new-arrivals': typeof NewArrivalsRoute
   '/our-story': typeof OurStoryRoute
@@ -329,11 +337,11 @@ export interface FileRoutesByTo {
   '/admin/reports': typeof AdminReportsRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/collections/$slug': typeof CollectionsSlugRoute
-  '/our-story/founder': typeof OurStoryFounderRoute
   '/pay/$token': typeof PayTokenRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/admin': typeof AdminIndexRoute
   '/collections': typeof CollectionsIndexRoute
+  '/our-story/founder/$': typeof OurStoryFounderSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -350,6 +358,7 @@ export interface FileRoutesById {
   '/faq': typeof FaqRoute
   '/gold-rate': typeof GoldRateRoute
   '/gold-rate-in-mandi-bahauddin-today': typeof GoldRateInMandiBahauddinTodayRoute
+  '/haji-ashraf-siddiqui': typeof HajiAshrafSiddiquiRoute
   '/hallmarking': typeof HallmarkingRoute
   '/new-arrivals': typeof NewArrivalsRoute
   '/our-story': typeof OurStoryRoute
@@ -372,11 +381,11 @@ export interface FileRoutesById {
   '/admin/reports': typeof AdminReportsRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/collections/$slug': typeof CollectionsSlugRoute
-  '/our-story_/founder': typeof OurStoryFounderRoute
   '/pay/$token': typeof PayTokenRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/collections/': typeof CollectionsIndexRoute
+  '/our-story_/founder/$': typeof OurStoryFounderSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -394,6 +403,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/gold-rate'
     | '/gold-rate-in-mandi-bahauddin-today'
+    | '/haji-ashraf-siddiqui'
     | '/hallmarking'
     | '/new-arrivals'
     | '/our-story'
@@ -416,11 +426,11 @@ export interface FileRouteTypes {
     | '/admin/reports'
     | '/admin/reviews'
     | '/collections/$slug'
-    | '/our-story/founder'
     | '/pay/$token'
     | '/products/$slug'
     | '/admin/'
     | '/collections/'
+    | '/our-story/founder/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -435,6 +445,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/gold-rate'
     | '/gold-rate-in-mandi-bahauddin-today'
+    | '/haji-ashraf-siddiqui'
     | '/hallmarking'
     | '/new-arrivals'
     | '/our-story'
@@ -457,11 +468,11 @@ export interface FileRouteTypes {
     | '/admin/reports'
     | '/admin/reviews'
     | '/collections/$slug'
-    | '/our-story/founder'
     | '/pay/$token'
     | '/products/$slug'
     | '/admin'
     | '/collections'
+    | '/our-story/founder/$'
   id:
     | '__root__'
     | '/'
@@ -477,6 +488,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/gold-rate'
     | '/gold-rate-in-mandi-bahauddin-today'
+    | '/haji-ashraf-siddiqui'
     | '/hallmarking'
     | '/new-arrivals'
     | '/our-story'
@@ -499,11 +511,11 @@ export interface FileRouteTypes {
     | '/admin/reports'
     | '/admin/reviews'
     | '/collections/$slug'
-    | '/our-story_/founder'
     | '/pay/$token'
     | '/products/$slug'
     | '/admin/'
     | '/collections/'
+    | '/our-story_/founder/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -520,6 +532,7 @@ export interface RootRouteChildren {
   FaqRoute: typeof FaqRoute
   GoldRateRoute: typeof GoldRateRoute
   GoldRateInMandiBahauddinTodayRoute: typeof GoldRateInMandiBahauddinTodayRoute
+  HajiAshrafSiddiquiRoute: typeof HajiAshrafSiddiquiRoute
   HallmarkingRoute: typeof HallmarkingRoute
   NewArrivalsRoute: typeof NewArrivalsRoute
   OurStoryRoute: typeof OurStoryRoute
@@ -532,10 +545,10 @@ export interface RootRouteChildren {
   StoresRoute: typeof StoresRoute
   WishlistRoute: typeof WishlistRoute
   CollectionsSlugRoute: typeof CollectionsSlugRoute
-  OurStoryFounderRoute: typeof OurStoryFounderRoute
   PayTokenRoute: typeof PayTokenRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
   CollectionsIndexRoute: typeof CollectionsIndexRoute
+  OurStoryFounderSplatRoute: typeof OurStoryFounderSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -629,6 +642,13 @@ declare module '@tanstack/react-router' {
       path: '/gold-rate-in-mandi-bahauddin-today'
       fullPath: '/gold-rate-in-mandi-bahauddin-today'
       preLoaderRoute: typeof GoldRateInMandiBahauddinTodayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/haji-ashraf-siddiqui': {
+      id: '/haji-ashraf-siddiqui'
+      path: '/haji-ashraf-siddiqui'
+      fullPath: '/haji-ashraf-siddiqui'
+      preLoaderRoute: typeof HajiAshrafSiddiquiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hallmarking': {
@@ -799,13 +819,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CollectionsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/our-story_/founder': {
-      id: '/our-story_/founder'
-      path: '/our-story/founder'
-      fullPath: '/our-story/founder'
-      preLoaderRoute: typeof OurStoryFounderRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/pay/$token': {
       id: '/pay/$token'
       path: '/pay/$token'
@@ -818,6 +831,13 @@ declare module '@tanstack/react-router' {
       path: '/products/$slug'
       fullPath: '/products/$slug'
       preLoaderRoute: typeof ProductsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/our-story_/founder/$': {
+      id: '/our-story_/founder/$'
+      path: '/our-story/founder/$'
+      fullPath: '/our-story/founder/$'
+      preLoaderRoute: typeof OurStoryFounderSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -867,6 +887,7 @@ const rootRouteChildren: RootRouteChildren = {
   FaqRoute: FaqRoute,
   GoldRateRoute: GoldRateRoute,
   GoldRateInMandiBahauddinTodayRoute: GoldRateInMandiBahauddinTodayRoute,
+  HajiAshrafSiddiquiRoute: HajiAshrafSiddiquiRoute,
   HallmarkingRoute: HallmarkingRoute,
   NewArrivalsRoute: NewArrivalsRoute,
   OurStoryRoute: OurStoryRoute,
@@ -879,10 +900,10 @@ const rootRouteChildren: RootRouteChildren = {
   StoresRoute: StoresRoute,
   WishlistRoute: WishlistRoute,
   CollectionsSlugRoute: CollectionsSlugRoute,
-  OurStoryFounderRoute: OurStoryFounderRoute,
   PayTokenRoute: PayTokenRoute,
   ProductsSlugRoute: ProductsSlugRoute,
   CollectionsIndexRoute: CollectionsIndexRoute,
+  OurStoryFounderSplatRoute: OurStoryFounderSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
