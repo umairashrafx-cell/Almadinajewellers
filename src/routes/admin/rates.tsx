@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 
+import { FacebookPictureButton } from "@/components/admin/FacebookPictureButton";
 import { Banner, Card, Chip, PageHeading, blockTitle, fieldHint } from "@/components/admin/ui";
 import { Button, ButtonIcon } from "@/components/ui/button";
 import { CopyTextButton } from "@/components/ui/CopyTextButton";
@@ -297,7 +298,7 @@ function RatesScreen() {
 /**
  * Sends the published rates on, the way the shop does every morning.
  *
- * The same three ways the public rate page offers, built by the same
+ * The three ways the public rate page offers and Facebook, built by the same
  * functions — so what goes out from here is word for word, and pixel for
  * pixel, what a customer forwarding the page would send. That also means the
  * buying rate stays private: neither the message nor the picture carries it.
@@ -309,17 +310,19 @@ function RatesScreen() {
 function ShareRates({ snapshot }: { snapshot: RateSnapshot }) {
   // One message behind WhatsApp and Copy, so the two can never differ.
   const text = rateShareMessage(snapshot);
+  const drawCard = () => renderRateCard(snapshot);
+  const filename = `al-madina-gold-rate-${snapshot.date}.jpg`;
 
   return (
     <div className="mt-3 border-t border-ink/8 pt-5">
       <h3 className={blockTitle}>Share today&rsquo;s rate</h3>
       <div className="mt-3 flex flex-col gap-2 [&>*]:w-full">
         <ShareCardButton
-          render={() => renderRateCard(snapshot)}
+          render={drawCard}
           title="Today's Gold Rate"
           // The caption is the address only: every figure is in the picture.
           text={`${SITE.origin}/gold-rate-in-mandi-bahauddin-today`}
-          filename={`al-madina-gold-rate-${snapshot.date}.jpg`}
+          filename={filename}
           shape="pill"
           className="w-full"
         />
@@ -331,6 +334,7 @@ function ShareRates({ snapshot }: { snapshot: RateSnapshot }) {
             Send as message
           </a>
         </Button>
+        <FacebookPictureButton render={drawCard} filename={filename} />
         <CopyTextButton text={text} label="Copy rates" shape="pill" />
       </div>
     </div>
