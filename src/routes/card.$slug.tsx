@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { Phone, UserRoundPlus } from "lucide-react";
 
@@ -102,6 +103,7 @@ function VisitingCard({ person }: { person: Person }) {
 
 function CardPage() {
   const person = Route.useLoaderData();
+  const [downloaded, setDownloaded] = useState(false);
   const shop = STORES[0];
   /*
    * The card's link before the map's: WhatsApp previews the first link it
@@ -158,12 +160,28 @@ function CardPage() {
                 </ShareCardButton>
               </div>
               <div className="hide-in-app">
-                <ActionLink variant="outline" className={button} href={`/cards/${person.slug}.vcf`}>
+                {/*
+                  An iPhone opens the contact itself. Android only downloads
+                  the file, and lets no website open Contacts, so there the
+                  last tap is the customer's and they have to be told of it.
+                */}
+                <ActionLink
+                  variant="outline"
+                  className={button}
+                  href={`/cards/${person.slug}.vcf`}
+                  onClick={() => setDownloaded(/Android/i.test(navigator.userAgent))}
+                >
                   <UserRoundPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   Save contact
                 </ActionLink>
               </div>
             </div>
+
+            {downloaded ? (
+              <p role="status" className="mt-5 text-center text-base font-medium text-ink">
+                Now tap Open on the downloaded file to save {person.name} in your contacts.
+              </p>
+            ) : null}
           </div>
         </section>
       </EnglishMain>
