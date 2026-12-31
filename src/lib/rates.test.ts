@@ -163,12 +163,10 @@ describe("quoting a purity", () => {
     /*
      * BUY_KARAT is published every morning and only kept off the board, so on
      * the buying side it is a figure the shop set rather than one to derive.
-     * BuyingRateCard headlines this exact number above the calculator that
-     * calls this function, and the sell page's FAQ promises the two agree.
+     * BuyingRates and the calculator below it both read this function.
      *
      * 336,300 is what pathor would have given. If this ever comes back as
-     * that, the calculator is quoting a seller a figure that disagrees with
-     * the card directly above it.
+     * that, the page is quoting a seller a figure the shop did not set.
      */
     expect(buyingRateFor(BOARD, "20K")?.perTola).toBe(341300);
     expect(buyingRateFor(BOARD, "20K")?.perTola).not.toBe(336300);

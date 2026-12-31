@@ -93,8 +93,8 @@ function calculatorLink(side: CalculatorSide, purity: string, amount: string, un
  * labelled as one.
  *
  * The arithmetic is metalValue, the same function behind the rate page's
- * calculator, and the rate is buyingRateFor, which starts from the one buying
- * figure the shop publishes. Nothing here knows a number of its own.
+ * calculator, and the rate is buyingRateFor, which starts from the rates the
+ * shop publishes. Nothing here knows a number of its own.
  *
  * The result shows its working — weight times rate — because a customer who
  * can see how the figure was reached can check it, and one who has checked it
@@ -139,10 +139,8 @@ export function GoldValueCalculator({
   const selling = side === "sell";
   const [amount, setAmount] = useState("10");
   const [unit, setUnit] = useState<WeightUnit>("g");
-  // Selling: 20K first, what jewellery is bought at, so the estimate a seller
-  // sees before touching anything matches the buying rate above it. Buying:
-  // 22K, jewellery, the row most customers come for.
-  const [selectedPurity, setSelectedPurity] = useState<string>(selling ? "20K" : "22K");
+  // 22K, jewellery, first on both sides: the row most customers come for.
+  const [selectedPurity, setSelectedPurity] = useState<string>("22K");
   const [customPurity, setCustomPurity] = useState("");
   const id = useId();
   const t = useSharedT();

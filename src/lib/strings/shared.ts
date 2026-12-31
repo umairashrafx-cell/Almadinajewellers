@@ -117,16 +117,16 @@ export const SHARED = defineStrings({
     "کوئی اور ہال مارک ہے؟ «اپنی مرضی» چن کر 0.1K سے 24K تک کوئی بھی قیراط لکھیں۔ اس کا اندازہ آج کے پتھور ریٹ سے لگایا جاتا ہے۔",
   ],
   "calc.sellShort": [
-    "Jewellery sold as 22K is bought at the 20K rate.",
-    "22K کہہ کر بیچا گیا زیور 20K کے ریٹ پر خریدا جاتا ہے۔",
+    "Each purity is bought at its own rate. Kaat is settled at the counter.",
+    "ہر قیراط اپنے ریٹ پر خریدا جاتا ہے۔ کاٹ کاؤنٹر پر طے ہوتی ہے۔",
   ],
   "calc.buyShort": [
     "Metal value only — making charges and stones are extra.",
     "صرف سونے کی قیمت — بنوائی اور نگ الگ ہیں۔",
   ],
   "calc.sellLong": [
-    "Each purity is valued at its own rate — 24K at the 24K rate. Jewellery sold as 22K is bought at the 20K rate, so choose 20K for it. Not sure of the purity? Testing at the counter establishes it.",
-    "ہر قیراط کی قیمت اسی کے ریٹ پر لگتی ہے — 24K کی 24K کے ریٹ پر۔ 22K کہہ کر بیچا گیا زیور 20K کے ریٹ پر خریدا جاتا ہے، اس لیے اس کے لیے 20K چنیں۔ قیراط کا یقین نہیں؟ کاؤنٹر پر ٹیسٹ سے پتا چل جاتا ہے۔",
+    "Each purity is valued at its own rate — 22K at the 22K rate, 21K at the 21K rate. Kaat is settled at the counter after testing and is not taken off here. Not sure of the purity? Testing at the counter establishes it.",
+    "ہر قیراط کی قیمت اسی کے ریٹ پر لگتی ہے — 22K کی 22K کے ریٹ پر، 21K کی 21K کے ریٹ پر۔ کاٹ ٹیسٹ کے بعد کاؤنٹر پر طے ہوتی ہے اور یہاں نہیں نکالی گئی۔ قیراط کا یقین نہیں؟ کاؤنٹر پر ٹیسٹ سے پتا چل جاتا ہے۔",
   ],
   "calc.buyLong": [
     "24K, 23.65K and 22K are today's rates from the board above. 21K, 20K and 18K are worked from the pathor rate in proportion to their gold content. This is the metal value only — making charges and any stones are additional.",

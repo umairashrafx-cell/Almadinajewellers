@@ -89,7 +89,7 @@ import {
 } from "@/lib/customers";
 import { ledgerDay } from "@/lib/pkt";
 import { fetchPortfolioUsage } from "@/lib/portfolio-usage";
-import { BUY_KARAT, fetchRateSnapshot, formatRateStamp, TOLA_IN_GRAMS } from "@/lib/rates";
+import { fetchRateSnapshot, formatRateStamp, TOLA_IN_GRAMS } from "@/lib/rates";
 import { statementFileName, statementShareMessage } from "@/lib/share";
 import { renderStatementCard, renderStatementPdf } from "@/lib/share-card";
 import { SITE } from "@/lib/site";
@@ -1155,7 +1155,7 @@ function EntryForm({
                 ) : null}
                 {pricing.overBuyBack && pricing.buyBack !== null ? (
                   <p className="nums font-medium text-callback">
-                    More than the website's {BUY_KARAT} buy-back would pay (
+                    More than the website's {pricing.buyBackKarat} buy-back before kaat (
                     {formatLedgerPKR(pricing.buyBack)}). Check the kaat.
                   </p>
                 ) : null}

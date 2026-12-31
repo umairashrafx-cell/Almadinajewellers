@@ -117,21 +117,45 @@ describe("priceEntry on a purchase", () => {
   });
 
   it("flags a figure above the website's buy-back, the overpayment that costs the shop", () => {
-    /* The website buys jewellery back at the 20K rate: 391,000 x 20/24 =
-       325,833, to the hundred 325,800 a tola. A 22K tola with only the kaat its
-       purity implies (2/24 of 96 = 8 rati) comes to 397,000 x 88/96 = 363,917 --
-       more than the shop SELLS 22K for, and well over the buy-back. */
+    /* The website buys each purity at its own rate, before the kaat: 358,500 a
+       tola for 22K. A 22K tola with only the kaat its purity implies (2/24 of
+       96 = 8 rati) comes to 397,000 x 88/96 = 363,917, more than that. */
     const low = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTola: 8 });
-    expect(low.buyBack).toBe(325800);
+    expect(low.buyBackKarat).toBe("22K");
+    expect(low.buyBack).toBe(358500);
     expect(low.amount).toBe(363917);
     expect(low.overBuyBack).toBe(true);
 
-    const fair = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTola: 20 });
+    // 397,000 x 86/96 = 355,646: over the 20K rate, but under the 22K one.
+    const fair = priced({ kind: "purchase", purity: "22K", weightG: 11.664, perTola: 10 });
+    expect(fair.amount).toBe(355646);
     expect(fair.overBuyBack).toBe(false);
   });
 
+  it("holds each purity to its own buy-back rate, not to 22K's", () => {
+    /* 391,000 x 18/24 = 293,250, to the hundred 293,300. With 20 rati of kaat
+       18K comes to 397,000 x 76/96 = 314,292: fair for 22K, too much for 18K. */
+    const low = priced({ kind: "purchase", purity: "18K", weightG: 11.664, perTola: 20 });
+    expect(low.buyBackKarat).toBe("18K");
+    expect(low.buyBack).toBe(293300);
+    expect(low.overBuyBack).toBe(true);
+  });
+
+  it("holds gold with no purity picked to 22K, the most jewellery is worth", () => {
+    const low = priced({ kind: "purchase", purity: "", weightG: 11.664, perTola: 8 });
+    expect(low.buyBackKarat).toBe("22K");
+    expect(low.overBuyBack).toBe(true);
+  });
+
   it("holds only jewellery to the buy-back, not a 24K piece", () => {
-    const piece = priced({ kind: "purchase", purity: "24K", weightG: 11.664, perTola: null });
+    /* A rate agreed over the board's, which would flag a piece of jewellery. */
+    const piece = priced({
+      kind: "purchase",
+      purity: "24K",
+      weightG: 11.664,
+      perTola: null,
+      ratePerTola: 398000,
+    });
     expect(piece.amount).toBeGreaterThan(piece.buyBack ?? 0);
     expect(piece.overBuyBack).toBe(false);
   });

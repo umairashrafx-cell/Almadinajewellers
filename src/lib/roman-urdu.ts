@@ -46,7 +46,7 @@ export const SELL_ANSWERS: UrduAnswers = {
   items: [
     {
       q: "Aap mera sona kis rate par khareedte hain?",
-      a: "Hum zewar 20K rate par khareedte hain. Wo rate isi page par likha hota hai aur har roz bazar ke saath badalta hai. Aap ko wohi rate aap ke zewar ke wazan par diya jata hai, aur wazan aap ke saamne hota hai.",
+      a: "Jis purity ka sona ho, usi purity ke rate par: 22K ka 22K ke rate par, 21K ka 21K ke rate par. Ye rate isi page par likhe hote hain aur har roz bazar ke saath badalte hain. Rate aap ke zewar ke wazan par lagta hai, wazan aap ke saamne hota hai, aur us mein se kaat nikalti hai. Kaat test ke baad tay hoti hai aur aap ke faisle se pehle bata di jati hai.",
     },
     {
       q: "Mujhe apne saath kya laana hoga?",
