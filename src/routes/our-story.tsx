@@ -18,8 +18,8 @@ import { EnglishMain } from "@/components/page/EnglishMain";
 
 export const Route = createFileRoute("/our-story")({
   head: () => {
-    const title = `Our Story — Three Generations · ${SITE.name}`;
-    const description = `Founded by ${SITE.founder} in Sarafa Market, Mandi Bahauddin. Three generations of goldsmiths, hallmarked 22K gold, and a weight checked in front of every customer.`;
+    const title = `Our Story — Two Generations · ${SITE.name}`;
+    const description = `Founded by ${SITE.founder} in Sarafa Market, Mandi Bahauddin. Two generations of goldsmiths, hallmarked 22K gold, and a weight checked in front of every customer.`;
     return {
       meta: [
         { title },
@@ -54,7 +54,7 @@ const GENERATIONS = [
   {
     era: "Today",
     title: "The same scale, a wider counter",
-    body: "The third generation runs the shop and the workshop together. Families order from across Pakistan and from abroad, over WhatsApp and video call, with insured delivery at the end. What has not changed is that every piece is hallmarked, weighed in front of the customer, and carries a lifetime buy-back.",
+    body: "His sons run the shop and the workshop together. Families order from across Pakistan and from abroad, over WhatsApp and video call, with insured delivery at the end. What has not changed is that every piece is hallmarked, weighed in front of the customer, and carries a lifetime buy-back.",
   },
 ];
 
@@ -102,7 +102,7 @@ function OurStoryPage() {
                 </ol>
               </nav>
               <h1 className="mt-6 type-title max-w-3xl text-ivory">
-                Three generations. One standard.
+                Two generations. One standard.
               </h1>
               <p className="mt-6 max-w-xl text-base leading-relaxed text-champagne/85 sm:text-base">
                 A family jewellery house in Sarafa Market, Mandi Bahauddin — founded in 1980 by{" "}

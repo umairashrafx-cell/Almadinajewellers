@@ -42,7 +42,7 @@ export const GENERATIONS = [
   {
     era: "Today",
     title: "The same scale, a wider counter",
-    body: "The third generation runs the shop and the workshop together. Families order from across Pakistan and from abroad, over WhatsApp and video call, with insured delivery at the end. What has not changed is that every piece is hallmarked, weighed in front of the customer, and carries a lifetime buy-back.",
+    body: "His sons run the shop and the workshop together. Families order from across Pakistan and from abroad, over WhatsApp and video call, with insured delivery at the end. What has not changed is that every piece is hallmarked, weighed in front of the customer, and carries a lifetime buy-back.",
   },
 ] as const;
 

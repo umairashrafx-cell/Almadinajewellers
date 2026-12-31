@@ -215,7 +215,7 @@ export const APP = defineStrings({
     "المدینہ کی ورکشاپ میں سنار بینچ پر کام کرتے ہوئے",
   ],
   "story.since": ["Since {year} · Sarafa Market", "{year} سے · صرافہ بازار"],
-  "story.heroTop": ["Three generations.", "تین نسلیں۔"],
+  "story.heroTop": ["Two generations.", "دو نسلیں۔"],
   "story.heroBottom": ["One standard.", "ایک معیار۔"],
   "story.heroBody": [
     "A family jewellery house in Mandi Bahauddin, founded by {founder}.",
