@@ -203,7 +203,7 @@ export function Footer() {
 
         {/* Where to come, when, and the numbers that are answered. */}
         <div className="mt-14 grid gap-8 border-t border-gold/25 pt-8 md:grid-cols-12 md:items-start">
-          <address className="grid gap-x-8 gap-y-5 text-[15px] not-italic leading-relaxed text-champagne/75 sm:grid-cols-3 md:col-span-9 lg:grid-cols-[1fr_1fr_1.35fr]">
+          <address className="grid gap-x-8 gap-y-5 text-[15px] not-italic leading-relaxed text-champagne/75 sm:grid-cols-3 md:col-span-9">
             <div>
               <p id="footer-visit" className={COLUMN_LABEL}>
                 {t("footer.visit")}
@@ -215,20 +215,19 @@ export function Footer() {
               <p>{t("footer.closed")}</p>
             </div>
             {/*
-              Names in one column and numbers in the next, so the numbers line
-              up. Between sm and lg there is no room for two columns, and each
-              number sits under its name instead.
+              Each name with its number under it. On a touch screen both links
+              are 44px tall, so they lean towards each other to stay a pair.
             */}
-            <div className="grid grid-cols-[auto_auto] justify-start gap-x-4 sm:grid-cols-1 sm:gap-y-2 sm:pt-[1.875rem] lg:grid-cols-[auto_auto] lg:gap-y-0">
+            <div className="space-y-3 sm:pt-[1.875rem] pointer-coarse:space-y-0">
               {PEOPLE.map((person) => (
-                <p key={person.slug} className="contents sm:block lg:contents">
+                <p key={person.slug} className="flex flex-col items-start">
                   {/* Whose number it is, and the way to their visiting card. */}
                   <Link
                     to="/card/$slug"
                     params={{ slug: person.slug }}
                     className={cn(
                       FOOTER_LINK,
-                      "font-semibold text-ivory underline decoration-gold/50 underline-offset-4",
+                      "font-semibold text-ivory underline decoration-gold/50 underline-offset-4 pointer-coarse:items-end",
                     )}
                   >
                     {t.lang === "ur" ? person.nameUr : person.name}
@@ -236,7 +235,7 @@ export function Footer() {
                   <a
                     // Strip spaces: a dialler will not parse "+92 321 7759959".
                     href={`tel:${person.phone.replace(/\s/g, "")}`}
-                    className={cn(FOOTER_LINK, "nums whitespace-nowrap sm:flex")}
+                    className={cn(FOOTER_LINK, "nums pointer-coarse:items-start")}
                   >
                     <bdi>{person.phone}</bdi>
                   </a>
