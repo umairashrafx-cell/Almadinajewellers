@@ -57,7 +57,8 @@ export const GOLD_KARATS = ["24K", "23.65K", "22K"] as const;
  * name rather than instead of it.
  */
 /**
- * What the shop pays when it buys jewellery back.
+ * The buying row the shop publishes: what it pays for 20K gold. Every other
+ * purity is bought at its own rate, less kaat -- see buyingRateFor.
  *
  * Deliberately not on the board: that board is what the shop sells at, and a
  * buying rate sitting in the same table would read as a fifth thing on offer.
@@ -417,15 +418,12 @@ export function buyingRateFor(
    * BUY_KARAT is published every morning alongside the board — it is simply
    * kept off it, because a buying rate shown among four selling rates reads as
    * a fifth thing on offer. It is still a figure the shop set, and on THIS
-   * side of the counter it is the figure: `BuyingRateCard` headlines it as
-   * "The 20K rate · paid for jewellery", and the sell page's own FAQ promises
-   * that "the calculator on this page does the same arithmetic".
+   * side of the counter it is the figure for 20K gold.
    *
    * It was not in this test, so asking this function for 20K re-derived it
-   * from pathor and disagreed with the headline above the calculator. Today
-   * that is Rs 100 a tola; across the published history it reaches Rs 5,700,
-   * because the shop types these rows by hand and in September was deriving
-   * the buying row from the piece rate rather than from pathor. Either way the
+   * from pathor and disagreed with the row the shop had typed. Across the
+   * published history that reaches Rs 5,700 a tola, because the shop types
+   * these rows by hand and in September was deriving the buying row from the piece rate rather than from pathor. Either way the
    * published figure is the one the shop stands behind, and a quote that
    * differs from the card beside it is a quote the customer has already caught.
    *

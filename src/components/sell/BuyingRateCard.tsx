@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 
 import { ActionLink } from "@/components/ui/ActionButton";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
-import { BUY_KARAT, formatRateStamp, rateFor, type RateSnapshot } from "@/lib/rates";
+import { BuyingRates } from "@/components/sell/BuyingRates";
+import { formatRateStamp, type RateSnapshot } from "@/lib/rates";
 
 /**
  * The figure the page exists to show: what the shop pays today.
@@ -22,8 +23,6 @@ export function BuyingRateCard({
   snapshot: RateSnapshot;
   whatsappHref: string;
 }) {
-  const rate = rateFor(snapshot, BUY_KARAT);
-
   return (
     <aside
       aria-labelledby="buying-rate-title"
@@ -33,30 +32,9 @@ export function BuyingRateCard({
         <h2 id="buying-rate-title" className="type-sub text-primary">
           Today&rsquo;s gold buying rate
         </h2>
-        <p className="mt-1 text-sm text-ink/75">The 20K rate, paid for jewellery</p>
+        <p className="mt-1 text-sm text-ink/75">Each purity at its own rate</p>
 
-        {rate ? (
-          <div className="mt-6 border-y border-gold/30 py-6">
-            <p className="type-heading nums text-primary">
-              Rs. {rate.perGram.toLocaleString("en-US")}
-              <span className="ml-2 font-sans text-base font-normal text-ink/70">
-                <span aria-hidden="true">/</span>
-                <span className="sr-only">per</span> gram
-              </span>
-            </p>
-            <p className="nums mt-3 text-lg text-ink">
-              Rs. {rate.perTola.toLocaleString("en-US")}
-              <span className="ml-1.5 text-base text-ink/70">
-                <span aria-hidden="true">/</span>
-                <span className="sr-only">per</span> tola
-              </span>
-            </p>
-          </div>
-        ) : (
-          <p className="mt-6 type-sub border-y border-gold/30 py-6 text-primary">
-            Ask us for today&rsquo;s figure — we will send it on WhatsApp.
-          </p>
-        )}
+        <BuyingRates snapshot={snapshot} />
 
         {snapshot.date ? (
           <p className="nums mt-4 text-sm text-ink/75">
@@ -68,7 +46,8 @@ export function BuyingRateCard({
         ) : null}
 
         <p className="mt-2 text-base leading-relaxed text-ink/75">
-          Final value is confirmed after purity testing and weighing at the shop.
+          Kaat is taken off after testing and weighing at the shop, and you are told it before you
+          decide.
         </p>
 
         <div className="mt-7 grid gap-3">

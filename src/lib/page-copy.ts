@@ -91,7 +91,7 @@ export const SELL_STEPS = [
   },
   {
     title: "Transparent Quote",
-    body: "We calculate the value from the current 20K buying rate and the weight and purity established at the counter.",
+    body: "We calculate the value from the weight and today's rate for the purity your gold tests at, less kaat.",
   },
   {
     title: "You Decide",
@@ -125,11 +125,11 @@ export const SELL_FAQS: readonly Faq[] = [
   },
   {
     q: "Do I need my original bill to sell gold?",
-    a: "Not to sell it — but you do need your CNIC, whatever the piece is. The bill only saves time: it already carries the weight and the karat, so there is nothing to establish. The rate is the same 20K rate either way, whether the piece came from us or from anywhere else.",
+    a: "Not to sell it — but you do need your CNIC, whatever the piece is. The bill only saves time: it already carries the weight and the karat, so there is nothing to establish. The rate is the same either way: the rate for the purity of the gold, whether the piece came from us or from anywhere else.",
   },
   {
     q: "How much will you pay for my gold?",
-    a: "We buy jewellery at the 20K rate, which is published on this page and moves with the market each day. What you are paid is that rate against the weight of your piece, weighed in front of you. The rate is below what we sell at, and the difference is the melting and the making that has to be done again before the gold can be sold as jewellery.",
+    a: "The rate for the purity of your gold: 22K at the 22K rate, 21K at the 21K rate, 18K at the 18K rate. The rates are on this page and move with the market each day. What you are paid is that rate against the weight of your piece, weighed in front of you, less kaat. Kaat covers the melting and the making that has to be done again before the gold can be sold as jewellery. It is settled after testing, and you are told it before you decide.",
   },
   {
     q: "Can I sell jewellery bought from another shop?",

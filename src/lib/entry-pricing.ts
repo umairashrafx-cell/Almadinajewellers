@@ -34,9 +34,9 @@
  * Nor is a kaat suggested from the purity. 22K is 2/24 short of pure, but the
  * board's 22K is built on pathor, not on 24K, so buying 22K at the 24K rate
  * less 2/24 pays MORE than the shop sells 22K for. What the purchase carries
- * instead is the figure the website's own buy-back would pay -- the weight at
- * the BUY_KARAT rate -- and a flag when the priced figure goes over it, which
- * is the mistake that costs the shop money.
+ * instead is the figure the website's own buy-back starts from -- the weight at
+ * the rate for its own purity, before any kaat -- and a flag when the priced
+ * figure goes over it, which is the mistake that costs the shop money.
  *
  * Nothing is priced off the fallback snapshot. Those figures exist so a rate
  * band never renders empty; an entry in a customer's book priced off them would
@@ -44,14 +44,7 @@
  */
 
 import { RATI_PER_TOLA, SHEET_TOLA_GRAMS, buyingLine, sellingLine } from "@/lib/counter-calc";
-import {
-  BUY_KARAT,
-  RATE_BOARD,
-  buyingRateFor,
-  rateFor,
-  sellingRateFor,
-  type RateSnapshot,
-} from "@/lib/rates";
+import { RATE_BOARD, buyingRateFor, rateFor, sellingRateFor, type RateSnapshot } from "@/lib/rates";
 
 /** The two kinds that are priced. Every other kind is typed as it stands. */
 export type PricedKind = "sale" | "purchase";
@@ -111,8 +104,12 @@ export type Pricing =
       pricedG: number;
       /** Whole rupees -- the counter does not quote paisa. */
       amount: number;
-      /** On a purchase: what the website's buy-back pays for the same weight,
-       *  at the BUY_KARAT rate, in whole rupees. Null on a sale. */
+      /** On a purchase: the purity the website's buy-back is worked out at. The
+       *  piece's own, or 22K when none is picked, the most jewellery is worth.
+       *  Null on a sale. */
+      buyBackKarat: string | null;
+      /** On a purchase: what the website's buy-back gives for the same weight at
+       *  that purity, before any kaat, in whole rupees. Null on a sale. */
       buyBack: number | null;
       /** On a purchase of jewellery: the priced figure is above that buy-back,
        *  which almost always means the kaat is too low. */
@@ -203,6 +200,7 @@ export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefin
       adjustG: line.polishGrams,
       pricedG: line.totalGrams,
       amount: Math.round(line.amount),
+      buyBackKarat: null,
       buyBack: null,
       overBuyBack: false,
     };
@@ -227,9 +225,9 @@ export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefin
   const amount = Math.round(line.amount);
 
   /* The website's buy-back, for comparison. Only jewellery is held to it: a
-   * 24K piece or pathor is worth more than jewellery and is not bought back
-   * at the jewellery rate. */
-  const buying = buyingRateFor(snapshot, BUY_KARAT);
+   * 24K piece or pathor is not jewellery, and a rate agreed for one is the
+   * counter's own business. */
+  const buying = buyingRateFor(snapshot, karat === null ? "22K" : input.purity);
   const buyBack = buying ? Math.round((weightG / SHEET_TOLA_GRAMS) * buying.perTola) : null;
   const jewellery = karat === null || karat <= 22;
 
@@ -246,6 +244,7 @@ export function priceEntry(input: PricingInput, snapshot: RateSnapshot | undefin
     adjustG: weightG - line.pureGrams,
     pricedG: line.pureGrams,
     amount,
+    buyBackKarat: buying?.karat ?? null,
     buyBack,
     overBuyBack: jewellery && buyBack !== null && amount > buyBack,
   };

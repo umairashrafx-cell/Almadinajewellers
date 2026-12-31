@@ -16,17 +16,16 @@ import { PageHero } from "@/components/page/PageHero";
 import { PageShell } from "@/components/page/PageShell";
 import { PointGrid, type PointItem } from "@/components/page/PointGrid";
 import { StepList, type StepItem } from "@/components/page/StepList";
+import { BuyingRates } from "@/components/sell/BuyingRates";
 import { ActionLink } from "@/components/ui/ActionButton";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 import { faqTopic } from "@/lib/faq";
 import {
-  BUY_KARAT,
   FALLBACK_SNAPSHOT,
   fetchRateSnapshot,
   formatRateStamp,
-  rateFor,
   type RateSnapshot,
 } from "@/lib/rates";
 import { SITE, whatsappLink } from "@/lib/site";
@@ -39,7 +38,7 @@ export const Route = createFileRoute("/buy-back-exchange")({
   head: () => {
     const title = `Gold Buy-Back & Exchange — ${SITE.name}`;
     const description =
-      "Lifetime buy-back on what we sell, at the 20K rate on the day you return. Exchange old gold against a new piece, or sell gold bought elsewhere — tested and weighed in front of you in Mandi Bahauddin.";
+      "Lifetime buy-back on what we sell, each purity at its own rate on the day you return. Exchange old gold against a new piece, or sell gold bought elsewhere — tested and weighed in front of you in Mandi Bahauddin.";
     return {
       meta: [
         { title },
@@ -62,14 +61,14 @@ export const Route = createFileRoute("/buy-back-exchange")({
  * Buy-back and exchange.
  *
  * Every statement restates the policies, the Sell Your Gold page and Our Story.
- * The rate shown is the shop's own published 20K figure, never a number of this
- * page's; when it has not been published the card says so.
+ * The rates shown come from the shop's own published board, never a number of
+ * this page's; when it has not been published the card says so.
  */
 
 const OPTIONS: { title: string; body: string; icon: typeof Banknote }[] = [
   {
     title: "Buy-back",
-    body: "Sell a piece back to us. It is valued at the day's 20K rate against its weight, and paid in cash at the counter or by bank transfer to your account.",
+    body: "Sell a piece back to us. It is valued at the day's rate for its own purity against its weight, less kaat, and paid in cash at the counter or by bank transfer to your account.",
     icon: Banknote,
   },
   {
@@ -92,7 +91,7 @@ const STEPS: StepItem[] = [
   },
   {
     title: "Quoted at today's rate",
-    body: "You are quoted the day's 20K buying rate against the weight — the rate the shop publishes on this website each day.",
+    body: "You are quoted the day's rate for the purity your piece tests at, against the weight, less kaat. The rates are on this website each day.",
     icon: TrendingUp,
   },
   {
@@ -109,8 +108,8 @@ const GOOD_TO_KNOW: PointItem[] = [
     icon: TrendingUp,
   },
   {
-    title: "Why the rate is lower",
-    body: "The buying rate sits below what the same gold sells at. The difference is the making charge, which cannot come back with the metal: the gold has to be melted and made again before it can be sold as jewellery.",
+    title: "Why kaat is taken",
+    body: "The gold has to be tested, melted and made again before it can be sold as jewellery, and the making charge cannot come back with the metal. Kaat is settled once the piece is tested, and you are told it before you decide.",
     icon: ReceiptText,
   },
   {
@@ -126,7 +125,6 @@ const WHATSAPP_MESSAGE =
 function BuyBackPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
   const loaded = Route.useLoaderData({ select: (d) => d as RateSnapshot | undefined });
   const snapshot = override ?? loaded ?? FALLBACK_SNAPSHOT;
-  const buyRate = rateFor(snapshot, BUY_KARAT);
 
   return (
     <PageShell>
@@ -184,32 +182,11 @@ function BuyBackPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                 <h2 id="buy-rate-title" className="type-sub text-primary">
                   Today&rsquo;s buying rate
                 </h2>
-                <p className="mt-1 text-sm text-ink/75">The 20K rate, paid for jewellery</p>
+                <p className="mt-1 text-sm text-ink/75">Each purity at its own rate</p>
 
-                {buyRate ? (
-                  <div className="mt-6 border-y border-gold/30 py-6">
-                    <p className="type-heading nums text-primary">
-                      Rs. {buyRate.perTola.toLocaleString("en-US")}
-                      <span className="ml-2 font-sans text-base font-normal text-ink/70">
-                        <span aria-hidden="true">/</span>
-                        <span className="sr-only">per</span> tola
-                      </span>
-                    </p>
-                    <p className="nums mt-3 text-lg text-ink">
-                      Rs. {buyRate.perGram.toLocaleString("en-US")}
-                      <span className="ml-1.5 text-base text-ink/70">
-                        <span aria-hidden="true">/</span>
-                        <span className="sr-only">per</span> gram
-                      </span>
-                    </p>
-                  </div>
-                ) : (
-                  <p className="mt-6 type-sub border-y border-gold/30 py-6 text-primary">
-                    Ask us for today&rsquo;s figure — we will send it on WhatsApp.
-                  </p>
-                )}
+                <BuyingRates snapshot={snapshot} />
 
-                {buyRate && snapshot.date ? (
+                {snapshot.date ? (
                   <p className="nums mt-4 text-sm text-ink/75">
                     Updated{" "}
                     <time dateTime={snapshot.publishedAt ?? snapshot.date}>
@@ -218,7 +195,8 @@ function BuyBackPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
                   </p>
                 ) : null}
                 <p className="mt-2 text-base leading-relaxed text-ink/75">
-                  The final figure is confirmed after testing and weighing at the shop.
+                  Kaat is taken off after testing and weighing at the shop, and you are told it
+                  before you decide.
                 </p>
 
                 <Link

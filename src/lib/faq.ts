@@ -89,7 +89,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
       },
       {
         q: "How much will you pay for my gold?",
-        a: "We buy jewellery at the 20K rate, which is published on the Sell Your Gold page and moves with the market each day. You are paid that rate against the weight of your piece, weighed in front of you.",
+        a: "The rate for the purity of your gold: 22K at the 22K rate, 21K at the 21K rate. The rates are on the Sell Your Gold page and move with the market each day. You are paid that rate against the weight of your piece, weighed in front of you, less kaat, which is settled after testing and told to you before you decide.",
         more: { label: "See today's buying rate", to: "/sell-your-gold" },
       },
       {

@@ -858,7 +858,7 @@ function ProductSchema({
        */
       /*
        * hasMerchantReturnPolicy is deliberately absent. The shop's buy-back is
-       * a purchase at the day's 20K rate, not a refund — so every
+       * a purchase at the day's rate less kaat, not a refund — so every
        * returnPolicyCategory in the vocabulary would describe terms this shop
        * does not offer. Adding one to satisfy a rich-result checklist would be
        * a false claim.

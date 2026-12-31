@@ -32,7 +32,7 @@ export const Route = createFileRoute("/admin/rates")({
 /** Every metal the catalogue prices against, in the order they are shown. */
 const KARAT_ROWS: { karat: string; name: string; mark: string }[] = [
   ...RATE_BOARD,
-  // What the shop pays for jewellery brought in. Published with the rest so it
+  // What the shop pays for 20K jewellery brought in. Published with the rest so it
   // moves with them, but kept off the public board — see BUY_KARAT.
   { karat: BUY_KARAT, name: "We buy at", mark: "20k" },
   // Sterling is what the silver pieces are stamped, and it is kept separate

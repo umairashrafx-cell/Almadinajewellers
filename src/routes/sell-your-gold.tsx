@@ -40,17 +40,10 @@ import {
   NecklaceIcon,
   RingIcon,
 } from "@/components/ui/JewelleryIcons";
-import { RateComparison } from "@/components/sell/RateComparison";
 import { SellFaq, type Faq } from "@/components/sell/SellFaq";
 import { StickySellBar } from "@/components/sell/StickySellBar";
 
-import {
-  BUY_KARAT,
-  FALLBACK_SNAPSHOT,
-  fetchRateSnapshot,
-  rateFor,
-  type RateSnapshot,
-} from "@/lib/rates";
+import { FALLBACK_SNAPSHOT, fetchRateSnapshot, type RateSnapshot } from "@/lib/rates";
 import { RomanUrduAnswers } from "@/components/page/RomanUrduAnswers";
 import { SELL_ANSWERS } from "@/lib/roman-urdu";
 import { SITE, STORES, directionsUrl, openPlaceUrl, reviewUrl, whatsappLink } from "@/lib/site";
@@ -65,10 +58,10 @@ import { EnglishMain } from "@/components/page/EnglishMain";
  * out, can I trust the weighing, what do I bring, and can I say no. The page
  * answers those in that order, with the figure first.
  *
- * It publishes the buying rate, which most pages of this kind will not, and it
- * says why that rate sits below the selling one rather than leaving it to be
- * noticed: it is the melting and the making, and a customer who understands
- * why is not a customer who feels caught out.
+ * It publishes the buying rates, which most pages of this kind will not, and
+ * it says that kaat is taken off them and why rather than leaving it to be
+ * found out at the counter: it is the melting and the making, and a customer
+ * who understands why is not a customer who feels caught out.
  *
  * Every figure on it comes from the one published snapshot the rest of the
  * site reads, loaded with the page. None is typed here.
@@ -151,7 +144,7 @@ const STEPS: StepItem[] = [
   },
   {
     title: "A clear quote",
-    body: "We calculate the value from the current 20K buying rate and the weight and purity established at the counter.",
+    body: "We calculate the value from the weight and today's rate for the purity your gold tests at, less kaat.",
     icon: ReceiptText,
   },
   {
@@ -204,7 +197,7 @@ const PROCESS_PHOTOS: { caption: string; alt: string; src?: string }[] = [
 const FAQS: Faq[] = [
   {
     q: "Do I need my original bill to sell gold?",
-    a: "Not to sell it — but you do need your CNIC, whatever the piece is. The bill only saves time: it already carries the weight and the karat, so there is nothing to establish. The rate is the same 20K rate either way, whether the piece came from us or from anywhere else.",
+    a: "Not to sell it — but you do need your CNIC, whatever the piece is. The bill only saves time: it already carries the weight and the karat, so there is nothing to establish. The rate is the same either way: the rate for the purity of the gold, whether the piece came from us or from anywhere else.",
   },
   {
     q: "Do I need my CNIC?",
@@ -216,7 +209,7 @@ const FAQS: Faq[] = [
   },
   {
     q: "How much will you pay for my gold?",
-    a: "We buy jewellery at the 20K rate, which is published on this page and moves with the market each day. What you are paid is that rate against the weight of your piece, weighed in front of you. The rate is below what we sell at, and the difference is the melting and the making that has to be done again before the gold can be sold as jewellery.",
+    a: "The rate for the purity of your gold: 22K at the 22K rate, 21K at the 21K rate, 18K at the 18K rate. The rates are on this page and move with the market each day. What you are paid is that rate against the weight of your piece, weighed in front of you, less kaat. Kaat covers the melting and the making that has to be done again before the gold can be sold as jewellery. It is settled after testing, and you are told it before you decide.",
   },
   {
     q: "Do you buy broken or old jewellery?",
@@ -236,7 +229,7 @@ const FAQS: Faq[] = [
   },
   {
     q: "How is the gold value calculated?",
-    a: "The weight of your piece, established on the counter scale in front of you, multiplied by today's buying rate for the purity it tests at. Jewellery sold as 22K is bought at the 20K rate, which is published at the top of this page and updated by the shop itself. The calculator on this page does the same arithmetic as an estimate; the final figure is confirmed at the counter.",
+    a: "The weight of your piece, established on the counter scale in front of you, multiplied by today's rate for the purity it tests at, less kaat. The rates are published at the top of this page and updated by the shop itself. The calculator on this page does the same arithmetic before kaat, as an estimate; the final figure is confirmed at the counter.",
   },
   {
     q: "What payment methods are available?",
@@ -249,12 +242,6 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
   // where there is no loader data to read.
   const loaded = Route.useLoaderData({ select: (d) => d as RateSnapshot | undefined });
   const snapshot = override ?? loaded ?? FALLBACK_SNAPSHOT;
-
-  // What the shop pays, and what it sells jewellery at. Either can be missing
-  // on a day the shop has not published it, and every use below allows for
-  // that rather than falling back to a figure nobody set.
-  const buyRate = rateFor(snapshot, BUY_KARAT);
-  const jewelleryRate = rateFor(snapshot, "22K");
 
   const store = STORES[0]!;
   const phone = SITE.phones[0];
@@ -376,9 +363,9 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
             <GoldValueCalculator snapshot={snapshot} />
 
             <p className="mx-auto mt-6 max-w-3xl text-center text-[13px] leading-relaxed text-ink/80">
-              This is an estimate based on the selected purity and today&rsquo;s published buying
-              rate. Final value is confirmed after testing and weighing your jewellery at the shop.
-              Stones, non-gold components and other deductions may affect the final valuation.
+              This is an estimate based on the selected purity and today&rsquo;s published rate.
+              Final value is confirmed after testing and weighing your jewellery at the shop. Kaat,
+              stones and non-gold components are taken off there, not here.
             </p>
           </div>
         </section>
@@ -440,24 +427,19 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
           </div>
         </section>
 
-        {/* Why the two rates differ */}
+        {/* Why kaat is taken */}
         <section className="section-y px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-5xl">
             <SectionHeading
-              title="Why is the buying rate different from the jewellery rate?"
+              title="Why is kaat taken off?"
               description="When jewellery is sold back, the gold has to be tested, melted and prepared again before it can become jewellery. Making and workshop costs cannot be recovered as gold."
             />
 
-            {jewelleryRate && buyRate ? (
-              <Reveal>
-                <RateComparison jewellery={jewelleryRate} buying={buyRate} />
-              </Reveal>
-            ) : null}
-
             <Reveal className="mt-8 max-w-2xl">
               <p className="text-base leading-relaxed text-ink/80">
-                The difference reflects the work required to turn old jewellery back into usable
-                metal and remake it.
+                Kaat reflects the work required to turn old jewellery back into usable metal and
+                remake it. It is settled at the counter after testing, and you are told it before
+                you decide.
               </p>
               <Link
                 to="/gold-rate-in-mandi-bahauddin-today"
@@ -481,10 +463,10 @@ function SellYourGoldPage({ snapshot: override }: { snapshot?: RateSnapshot }) {
               <Reveal className="flex flex-col border border-gold bg-ivory p-7 sm:p-10 rounded-xl">
                 <h3 className="type-sub text-primary">Bought from Al-Madina: lifetime buy-back</h3>
                 <p className="mt-4 text-[15px] leading-relaxed text-ink/85">
-                  Every piece we sell carries a lifetime buy-back, at the 20K rate on the day you
-                  return it rather than the day you bought it. Bring the piece and the bill to{" "}
-                  {SITE.name} — the weight is already on the bill, so there is nothing to establish
-                  and nothing to argue about.
+                  Every piece we sell carries a lifetime buy-back, at the rate for its own purity on
+                  the day you return it rather than the day you bought it. Bring the piece and the
+                  bill to {SITE.name} — the weight and the karat are already on the bill, and only
+                  the kaat is left to settle.
                 </p>
                 <div className="mt-auto pt-8">
                   <ActionRouteLink to="/policies" hash="exchange" variant="outline">
