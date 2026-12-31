@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { Phone, UserRoundPlus } from "lucide-react";
 
 import brandMark from "@/assets/brand/mark.svg";
@@ -21,6 +21,10 @@ const SHOP_LINE = "Sarafa Market, Mandi Bahauddin";
 
 export const Route = createFileRoute("/card/$slug")({
   loader: ({ params }): Person => {
+    // The address his card had first. It was live and may have been sent.
+    if (params.slug === "umair-ashraf-siddiqui") {
+      throw redirect({ to: "/card/$slug", params: { slug: "umair-ashraf" }, statusCode: 301 });
+    }
     const person = PEOPLE.find((p) => p.slug === params.slug);
     if (!person) throw notFound();
     return person;

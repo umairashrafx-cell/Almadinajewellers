@@ -49,9 +49,9 @@ export const PEOPLE = [
     phone: "+92 321 7759959",
   },
   {
-    slug: "umair-ashraf-siddiqui",
-    name: "Umair Ashraf Siddiqui",
-    nameUr: "عمیر اشرف صدیقی",
+    slug: "umair-ashraf",
+    name: "Umair Ashraf",
+    nameUr: "عمیر اشرف",
     phone: "+92 321 7744282",
   },
 ];

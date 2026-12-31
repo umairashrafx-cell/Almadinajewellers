@@ -67,8 +67,8 @@ const LIFE = [
           Bilal Ashraf
         </Link>{" "}
         and{" "}
-        <Link to="/card/$slug" params={{ slug: "umair-ashraf-siddiqui" }} className={SON_LINK}>
-          Umair Ashraf Siddiqui
+        <Link to="/card/$slug" params={{ slug: "umair-ashraf" }} className={SON_LINK}>
+          Umair Ashraf
         </Link>{" "}
         are at the counter, in the same market. What he built was a way of dealing with people, and
         they have not found a reason to change it.
