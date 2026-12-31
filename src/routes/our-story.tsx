@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 
+import founderPortrait from "@/assets/founder.webp";
 import workshopImage from "@/assets/story-workshop.webp";
 import bridalImage from "@/assets/cat-bridal.webp";
 import banglesImage from "@/assets/cat-bangles.webp";
@@ -84,54 +85,58 @@ function OurStoryPage() {
 
       <EnglishMain>
         {/* Hero */}
-        <section className="relative -mt-[var(--header-h)] flex min-h-[70vh] items-end overflow-hidden">
-          {/*
-            The crop is pulled up from centre. This is a landscape frame in a
-            hero that is wider than it is tall, so object-cover takes the
-            middle band and a centred crop cuts the goldsmith's cap off at the
-            top. Biasing to 22% keeps his head and hands whole and spends the
-            loss on the bench, which the gradient covers anyway.
-          */}
-          <img
-            src={workshopImage}
-            alt="Goldsmith working at the bench in the Al-Madina workshop"
-            fetchPriority="high"
-            className="ken-burns absolute inset-0 h-full w-full object-cover object-[50%_22%]"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(to top, var(--primary-deep) 0%, oklch(0.16 0.035 160 / 0.72) 40%, oklch(0.16 0.035 160 / 0.2) 100%)",
-            }}
-          />
-          <div className="relative mx-auto w-full max-w-7xl px-4 pb-20 pt-40 sm:px-6 lg:px-8">
-            <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-champagne/70">
-                <li>
-                  <Link to="/" className="transition-colors hover:text-gold">
-                    Home
-                  </Link>
-                </li>
-                <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
-                <li aria-current="page" className="text-gold">
-                  Our Story
-                </li>
-              </ol>
-            </nav>
-            <h1 className="mt-6 type-title max-w-3xl text-ivory">
-              Three generations. One standard.
-            </h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-champagne/85 sm:text-base">
-              A family jewellery house in Sarafa Market, Mandi Bahauddin — founded in 1980 by{" "}
-              <Link
-                to="/our-story/founder"
-                className="border-b border-gold/50 pb-0.5 text-ivory transition-colors hover:text-gold"
-              >
-                {SITE.founder}
-              </Link>
-              .
-            </p>
+        <section className="relative -mt-[var(--header-h)] flex min-h-[70vh] items-end overflow-hidden bg-primary-deep">
+          <div className="relative mx-auto grid w-full max-w-7xl px-4 sm:px-6 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-12 lg:px-8">
+            <div className="pb-10 pt-32 lg:pb-20 lg:pt-40">
+              <nav aria-label="Breadcrumb">
+                <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-champagne/70">
+                  <li>
+                    <Link to="/" className="transition-colors hover:text-gold">
+                      Home
+                    </Link>
+                  </li>
+                  <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                  <li aria-current="page" className="text-gold">
+                    Our Story
+                  </li>
+                </ol>
+              </nav>
+              <h1 className="mt-6 type-title max-w-3xl text-ivory">
+                Three generations. One standard.
+              </h1>
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-champagne/85 sm:text-base">
+                A family jewellery house in Sarafa Market, Mandi Bahauddin — founded in 1980 by{" "}
+                <Link
+                  to="/our-story/founder"
+                  className="border-b border-gold/50 pb-0.5 text-ivory transition-colors hover:text-gold"
+                >
+                  {SITE.founder}
+                </Link>
+                .
+              </p>
+            </div>
+
+            {/*
+              The founder, the same cut-out as his own page and Sell Your Gold, on
+              plain green: over a photograph it reads as two people in one frame.
+              Aligned to the bottom so he rises out of the band, with room above for
+              the header this section sits under; the gold pool behind him keeps the
+              edge from reading as a sticker.
+            */}
+            <div className="relative flex justify-center lg:justify-end lg:pt-[calc(var(--header-h)+1.5rem)]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-1/2 h-3/4 w-[34rem] max-w-none -translate-x-1/2 rounded-full bg-gold/10 blur-3xl"
+              />
+              <img
+                src={founderPortrait}
+                alt={`${SITE.founder}, founder of ${SITE.name}`}
+                width={1160}
+                height={1356}
+                fetchPriority="high"
+                className="relative w-64 max-w-full drop-shadow-2xl sm:w-80 lg:w-[26rem]"
+              />
+            </div>
           </div>
         </section>
 
@@ -140,7 +145,16 @@ function OurStoryPage() {
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <SectionHeading title="How the shop was built" />
 
-            <ol className="mt-8 space-y-14 border-l border-gold/40 pl-8">
+            <Reveal className="mt-8">
+              <img
+                src={workshopImage}
+                alt="Goldsmith working at the bench in the Al-Madina workshop"
+                loading="lazy"
+                className="aspect-[3/2] w-full rounded-2xl object-cover"
+              />
+            </Reveal>
+
+            <ol className="mt-12 space-y-14 border-l border-gold/40 pl-8">
               {GENERATIONS.map((g, i) => (
                 <Reveal as="li" key={g.era} delay={(i % 3) * 80} className="relative">
                   <span
