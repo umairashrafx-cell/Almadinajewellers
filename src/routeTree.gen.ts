@@ -45,6 +45,7 @@ import { Route as AdminProductsRouteImport } from './routes/admin/products'
 import { Route as AdminRatesRouteImport } from './routes/admin/rates'
 import { Route as AdminReportsRouteImport } from './routes/admin/reports'
 import { Route as AdminReviewsRouteImport } from './routes/admin/reviews'
+import { Route as CardSlugRouteImport } from './routes/card.$slug'
 import { Route as CollectionsIndexRouteImport } from './routes/collections/index'
 import { Route as CollectionsSlugRouteImport } from './routes/collections/$slug'
 import { Route as PayTokenRouteImport } from './routes/pay/$token'
@@ -232,6 +233,11 @@ const AdminReviewsRoute = AdminReviewsRouteImport.update({
   path: '/reviews',
   getParentRoute: () => AdminRoute,
 } as any)
+const CardSlugRoute = CardSlugRouteImport.update({
+  id: '/card/$slug',
+  path: '/card/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CollectionsIndexRoute = CollectionsIndexRouteImport.update({
   id: '/collections/',
   path: '/collections/',
@@ -294,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/admin/rates': typeof AdminRatesRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/reviews': typeof AdminReviewsRoute
+  '/card/$slug': typeof CardSlugRoute
   '/collections/$slug': typeof CollectionsSlugRoute
   '/pay/$token': typeof PayTokenRoute
   '/products/$slug': typeof ProductsSlugRoute
@@ -336,6 +343,7 @@ export interface FileRoutesByTo {
   '/admin/rates': typeof AdminRatesRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/reviews': typeof AdminReviewsRoute
+  '/card/$slug': typeof CardSlugRoute
   '/collections/$slug': typeof CollectionsSlugRoute
   '/pay/$token': typeof PayTokenRoute
   '/products/$slug': typeof ProductsSlugRoute
@@ -380,6 +388,7 @@ export interface FileRoutesById {
   '/admin/rates': typeof AdminRatesRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/reviews': typeof AdminReviewsRoute
+  '/card/$slug': typeof CardSlugRoute
   '/collections/$slug': typeof CollectionsSlugRoute
   '/pay/$token': typeof PayTokenRoute
   '/products/$slug': typeof ProductsSlugRoute
@@ -425,6 +434,7 @@ export interface FileRouteTypes {
     | '/admin/rates'
     | '/admin/reports'
     | '/admin/reviews'
+    | '/card/$slug'
     | '/collections/$slug'
     | '/pay/$token'
     | '/products/$slug'
@@ -467,6 +477,7 @@ export interface FileRouteTypes {
     | '/admin/rates'
     | '/admin/reports'
     | '/admin/reviews'
+    | '/card/$slug'
     | '/collections/$slug'
     | '/pay/$token'
     | '/products/$slug'
@@ -510,6 +521,7 @@ export interface FileRouteTypes {
     | '/admin/rates'
     | '/admin/reports'
     | '/admin/reviews'
+    | '/card/$slug'
     | '/collections/$slug'
     | '/pay/$token'
     | '/products/$slug'
@@ -544,6 +556,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StoresRoute: typeof StoresRoute
   WishlistRoute: typeof WishlistRoute
+  CardSlugRoute: typeof CardSlugRoute
   CollectionsSlugRoute: typeof CollectionsSlugRoute
   PayTokenRoute: typeof PayTokenRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
@@ -805,6 +818,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminReviewsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/card/$slug': {
+      id: '/card/$slug'
+      path: '/card/$slug'
+      fullPath: '/card/$slug'
+      preLoaderRoute: typeof CardSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/collections/': {
       id: '/collections/'
       path: '/collections'
@@ -899,6 +919,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StoresRoute: StoresRoute,
   WishlistRoute: WishlistRoute,
+  CardSlugRoute: CardSlugRoute,
   CollectionsSlugRoute: CollectionsSlugRoute,
   PayTokenRoute: PayTokenRoute,
   ProductsSlugRoute: ProductsSlugRoute,

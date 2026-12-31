@@ -1,0 +1,2 @@
+# A contact file's lines end in CRLF by its own standard (RFC 6350).
+*.vcf -text
