@@ -52,7 +52,7 @@ const COLUMNS: { title: string; key: SiteKey; links: { label: string; to: string
        */
       { label: "My Account", to: "/account" },
       { label: "Our Story", to: "/our-story" },
-      { label: "Our Founder", to: "/our-story/founder" },
+      { label: "Our Founder", to: "/haji-ashraf-siddiqui" },
       { label: "Hallmarking & Purity", to: "/hallmarking" },
       { label: "Delivery & Payment", to: "/delivery-payment" },
       { label: "FAQ", to: "/faq" },

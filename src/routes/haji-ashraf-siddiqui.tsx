@@ -16,7 +16,7 @@ import { EnglishMain } from "@/components/page/EnglishMain";
 
 const FOUNDED = 1980;
 
-export const Route = createFileRoute("/our-story_/founder")({
+export const Route = createFileRoute("/haji-ashraf-siddiqui")({
   head: () => {
     const title = `${SITE.founder} — Founder · ${SITE.name}`;
     const description = `${SITE.founder} opened Al-Madina Jewellers in Sarafa Market, Mandi Bahauddin in ${FOUNDED}, after years of struggle. The rule he set then still runs the shop: weigh it in front of the customer.`;
@@ -27,9 +27,9 @@ export const Route = createFileRoute("/our-story_/founder")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "profile" },
-        { property: "og:url", content: `${SITE.origin}/our-story/founder` },
+        { property: "og:url", content: `${SITE.origin}/haji-ashraf-siddiqui` },
       ],
-      links: [{ rel: "canonical", href: `${SITE.origin}/our-story/founder` }],
+      links: [{ rel: "canonical", href: `${SITE.origin}/haji-ashraf-siddiqui` }],
     };
   },
   component: FounderPage,
@@ -52,7 +52,8 @@ const PRINCIPLES = [
 ];
 
 /**
- * A profile of the founder, linked from Our Story.
+ * A profile of the founder, linked from Our Story. The address is his name, so
+ * it reads as his page when it is shared and matches what people search for.
  *
  * Deliberately restrained on biography. What is written here is what the shop
  * already tells customers — the year, the struggle behind the opening, and the
