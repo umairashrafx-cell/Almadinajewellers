@@ -13,6 +13,8 @@ export const SITE = {
   whatsappDisplay: "+92 54 6502244",
   phones: ["+92 321 7759959", "+92 321 7744282"],
   founder: "Haji Ashraf Siddiqui",
+  /** His own number, on his page only. The shop's are `phones`. */
+  founderPhone: "+92 321 9404670",
   /** As printed at the head of a counter bill. */
   proprietor: "Haji Ashraf Siddiqui & Sons",
   /** The shop's mobile numbers in the local form customers dial. Printed on bills. */
