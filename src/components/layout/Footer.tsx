@@ -5,7 +5,7 @@ import automa8Wordmark from "@/assets/brand/automa8-wordmark.svg";
 import adminIcon from "@/assets/icons/admin.png";
 import { GooglePlayIcon } from "@/components/ui/GooglePlayIcon";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
-import { SITE, whatsappLink } from "@/lib/site";
+import { PEOPLE, SITE, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { categoryLabel } from "@/lib/strings/page-copy";
 import { useT, type SiteKey } from "@/lib/strings/site";
@@ -203,7 +203,7 @@ export function Footer() {
 
         {/* Where to come, when, and the numbers that are answered. */}
         <div className="mt-14 grid gap-8 border-t border-gold/25 pt-8 md:grid-cols-12 md:items-start">
-          <address className="grid gap-x-8 gap-y-5 text-[15px] not-italic leading-relaxed text-champagne/75 sm:grid-cols-3 md:col-span-9">
+          <address className="grid gap-x-8 gap-y-5 text-[15px] not-italic leading-relaxed text-champagne/75 sm:grid-cols-3 md:col-span-9 lg:grid-cols-[1fr_1fr_1.35fr]">
             <div>
               <p id="footer-visit" className={COLUMN_LABEL}>
                 {t("footer.visit")}
@@ -214,16 +214,27 @@ export function Footer() {
               <p className="nums">{t("footer.hours")}</p>
               <p>{t("footer.closed")}</p>
             </div>
-            <div className="sm:pt-[1.875rem]">
-              {SITE.phones.map((phone) => (
-                <p key={phone}>
+            <div className="space-y-2 sm:pt-[1.875rem] lg:space-y-0">
+              {PEOPLE.map((person) => (
+                <p key={person.slug} className="flex flex-wrap items-center gap-x-3">
                   <a
                     // Strip spaces: a dialler will not parse "+92 321 7759959".
-                    href={`tel:${phone.replace(/\s/g, "")}`}
+                    href={`tel:${person.phone.replace(/\s/g, "")}`}
                     className={cn(FOOTER_LINK, "nums")}
                   >
-                    <bdi>{phone}</bdi>
+                    <bdi>{person.phone}</bdi>
                   </a>
+                  {/* Whose number it is, and the way to their visiting card. */}
+                  <Link
+                    to="/card/$slug"
+                    params={{ slug: person.slug }}
+                    className={cn(
+                      FOOTER_LINK,
+                      "font-semibold text-ivory underline decoration-gold/50 underline-offset-4",
+                    )}
+                  >
+                    {t.lang === "ur" ? person.nameUr : person.name}
+                  </Link>
                 </p>
               ))}
             </div>

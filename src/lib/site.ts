@@ -35,6 +35,28 @@ export const SITE = {
 };
 
 /**
+ * The founder's sons, and which of the shop's mobiles each one answers.
+ *
+ * The footer puts the name beside the number, and the name opens that person's
+ * visiting card at /card/<slug>. Changing anything here means changing the
+ * contact file and the picture in public/cards as well.
+ */
+export const PEOPLE = [
+  {
+    slug: "bilal-ashraf",
+    name: "Bilal Ashraf",
+    nameUr: "بلال اشرف",
+    phone: "+92 321 7759959",
+  },
+  {
+    slug: "umair-ashraf-siddiqui",
+    name: "Umair Ashraf Siddiqui",
+    nameUr: "عمیر اشرف صدیقی",
+    phone: "+92 321 7744282",
+  },
+];
+
+/**
  * The shop's own Easypaisa merchant account, as printed on the card that sits
  * on the counter.
  *
