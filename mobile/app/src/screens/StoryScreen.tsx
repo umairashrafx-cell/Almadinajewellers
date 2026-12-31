@@ -13,11 +13,11 @@ import { useT } from "../lib/strings";
  * Who the shop is, in the app.
  *
  * The website's version of this page is a long scroll with a full-bleed hero
- * and two photographs; this is the same three generations and the same four
+ * and two photographs; this is the same two generations and the same four
  * standards, at a length somebody will actually finish on a phone. Every
  * sentence is the website's own, from page-copy.
  *
- * The standards are the part that earns its place. "Three generations" is a
+ * The standards are the part that earns its place. "Two generations" is a
  * claim anybody can make; "weighed in front of you, hallmarked, priced in
  * three parts, bought back for life" is four things a customer can hold the
  * shop to, and they are the reason this screen exists rather than being a
@@ -74,7 +74,7 @@ function Hero() {
   );
 }
 
-/** The three generations, on a rule, in order. */
+/** The two generations and today, on a rule, in order. */
 function Generations() {
   const t = useT();
   const { generations } = pageCopy(t.lang);

@@ -145,7 +145,7 @@ export const SITE_STRINGS = defineStrings({
   "home.railBack": ["Previous sets", "پچھلے سیٹ"],
   "home.railNext": ["More sets", "مزید سیٹ"],
   "home.storyEyebrow": ["Our Story", "ہماری کہانی"],
-  "home.storyTitle": ["Three generations. One standard.", "تین نسلیں۔ ایک معیار۔"],
+  "home.storyTitle": ["Two generations. One standard.", "دو نسلیں۔ ایک معیار۔"],
   "home.story1": [
     "{founder} opened a single counter in Sarafa Market. The tools have changed. The rule has not — weigh it in front of the customer, hallmark every piece, and stand behind it for life.",
     "{founder} نے صرافہ بازار میں ایک کاؤنٹر کھولا۔ اوزار بدل گئے، اصول نہیں بدلا — گاہک کے سامنے تولو، ہر زیور پر ہال مارک لگاؤ، اور ساری عمر اس کی ذمہ داری لو۔",
