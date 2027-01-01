@@ -11,6 +11,7 @@ import {
   SELL_PURITIES,
   buyingRateFor,
   formatRateDate,
+  goldForCash,
   metalValue,
   sellingRateFor,
   type RateSnapshot,
@@ -21,10 +22,26 @@ import { shareOnWhatsApp } from "@/lib/share";
 import { SITE, formatPKR, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { useSharedT } from "@/lib/strings/shared";
+import { readAmount } from "@/lib/zakat";
 
 const UNITS: { value: WeightUnit; label: "calc.grams" | "calc.tola" }[] = [
   { value: "g", label: "calc.grams" },
   { value: "tola", label: "calc.tola" },
+];
+
+/**
+ * Which way round the sum is asked: what a weight is worth, or how much gold
+ * an amount of money comes to.
+ *
+ * The second only on the buying side. A seller's money is less the kaat, which
+ * is settled at the counter, so "sell this much to get that much" is a figure
+ * this page could not keep.
+ */
+type Mode = "gold" | "cash";
+
+const MODES: { value: Mode; label: "calc.goldToCash" | "calc.cashToGold" }[] = [
+  { value: "gold", label: "calc.goldToCash" },
+  { value: "cash", label: "calc.cashToGold" },
 ];
 
 /* A radio value rather than a real karat, so it can never be priced by mistake. */
@@ -60,6 +77,10 @@ const segment =
 
 const money = (n: number) => n.toLocaleString("en-US");
 
+/** A weight the calculator worked out, to the thousandth: "14.137". */
+const thousandths = (n: number) =>
+  n.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
 /**
  * Which side of the counter the estimate is for.
  *
@@ -79,12 +100,16 @@ const PAGE_PATH: Record<CalculatorSide, string> = {
 /**
  * A link that opens the calculator already filled in:
  * /gold-rate-in-mandi-bahauddin-today?purity=22K&weight=10&unit=tola#calculator
+ * or, for cash to gold, ?purity=22K&cash=500000&unit=tola#calculator
  *
  * Built on the canonical origin, never window.location, so the server and the
  * browser render the same href.
  */
-function calculatorLink(side: CalculatorSide, purity: string, amount: string, unit: WeightUnit) {
-  const params = new URLSearchParams({ purity, weight: amount, unit });
+function calculatorLink(
+  side: CalculatorSide,
+  asked: { purity: string; unit: WeightUnit } & ({ weight: string } | { cash: string }),
+) {
+  const params = new URLSearchParams(asked);
   return `${SITE.origin}${PAGE_PATH[side]}?${params.toString()}#calculator`;
 }
 
@@ -137,7 +162,9 @@ export function GoldValueCalculator({
     | undefined;
 }) {
   const selling = side === "sell";
+  const [mode, setMode] = useState<Mode>("gold");
   const [amount, setAmount] = useState("10");
+  const [cashText, setCashText] = useState("100000");
   const [unit, setUnit] = useState<WeightUnit>("g");
   // 22K, jewellery, first on both sides: the row most customers come for.
   const [selectedPurity, setSelectedPurity] = useState<string>("22K");
@@ -155,6 +182,7 @@ export function GoldValueCalculator({
     const sharedPurity = params.get("purity");
     const sharedUnit = params.get("unit");
     const sharedWeight = Number.parseFloat(params.get("weight") ?? "");
+    const sharedCash = readAmount(params.get("cash") ?? "");
     if (sharedPurity && purities.includes(sharedPurity)) {
       setSelectedPurity(sharedPurity);
     } else if (sharedPurity) {
@@ -167,6 +195,10 @@ export function GoldValueCalculator({
     if (sharedUnit === "g" || sharedUnit === "tola") setUnit(sharedUnit);
     if (Number.isFinite(sharedWeight) && sharedWeight > 0 && sharedWeight < 100000) {
       setAmount(String(sharedWeight));
+    }
+    if (!selling && sharedCash > 0 && sharedCash < 1e12) {
+      setMode("cash");
+      setCashText(String(sharedCash));
     }
     // The router restores scroll after hydration and can land above the
     // section the #calculator in the link asked for, so go there once filled in.
@@ -205,39 +237,62 @@ export function GoldValueCalculator({
     : undefined;
   const weight = Number.parseFloat(amount);
   const hasWeight = Number.isFinite(weight) && weight > 0;
-  const result = hasWeight && rate ? metalValue(weight, unit, rate) : null;
+  const result = mode === "gold" && hasWeight && rate ? metalValue(weight, unit, rate) : null;
+  const cash = readAmount(cashText);
+  const bought = mode === "cash" && cash && rate ? goldForCash(cash, rate) : null;
 
   const weightText = hasWeight ? weight.toLocaleString("en-US", { maximumFractionDigits: 3 }) : "";
   const unitWord =
     unit === "g" ? (weight === 1 ? t("calc.gramWord") : t("calc.gramsWord")) : t("calc.tolaWord");
   const unitShort = unit === "g" ? t("calc.g") : t("calc.tolaWord");
   const perWord = unit === "g" ? t("calc.gramWord") : t("calc.tolaWord");
+  const unitRate = rate ? money(unit === "g" ? rate.perGram : rate.perTola) : "";
+  // The gold an amount comes to, in the unit asked for and then in the other.
+  const gramsText = bought ? `${thousandths(bought.grams)} ${t("calc.gramsWord")}` : "";
+  const tolasText = bought ? `${thousandths(bought.tolas)} ${t("calc.tolaWord")}` : "";
+  const boughtText = unit === "g" ? gramsText : tolasText;
+  const boughtOther = unit === "g" ? tolasText : gramsText;
 
   // What the customer has worked out, so the shop answers the question they
   // actually have. Nothing identifying — a CNIC number has no place in a chat.
   const message = [
     selling ? t("calc.msg.sell", { shop }) : t("calc.msg.buy", { shop }),
     purity ? t("calc.msg.purity", { purity }) : null,
-    hasWeight ? t("calc.msg.weight", { weight: `${weightText} ${unitWord}` }) : null,
+    mode === "gold" && hasWeight
+      ? t("calc.msg.weight", { weight: `${weightText} ${unitWord}` })
+      : null,
+    bought ? t("calc.msg.cash", { cash: formatPKR(cash) }) : null,
+    bought ? t("calc.msg.gold", { weight: `${boughtText} (${boughtOther})` }) : null,
     result ? t("calc.msg.value", { value: formatPKR(result.value) }) : null,
     selling ? t("calc.msg.sellEnd") : t("calc.msg.buyEnd"),
   ]
     .filter(Boolean)
     .join("\n");
 
-  const shareUrl = calculatorLink(side, purityName, hasWeight ? String(weight) : amount, unit);
+  const shareUrl = calculatorLink(side, {
+    purity: purityName,
+    unit,
+    ...(mode === "cash" ? { cash: String(cash) } : { weight: hasWeight ? String(weight) : amount }),
+  });
   // The sum, written out the same way under the figure and on the picture.
   // The picture is drawn in English whatever the screen says; see share-card.ts.
-  const workings = rate
-    ? `${weightText} ${unit === "g" ? "g" : "tola"} × Rs. ${money(
-        unit === "g" ? rate.perGram : rate.perTola,
-      )} per ${unit === "g" ? "gram" : "tola"}`
-    : "";
+  const workings = `${
+    bought ? `Rs. ${money(cash)} ÷` : `${weightText} ${unit === "g" ? "g" : "tola"} ×`
+  } Rs. ${unitRate} per ${unit === "g" ? "gram" : "tola"}`;
+  const worked = bought ?? result;
+  const cardGrams = worked ? `${thousandths(worked.grams)} grams` : "";
+  const cardTolas = worked ? `${thousandths(worked.tolas)} tola` : "";
   // For forwarding to anyone, not the shop: what was worked out, and the link
   // that opens the calculator with the same figures in it.
   const shareMessage = [
-    t("calc.share.title", { shop }),
-    `${purityName} · ${weightText} ${unitWord}`,
+    t(bought ? "calc.share.cashTitle" : "calc.share.title", { shop }),
+    `${purityName} · ${bought ? formatPKR(cash) : `${weightText} ${unitWord}`}`,
+    bought
+      ? t("calc.share.at", {
+          value: `${boughtText} (${boughtOther})`,
+          date: formatRateDate(snapshot.date, t.lang),
+        })
+      : null,
     result
       ? t(selling ? "calc.share.atBuying" : "calc.share.at", {
           value: formatPKR(result.value),
@@ -258,6 +313,27 @@ export function GoldValueCalculator({
         onSubmit={(e) => e.preventDefault()}
         className="p-6 sm:p-8 lg:p-10"
       >
+        {selling ? null : (
+          <fieldset className="mb-8">
+            <legend className="sr-only">{t("calc.mode")}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {MODES.map((m) => (
+                <label key={m.value} className="relative">
+                  <input
+                    type="radio"
+                    name={`${id}-mode`}
+                    value={m.value}
+                    checked={mode === m.value}
+                    onChange={() => setMode(m.value)}
+                    className="peer sr-only"
+                  />
+                  <span className={cn(segment, "h-12")}>{t(m.label)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
         <fieldset>
           <legend className={label}>{t("calc.purity")}</legend>
           <div className={cn("mt-3 grid gap-2", selling ? "grid-cols-5" : "grid-cols-3")}>
@@ -352,30 +428,54 @@ export function GoldValueCalculator({
         </fieldset>
 
         <div className="mt-8 grid gap-6 sm:grid-cols-[1fr_auto]">
-          <div>
-            <label htmlFor={`${id}-weight`} className={label}>
-              {t("calc.weight")}
-            </label>
-            <div className="relative mt-3">
-              <input
-                id={`${id}-weight`}
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="any"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                aria-describedby={`${id}-weight-unit`}
-                className="nums h-12 w-full rounded-field border border-gold/60 bg-white px-4 pe-20 text-lg text-ink transition-colors focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-              />
-              <span
-                id={`${id}-weight-unit`}
-                className="pointer-events-none absolute inset-y-0 end-4 grid place-items-center text-sm text-ink/70"
-              >
-                {unit === "g" ? t("calc.gramsWord") : t("calc.tolaWord")}
-              </span>
+          {mode === "cash" ? (
+            <div>
+              <label htmlFor={`${id}-cash`} className={label}>
+                {t("calc.cash")}
+              </label>
+              {/* Rupees are typed left to right in either language, Rs. first. */}
+              <div className="relative mt-3" dir="ltr">
+                <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-sm text-ink/70">
+                  Rs.
+                </span>
+                {/* Text, not number: people write rupees with commas. */}
+                <input
+                  id={`${id}-cash`}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={cashText}
+                  onChange={(e) => setCashText(e.target.value)}
+                  className="nums h-12 w-full rounded-field border border-gold/60 bg-white pl-12 pr-4 text-lg text-ink transition-colors focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                />
+              </div>
             </div>
-          </div>
+          ) : (
+            <div>
+              <label htmlFor={`${id}-weight`} className={label}>
+                {t("calc.weight")}
+              </label>
+              <div className="relative mt-3">
+                <input
+                  id={`${id}-weight`}
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  aria-describedby={`${id}-weight-unit`}
+                  className="nums h-12 w-full rounded-field border border-gold/60 bg-white px-4 pe-20 text-lg text-ink transition-colors focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                />
+                <span
+                  id={`${id}-weight-unit`}
+                  className="pointer-events-none absolute inset-y-0 end-4 grid place-items-center text-sm text-ink/70"
+                >
+                  {unit === "g" ? t("calc.gramsWord") : t("calc.tolaWord")}
+                </span>
+              </div>
+            </div>
+          )}
 
           <fieldset>
             <legend className={label}>{t("calc.unit")}</legend>
@@ -414,7 +514,7 @@ export function GoldValueCalculator({
 
             <div className="mt-8 border-t border-gold/25 pt-8">
               <p className="text-[length:max(0.75rem,var(--label-min))] leading-4 font-semibold caps tracking-[calc(0.2em*var(--caps))] text-gold">
-                {t("calc.estimated")}
+                {mode === "cash" ? t("calc.goldForCash") : t("calc.estimated")}
               </p>
               {/*
                 Announced politely and whole, so a screen reader hears the new
@@ -429,10 +529,19 @@ export function GoldValueCalculator({
                   <span key={result.value} className="value-in inline-block">
                     {formatPKR(result.value)}
                   </span>
+                ) : bought ? (
+                  <span key={boughtText} className="value-in inline-block">
+                    {boughtText}
+                  </span>
                 ) : (
-                  <span className="text-3xl text-champagne/70">{t("calc.enterWeight")}</span>
+                  <span className="text-3xl text-champagne/70">
+                    {mode === "cash" ? t("calc.enterCash") : t("calc.enterWeight")}
+                  </span>
                 )}
               </p>
+              {bought ? (
+                <p className="nums mt-3 text-base text-champagne/85">{boughtOther}</p>
+              ) : null}
               {result && approx?.(result.value) ? (
                 <p className="nums mt-3 text-base text-champagne/85">{approx(result.value)}</p>
               ) : null}
@@ -441,9 +550,14 @@ export function GoldValueCalculator({
                   {t("calc.workings", {
                     weight: weightText,
                     unit: unitShort,
-                    rate: money(unit === "g" ? rate.perGram : rate.perTola),
+                    rate: unitRate,
                     per: perWord,
                   })}
+                </p>
+              ) : null}
+              {bought ? (
+                <p className="nums mt-4 text-sm text-champagne/85">
+                  {t("calc.cashWorkings", { cash: money(cash), rate: unitRate, per: perWord })}
                 </p>
               ) : null}
             </div>
@@ -471,7 +585,7 @@ export function GoldValueCalculator({
             {selling ? t("calc.quote") : t("calc.price")}
           </ActionLink>
 
-          {result && rate ? (
+          {worked && rate ? (
             <div className="mt-8 border-t border-gold/25 pt-6">
               <p className="flex items-center gap-3 text-[length:max(10px,var(--label-min))] font-semibold caps tracking-[calc(0.25em*var(--caps))] text-gold">
                 <span
@@ -505,20 +619,22 @@ export function GoldValueCalculator({
                       side,
                       karat: purityName,
                       purityLabel: purityName,
-                      weightText: `${weightText} ${unitWord}`,
-                      otherWeightText:
-                        unit === "g"
-                          ? `${result.tolas.toFixed(3)} tola`
-                          : `${result.grams.toFixed(3)} grams`,
+                      weightText: !bought
+                        ? `${weightText} ${unitWord}`
+                        : unit === "g"
+                          ? cardGrams
+                          : cardTolas,
+                      otherWeightText: unit === "g" ? cardTolas : cardGrams,
                       perTola: rate.perTola,
                       perGram: rate.perGram,
-                      value: result.value,
+                      value: result ? result.value : cash,
+                      cashToGold: mode === "cash",
                       workings,
                       rateDate: snapshot.date,
                     })
                   }
                   share={shareCard}
-                  title={t("calc.estimateTitle")}
+                  title={bought ? t("calc.cashToGold") : t("calc.estimateTitle")}
                   text={`${t("calc.share.text", { shop })}\n${shareUrl}`}
                   filename={`al-madina-gold-estimate-${purityName}-${snapshot.date}.jpg`}
                 >

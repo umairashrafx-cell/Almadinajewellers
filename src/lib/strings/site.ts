@@ -21,6 +21,7 @@ export const SITE_STRINGS = defineStrings({
   "nav.bridal": ["Bridal", "برائیڈل"],
   "nav.newArrivals": ["New Arrivals", "نئے زیور"],
   "nav.goldRate": ["Gold Rate", "سونے کا ریٹ"],
+  "nav.zakat": ["Zakat Calculator", "زکوٰۃ کیلکولیٹر"],
   "nav.services": ["Services", "خدمات"],
   "nav.sellGold": ["Sell Gold", "سونا بیچیں"],
   "nav.customOrder": ["Custom Order", "آرڈر پر بنوائیں"],
@@ -273,13 +274,14 @@ export const SITE_STRINGS = defineStrings({
   "ratePage.cardTitle": ["Today's Gold Rate", "آج کا سونے کا ریٹ"],
   "ratePage.calcTitle": ["What is my gold worth?", "میرے سونے کی قیمت کیا ہے؟"],
   "ratePage.calcLead": [
-    "Enter a weight and choose a purity for the metal value at today's rate.",
-    "وزن لکھیں اور قیراط چنیں، آج کے ریٹ پر سونے کی قیمت دیکھیں۔",
+    "Enter a weight to see what it is worth, or an amount to see how much gold it buys, at today's rate.",
+    "وزن لکھ کر سونے کی قیمت دیکھیں، یا رقم لکھ کر دیکھیں کتنا سونا آتا ہے، آج کے ریٹ پر۔",
   ],
   "ratePage.calcNote": [
     "This figure is the metal value at today's indicative rate. A finished piece also carries making charges for the workshop's labour, plus the value of any stones. For an exact quote on a specific piece, send us the design on WhatsApp.",
     "یہ آج کے اندازاً ریٹ پر صرف سونے کی قیمت ہے۔ تیار زیور پر ورکشاپ کی بنوائی اور نگینوں کی قیمت الگ ہوتی ہے۔ کسی خاص زیور کی ٹھیک قیمت کے لیے ڈیزائن واٹس ایپ پر بھیجیں۔",
   ],
+  "ratePage.zakat": ["Work out your zakat", "اپنی زکوٰۃ کا حساب لگائیں"],
   "ratePage.viewSwitch": ["Which rates", "کون سے ریٹ"],
   "ratePage.viewLocal": ["Local", "مقامی"],
   "ratePage.viewIntl": ["International", "بین الاقوامی"],
@@ -311,6 +313,19 @@ export const SITE_STRINGS = defineStrings({
     "Ask us on WhatsApp and we will send you the current rate straight away.",
     "واٹس ایپ پر پوچھیں، ہم فوراً تازہ ریٹ بھیج دیں گے۔",
   ],
+
+  // Zakat page. The calculator's own words are in strings/zakat.ts.
+  "zakatPage.lead": [
+    "Zakat on gold, silver, cash and savings, worked out at today's gold and silver rates in Mandi Bahauddin.",
+    "سونے، چاندی، نقد اور بچت کی زکوٰۃ، منڈی بہاءالدین کے آج کے سونے اور چاندی کے ریٹ پر۔",
+  ],
+  "zakatPage.noRates": [
+    "Today's rate has not been published yet, so zakat on gold cannot be worked out. Ask us on WhatsApp and we will send you the rate.",
+    "آج کا ریٹ ابھی نہیں لگا، اس لیے سونے کی زکوٰۃ نہیں نکالی جا سکتی۔ واٹس ایپ پر پوچھ لیں، ہم ریٹ بھیج دیں گے۔",
+  ],
+  "zakatPage.copy": ["Copy", "کاپی کریں"],
+  "zakatPage.copied": ["Zakat calculation copied", "زکوٰۃ کا حساب کاپی ہو گیا"],
+  "zakatPage.msgLink": ["Work out yours: {link}", "اپنا حساب لگائیں: {link}"],
 
   // Collections
   "coll.title": ["Collections", "کلیکشن"],

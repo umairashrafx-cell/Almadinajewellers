@@ -132,6 +132,10 @@ export const SHARED = defineStrings({
     "24K, 23.65K and 22K are today's rates from the board above. 21K, 20K and 18K are worked from the pathor rate in proportion to their gold content. This is the metal value only — making charges and any stones are additional.",
     "24K، 23.65K اور 22K اوپر والے بورڈ کے آج کے ریٹ ہیں۔ 21K، 20K اور 18K پتھور ریٹ سے، ان میں سونے کی مقدار کے حساب سے نکالے جاتے ہیں۔ یہ صرف سونے کی قیمت ہے — بنوائی اور نگ الگ ہیں۔",
   ],
+  "calc.mode": ["What to work out", "کیا معلوم کرنا ہے"],
+  "calc.goldToCash": ["Gold to cash", "سونے سے رقم"],
+  "calc.cashToGold": ["Cash to gold", "رقم سے سونا"],
+  "calc.cash": ["Amount", "رقم"],
   "calc.weight": ["Weight", "وزن"],
   "calc.unit": ["Unit", "اکائی"],
   "calc.grams": ["Grams", "گرام"],
@@ -147,6 +151,9 @@ export const SHARED = defineStrings({
   "calc.perTola": ["Rs. {amount} per tola", "Rs. {amount} فی تولہ"],
   "calc.estimated": ["Estimated gold value", "سونے کی اندازاً قیمت"],
   "calc.enterWeight": ["Enter a weight", "وزن لکھیں"],
+  "calc.goldForCash": ["Gold for this amount", "اس رقم کا سونا"],
+  "calc.enterCash": ["Enter an amount", "رقم لکھیں"],
+  "calc.cashWorkings": ["Rs. {cash} ÷ Rs. {rate} per {per}", "Rs. {cash} ÷ Rs. {rate} فی {per}"],
   "calc.workings": [
     "{weight} {unit} × Rs. {rate} per {per}",
     "{weight} {unit} × Rs. {rate} فی {per}",
@@ -181,6 +188,8 @@ export const SHARED = defineStrings({
   ],
   "calc.msg.purity": ["Purity: {purity}", "قیراط: {purity}"],
   "calc.msg.weight": ["Weight: {weight}", "وزن: {weight}"],
+  "calc.msg.cash": ["Amount: {cash}", "رقم: {cash}"],
+  "calc.msg.gold": ["Gold for it: {weight}", "اس کا سونا: {weight}"],
   "calc.msg.value": ["Estimated value: {value}", "اندازاً قیمت: {value}"],
   "calc.msg.sellEnd": [
     "I understand the final value is confirmed after testing and weighing. Please guide me about the final valuation.",
@@ -191,6 +200,7 @@ export const SHARED = defineStrings({
     "مجھے معلوم ہے کہ بنوائی اور نگ الگ ہیں۔ برائے مہربانی آج کی قیمت بتا دیں۔",
   ],
   "calc.share.title": ["*Gold value estimate · {shop}*", "*سونے کی قیمت کا اندازہ · {shop}*"],
+  "calc.share.cashTitle": ["*Cash to gold · {shop}*", "*رقم سے سونا · {shop}*"],
   "calc.share.atBuying": [
     "*{value}* at the buying rate of {date}",
     "*{value}* — {date} کے خرید ریٹ پر",

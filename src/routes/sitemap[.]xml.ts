@@ -43,6 +43,7 @@ const STATIC_ENTRIES: Entry[] = [
   // The rate is republished most mornings, so this is the one page that is
   // genuinely daily.
   { path: "/gold-rate-in-mandi-bahauddin-today", changefreq: "daily", priority: "0.8" },
+  { path: "/zakat-calculator", changefreq: "daily", priority: "0.8" },
   { path: "/services", changefreq: "monthly", priority: "0.7" },
   { path: "/sell-your-gold", changefreq: "monthly", priority: "0.8" },
   { path: "/custom-order", changefreq: "monthly", priority: "0.8" },

@@ -33,6 +33,7 @@ const COLUMNS: { title: string; key: SiteKey; links: { label: string; to: string
     key: "nav.services",
     links: [
       { label: "Gold Rate", to: "/gold-rate-in-mandi-bahauddin-today" },
+      { label: "Zakat Calculator", to: "/zakat-calculator" },
       { label: "Services", to: "/services" },
       { label: "Sell Your Gold", to: "/sell-your-gold" },
       { label: "Buy-Back & Exchange", to: "/buy-back-exchange" },
@@ -68,6 +69,7 @@ const INFO_KEYS: Record<string, SiteKey> = {
   "Our Story": "footer.ourStory",
   "Our Founder": "footer.founder",
   "Gold Rate": "footer.goldRate",
+  "Zakat Calculator": "nav.zakat",
   Services: "nav.services",
   "Sell Your Gold": "footer.sell",
   "Custom Order": "footer.customOrder",

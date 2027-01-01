@@ -344,6 +344,21 @@ export function metalValue(amount: number, unit: WeightUnit, rate: MetalRate) {
 }
 
 /**
+ * How much gold a sum of money buys at a rate: metalValue asked backwards.
+ *
+ * Each unit is worked from its own rate, for metalValue's own reason, so the
+ * price of one tola comes back as one tola, and the pair reads the same
+ * whichever unit the customer has picked. To the nearest thousandth.
+ */
+export function goldForCash(cash: number, rate: MetalRate) {
+  const thousandth = (weight: number) => Math.round(weight * 1000) / 1000;
+  return {
+    grams: thousandth(cash / rate.perGram),
+    tolas: thousandth(cash / rate.perTola),
+  };
+}
+
+/**
  * The purities a seller can pick in the sell-page calculator.
  *
  * These describe the customer's piece, not rates the shop publishes, which is

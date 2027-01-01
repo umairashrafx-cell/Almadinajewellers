@@ -13,6 +13,7 @@ import { ButtonIcon } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { TextLink } from "@/components/ui/TextLink";
 import { InternationalRates } from "@/components/rate/InternationalRates";
 import { GoldRateBoard } from "@/components/rate/GoldRateBoard";
 import { RateTrend, TREND_DAYS } from "@/components/rate/RateTrend";
@@ -330,6 +331,9 @@ function Calculator({ snapshot }: { snapshot: RateSnapshot }) {
 
         <p className="mt-5 max-w-3xl text-sm leading-relaxed text-ink/80">
           {t("ratePage.calcNote")}
+        </p>
+        <p className="mt-4">
+          <TextLink to="/zakat-calculator">{t("ratePage.zakat")}</TextLink>
         </p>
       </div>
     </section>

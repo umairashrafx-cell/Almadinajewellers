@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CircleUser,
   Gem,
+  HandCoins,
   Heart,
   Languages,
   MapPin,
@@ -57,7 +58,12 @@ const NAV: NavItem[] = [
   { label: "nav.collections", to: "/collections", icon: Gem, mega: true },
   { label: "nav.bridal", to: "/bridal", icon: RingIcon },
   { label: "nav.newArrivals", to: "/new-arrivals", icon: Star },
-  { label: "nav.goldRate", to: "/gold-rate-in-mandi-bahauddin-today", icon: GoldBarsIcon },
+  {
+    label: "nav.goldRate",
+    to: "/gold-rate-in-mandi-bahauddin-today",
+    icon: GoldBarsIcon,
+    menu: [{ label: "nav.zakat", to: "/zakat-calculator", icon: HandCoins }],
+  },
   {
     label: "nav.services",
     to: "/services",
@@ -248,9 +254,10 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
             );
 
             /*
-              The Services list. The entry itself still goes somewhere --
-              /services -- so a tap on a touch screen, which has no hover, lands
-              on the page that holds all three rather than on nothing.
+              The Services list, and the one page under Gold Rate. The entry
+              itself still goes somewhere -- /services holds all three -- so a
+              tap on a touch screen, which has no hover, lands on a page rather
+              than on nothing.
             */
             if (item.menu) {
               return (

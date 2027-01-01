@@ -34,6 +34,7 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StoresRouteImport } from './routes/stores'
 import { Route as WishlistRouteImport } from './routes/wishlist'
+import { Route as ZakatCalculatorRouteImport } from './routes/zakat-calculator'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAppointmentsRouteImport } from './routes/admin/appointments'
 import { Route as AdminCalculatorRouteImport } from './routes/admin/calculator'
@@ -178,6 +179,11 @@ const WishlistRoute = WishlistRouteImport.update({
   path: '/wishlist',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZakatCalculatorRoute = ZakatCalculatorRouteImport.update({
+  id: '/zakat-calculator',
+  path: '/zakat-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -290,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stores': typeof StoresRoute
   '/wishlist': typeof WishlistRoute
+  '/zakat-calculator': typeof ZakatCalculatorRoute
   '/admin/appointments': typeof AdminAppointmentsRoute
   '/admin/calculator': typeof AdminCalculatorRoute
   '/admin/categories': typeof AdminCategoriesRoute
@@ -333,6 +340,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stores': typeof StoresRoute
   '/wishlist': typeof WishlistRoute
+  '/zakat-calculator': typeof ZakatCalculatorRoute
   '/admin/appointments': typeof AdminAppointmentsRoute
   '/admin/calculator': typeof AdminCalculatorRoute
   '/admin/categories': typeof AdminCategoriesRoute
@@ -378,6 +386,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stores': typeof StoresRoute
   '/wishlist': typeof WishlistRoute
+  '/zakat-calculator': typeof ZakatCalculatorRoute
   '/admin/appointments': typeof AdminAppointmentsRoute
   '/admin/calculator': typeof AdminCalculatorRoute
   '/admin/categories': typeof AdminCategoriesRoute
@@ -424,6 +433,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/stores'
     | '/wishlist'
+    | '/zakat-calculator'
     | '/admin/appointments'
     | '/admin/calculator'
     | '/admin/categories'
@@ -467,6 +477,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/stores'
     | '/wishlist'
+    | '/zakat-calculator'
     | '/admin/appointments'
     | '/admin/calculator'
     | '/admin/categories'
@@ -511,6 +522,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/stores'
     | '/wishlist'
+    | '/zakat-calculator'
     | '/admin/appointments'
     | '/admin/calculator'
     | '/admin/categories'
@@ -556,6 +568,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StoresRoute: typeof StoresRoute
   WishlistRoute: typeof WishlistRoute
+  ZakatCalculatorRoute: typeof ZakatCalculatorRoute
   CardSlugRoute: typeof CardSlugRoute
   CollectionsSlugRoute: typeof CollectionsSlugRoute
   PayTokenRoute: typeof PayTokenRoute
@@ -741,6 +754,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WishlistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/zakat-calculator': {
+      id: '/zakat-calculator'
+      path: '/zakat-calculator'
+      fullPath: '/zakat-calculator'
+      preLoaderRoute: typeof ZakatCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -919,6 +939,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StoresRoute: StoresRoute,
   WishlistRoute: WishlistRoute,
+  ZakatCalculatorRoute: ZakatCalculatorRoute,
   CardSlugRoute: CardSlugRoute,
   CollectionsSlugRoute: CollectionsSlugRoute,
   PayTokenRoute: PayTokenRoute,
