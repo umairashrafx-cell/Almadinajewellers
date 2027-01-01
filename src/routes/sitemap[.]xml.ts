@@ -44,6 +44,8 @@ const STATIC_ENTRIES: Entry[] = [
   // genuinely daily.
   { path: "/gold-rate-in-mandi-bahauddin-today", changefreq: "daily", priority: "0.8" },
   { path: "/zakat-calculator", changefreq: "daily", priority: "0.8" },
+  { path: "/gold-calculator", changefreq: "daily", priority: "0.8" },
+  { path: "/cash-to-gold", changefreq: "daily", priority: "0.8" },
   { path: "/services", changefreq: "monthly", priority: "0.7" },
   { path: "/sell-your-gold", changefreq: "monthly", priority: "0.8" },
   { path: "/custom-order", changefreq: "monthly", priority: "0.8" },

@@ -14,6 +14,7 @@ import {
   goldForCash,
   metalValue,
   sellingRateFor,
+  typedRate,
   type RateSnapshot,
   type WeightUnit,
 } from "@/lib/rates";
@@ -37,7 +38,7 @@ const UNITS: { value: WeightUnit; label: "calc.grams" | "calc.tola" }[] = [
  * is settled at the counter, so "sell this much to get that much" is a figure
  * this page could not keep.
  */
-type Mode = "gold" | "cash";
+export type Mode = "gold" | "cash";
 
 const MODES: { value: Mode; label: "calc.goldToCash" | "calc.cashToGold" }[] = [
   { value: "gold", label: "calc.goldToCash" },
@@ -100,14 +101,17 @@ const PAGE_PATH: Record<CalculatorSide, string> = {
 /**
  * A link that opens the calculator already filled in:
  * /gold-rate-in-mandi-bahauddin-today?purity=22K&weight=10&unit=tola#calculator
- * or, for cash to gold, ?purity=22K&cash=500000&unit=tola#calculator
+ * or, for cash to gold, ?purity=22K&cash=500000&unit=tola#calculator, with
+ * &rate=400000 when the rate was typed rather than today's.
  *
  * Built on the canonical origin, never window.location, so the server and the
  * browser render the same href.
  */
 function calculatorLink(
   side: CalculatorSide,
-  asked: { purity: string; unit: WeightUnit } & ({ weight: string } | { cash: string }),
+  asked: { purity: string; unit: WeightUnit } & (
+    { weight: string } | { cash: string } | { cash: string; rate: string }
+  ),
 ) {
   const params = new URLSearchParams(asked);
   return `${SITE.origin}${PAGE_PATH[side]}?${params.toString()}#calculator`;
@@ -128,6 +132,8 @@ function calculatorLink(
 export function GoldValueCalculator({
   snapshot,
   side = "sell",
+  /** One way round only, with no switch: the two calculators' own pages. */
+  only,
   /**
    * The Android app's, and never passed by the website: the estimate said
    * again in another currency, already formatted and marked approximate, or
@@ -155,6 +161,7 @@ export function GoldValueCalculator({
 }: {
   snapshot: RateSnapshot;
   side?: CalculatorSide;
+  only?: Mode;
   approx?: ((pkr: number) => string | null) | undefined;
   compact?: boolean;
   shareCard?:
@@ -162,9 +169,16 @@ export function GoldValueCalculator({
     | undefined;
 }) {
   const selling = side === "sell";
-  const [mode, setMode] = useState<Mode>("gold");
+  const [chosenMode, setMode] = useState<Mode>("gold");
+  const mode = only ?? chosenMode;
   const [amount, setAmount] = useState("10");
   const [cashText, setCashText] = useState("100000");
+  /*
+   * A rate typed over today's, per tola, and the purity it was typed for. Kept
+   * with its purity so that picking another one goes back to the board: a 22K
+   * rate left standing over 21K would be a wrong answer that looks right.
+   */
+  const [typed, setTyped] = useState<{ purity: string; text: string } | null>(null);
   const [unit, setUnit] = useState<WeightUnit>("g");
   // 22K, jewellery, first on both sides: the row most customers come for.
   const [selectedPurity, setSelectedPurity] = useState<string>("22K");
@@ -183,13 +197,17 @@ export function GoldValueCalculator({
     const sharedUnit = params.get("unit");
     const sharedWeight = Number.parseFloat(params.get("weight") ?? "");
     const sharedCash = readAmount(params.get("cash") ?? "");
+    const sharedRate = readAmount(params.get("rate") ?? "");
+    let ratePurity = "22K";
     if (sharedPurity && purities.includes(sharedPurity)) {
       setSelectedPurity(sharedPurity);
+      ratePurity = sharedPurity;
     } else if (sharedPurity) {
       const sharedCustom = customKarat(sharedPurity.replace(/k$/i, ""));
       if (sharedCustom) {
         setSelectedPurity(CUSTOM_PURITY);
         setCustomPurity(sharedCustom.slice(0, -1));
+        ratePurity = sharedCustom;
       }
     }
     if (sharedUnit === "g" || sharedUnit === "tola") setUnit(sharedUnit);
@@ -199,6 +217,9 @@ export function GoldValueCalculator({
     if (!selling && sharedCash > 0 && sharedCash < 1e12) {
       setMode("cash");
       setCashText(String(sharedCash));
+      if (sharedRate > 0 && sharedRate < 1e9) {
+        setTyped({ purity: ratePurity, text: String(sharedRate) });
+      }
     }
     // The router restores scroll after hydration and can land above the
     // section the #calculator in the link asked for, so go there once filled in.
@@ -230,11 +251,15 @@ export function GoldValueCalculator({
     : compact
       ? null
       : t("calc.customHelp");
-  const rate = purity
+  const published = purity
     ? selling
       ? buyingRateFor(snapshot, purity)
       : sellingRateFor(snapshot, purity)
     : undefined;
+  const typedText = mode === "cash" && typed?.purity === purityName ? typed.text : undefined;
+  // Typing today's own figure back in is today's rate again.
+  const enteredRate = typedText !== undefined && readAmount(typedText) !== published?.perTola;
+  const rate = enteredRate && purity ? typedRate(purity, readAmount(typedText)) : published;
   const weight = Number.parseFloat(amount);
   const hasWeight = Number.isFinite(weight) && weight > 0;
   const result = mode === "gold" && hasWeight && rate ? metalValue(weight, unit, rate) : null;
@@ -262,6 +287,7 @@ export function GoldValueCalculator({
       ? t("calc.msg.weight", { weight: `${weightText} ${unitWord}` })
       : null,
     bought ? t("calc.msg.cash", { cash: formatPKR(cash) }) : null,
+    bought && rate && enteredRate ? t("calc.msg.rate", { rate: formatPKR(rate.perTola) }) : null,
     bought ? t("calc.msg.gold", { weight: `${boughtText} (${boughtOther})` }) : null,
     result ? t("calc.msg.value", { value: formatPKR(result.value) }) : null,
     selling ? t("calc.msg.sellEnd") : t("calc.msg.buyEnd"),
@@ -272,7 +298,11 @@ export function GoldValueCalculator({
   const shareUrl = calculatorLink(side, {
     purity: purityName,
     unit,
-    ...(mode === "cash" ? { cash: String(cash) } : { weight: hasWeight ? String(weight) : amount }),
+    ...(mode === "gold"
+      ? { weight: hasWeight ? String(weight) : amount }
+      : enteredRate && rate
+        ? { cash: String(cash), rate: String(rate.perTola) }
+        : { cash: String(cash) }),
   });
   // The sum, written out the same way under the figure and on the picture.
   // The picture is drawn in English whatever the screen says; see share-card.ts.
@@ -287,11 +317,16 @@ export function GoldValueCalculator({
   const shareMessage = [
     t(bought ? "calc.share.cashTitle" : "calc.share.title", { shop }),
     `${purityName} · ${bought ? formatPKR(cash) : `${weightText} ${unitWord}`}`,
-    bought
-      ? t("calc.share.at", {
-          value: `${boughtText} (${boughtOther})`,
-          date: formatRateDate(snapshot.date, t.lang),
-        })
+    bought && rate
+      ? enteredRate
+        ? t("calc.share.atEntered", {
+            value: `${boughtText} (${boughtOther})`,
+            rate: formatPKR(rate.perTola),
+          })
+        : t("calc.share.at", {
+            value: `${boughtText} (${boughtOther})`,
+            date: formatRateDate(snapshot.date, t.lang),
+          })
       : null,
     result
       ? t(selling ? "calc.share.atBuying" : "calc.share.at", {
@@ -313,7 +348,7 @@ export function GoldValueCalculator({
         onSubmit={(e) => e.preventDefault()}
         className="p-6 sm:p-8 lg:p-10"
       >
-        {selling ? null : (
+        {selling || only ? null : (
           <fieldset className="mb-8">
             <legend className="sr-only">{t("calc.mode")}</legend>
             <div className="grid grid-cols-2 gap-2">
@@ -495,6 +530,37 @@ export function GoldValueCalculator({
               ))}
             </div>
           </fieldset>
+
+          {mode === "cash" ? (
+            <div className="sm:col-span-2">
+              <label htmlFor={`${id}-rate`} className={label}>
+                {t("calc.rate")}
+              </label>
+              <div className="relative mt-3" dir="ltr">
+                <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-sm text-ink/70">
+                  Rs.
+                </span>
+                <input
+                  id={`${id}-rate`}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={typedText ?? (published ? String(published.perTola) : "")}
+                  onChange={(e) => setTyped({ purity: purityName, text: e.target.value })}
+                  className="nums h-12 w-full rounded-field border border-gold/60 bg-white pl-12 pr-36 text-lg text-ink transition-colors focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                />
+                {enteredRate && published ? (
+                  <button
+                    type="button"
+                    onClick={() => setTyped(null)}
+                    className="absolute inset-y-1.5 right-1.5 rounded-action bg-champagne/60 px-4 text-sm font-semibold text-primary transition-colors hover:bg-champagne focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  >
+                    {t("calc.todaysRate")}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </div>
       </form>
 
@@ -502,7 +568,12 @@ export function GoldValueCalculator({
         {rate ? (
           <>
             <p className="text-[length:max(0.75rem,var(--label-min))] leading-4 font-semibold caps tracking-[calc(0.2em*var(--caps))] text-gold">
-              {selling ? t("calc.buyingRate") : t("calc.todaysRate")} · {purityName}
+              {selling
+                ? t("calc.buyingRate")
+                : enteredRate
+                  ? t("calc.enteredRate")
+                  : t("calc.todaysRate")}{" "}
+              · {purityName}
             </p>
             <p className="nums mt-3 text-xl text-ivory">
               Rs. {money(rate.perGram)}{" "}
@@ -568,7 +639,9 @@ export function GoldValueCalculator({
               ? t("calc.enterCustom")
               : selling
                 ? t("calc.noBuyingRate")
-                : t("calc.noRate")}
+                : enteredRate
+                  ? t("calc.enterRate")
+                  : t("calc.noRate")}
           </p>
         )}
 
@@ -631,6 +704,7 @@ export function GoldValueCalculator({
                       cashToGold: mode === "cash",
                       workings,
                       rateDate: snapshot.date,
+                      enteredRate,
                     })
                   }
                   share={shareCard}

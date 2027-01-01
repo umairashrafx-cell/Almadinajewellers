@@ -2,7 +2,9 @@ import { useEffect, useState, type ComponentType } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Banknote,
   BookOpen,
+  Calculator,
   ChevronDown,
   ChevronRight,
   CircleUser,
@@ -12,6 +14,7 @@ import {
   Languages,
   MapPin,
   Menu,
+  Scale,
   Search,
   ShoppingBag,
   Star,
@@ -58,11 +61,16 @@ const NAV: NavItem[] = [
   { label: "nav.collections", to: "/collections", icon: Gem, mega: true },
   { label: "nav.bridal", to: "/bridal", icon: RingIcon },
   { label: "nav.newArrivals", to: "/new-arrivals", icon: Star },
+  { label: "nav.goldRate", to: "/gold-rate-in-mandi-bahauddin-today", icon: GoldBarsIcon },
   {
-    label: "nav.goldRate",
-    to: "/gold-rate-in-mandi-bahauddin-today",
-    icon: GoldBarsIcon,
-    menu: [{ label: "nav.zakat", to: "/zakat-calculator", icon: HandCoins }],
+    label: "nav.calculators",
+    to: "/zakat-calculator",
+    icon: Calculator,
+    menu: [
+      { label: "nav.zakat", to: "/zakat-calculator", icon: HandCoins },
+      { label: "nav.goldCalculator", to: "/gold-calculator", icon: Scale },
+      { label: "nav.cashToGold", to: "/cash-to-gold", icon: Banknote },
+    ],
   },
   {
     label: "nav.services",
@@ -87,7 +95,7 @@ const NAV: NavItem[] = [
  * lit with nothing to keep in sync, and it follows you into child pages.
  */
 const NAV_LINK =
-  "inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-action px-3 text-[15px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid min-[1400px]:px-3.5";
+  "inline-flex h-10 items-center gap-0.5 whitespace-nowrap rounded-action px-2.5 text-[15px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-mid";
 
 const NAV_SOLID =
   "text-ink hover:bg-champagne/45 data-[status=active]:bg-champagne/60 data-[status=active]:text-primary";
@@ -229,10 +237,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
           />
         </Link>
 
-        <nav
-          aria-label={t("nav.main")}
-          className="ms-6 hidden min-w-0 flex-1 items-center gap-0.5 xl:flex"
-        >
+        <nav aria-label={t("nav.main")} className="ms-4 hidden min-w-0 flex-1 items-center xl:flex">
           {NAV.map((item) => {
             /* Only an entry with a list needs this; everything else is lit by
                the router, which is one less thing to keep in step. */
@@ -254,10 +259,10 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
             );
 
             /*
-              The Services list, and the one page under Gold Rate. The entry
-              itself still goes somewhere -- /services holds all three -- so a
-              tap on a touch screen, which has no hover, lands on a page rather
-              than on nothing.
+              The Services list and the calculators. The entry itself still
+              goes somewhere -- /services holds all three, and Calculators opens
+              the first of its own -- so a tap on a touch screen, which has no
+              hover, lands on a page rather than on nothing.
             */
             if (item.menu) {
               return (
