@@ -211,6 +211,7 @@ export const SHARED = defineStrings({
     "صرف سونے کی قیمت، دکان پر تصدیق ہوگی۔",
   ],
   "calc.share.text": ["{shop} · gold value estimate", "{shop} · سونے کی قیمت کا اندازہ"],
+  "calc.share.cashText": ["{shop} · cash to gold", "{shop} · رقم سے سونا"],
 
   // The order, on the website's product page and on the app's piece sheet
   "order.add": ["Add to cart", "کارٹ میں شامل کریں"],

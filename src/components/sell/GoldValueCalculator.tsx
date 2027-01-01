@@ -635,7 +635,7 @@ export function GoldValueCalculator({
                   }
                   share={shareCard}
                   title={bought ? t("calc.cashToGold") : t("calc.estimateTitle")}
-                  text={`${t("calc.share.text", { shop })}\n${shareUrl}`}
+                  text={`${t(bought ? "calc.share.cashText" : "calc.share.text", { shop })}\n${shareUrl}`}
                   filename={`al-madina-gold-estimate-${purityName}-${snapshot.date}.jpg`}
                 >
                   {t("calc.asPicture")}
