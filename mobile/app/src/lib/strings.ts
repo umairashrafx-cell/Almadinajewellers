@@ -256,6 +256,35 @@ export const APP = defineStrings({
   ],
   "story.find": ["Find the shop", "دکان کا پتہ"],
 
+  // The founder
+  "founder.name": ["Haji Ashraf Siddiqui", "حاجی اشرف صدیقی"],
+  "founder.role": ["Founder", "بانی"],
+  "founder.lead": [
+    "Founder of Al-Madina Jewellers. He opened it in {year}, in Sarafa Market, Mandi Bahauddin.",
+    "المدینہ جیولرز کے بانی۔ انہوں نے {year} میں صرافہ بازار، منڈی بہاءالدین میں دکان کھولی۔",
+  ],
+  "founder.offices": ["Offices he holds", "ان کے عہدے"],
+  "founder.life": ["A shop, and then a clinic", "پہلے دکان، پھر کلینک"],
+  "founder.quote": [
+    "“The weight on the bill is the weight in your hand.”",
+    "”جو وزن بل پر ہے، وہی وزن آپ کے ہاتھ میں ہے۔“",
+  ],
+  "founder.quoteBy": [
+    "The rule he repeated to every customer",
+    "وہ اصول جو وہ ہر گاہک کو دہراتے تھے",
+  ],
+  "founder.rules": ["Three rules, still running the counter", "تین اصول، آج بھی کاؤنٹر پر"],
+
+  // Visiting cards
+  "card.call": ["Call", "کال"],
+  "card.callName": ["Call {name}", "{name} کو کال کریں"],
+  "card.share": ["Share", "شیئر"],
+  "card.shareName": ["Share {name}'s card", "{name} کا کارڈ شیئر کریں"],
+  "card.save": ["Save contact", "محفوظ کریں"],
+  "card.saveName": ["Save {name} in your contacts", "{name} کا نمبر محفوظ کریں"],
+  "card.sendFailed": ["The card could not be shared.", "کارڈ شیئر نہیں ہو سکا۔"],
+  "card.saveFailed": ["Your Contacts app did not open.", "فون کی کانٹیکٹس ایپ نہیں کھلی۔"],
+
   // Contact
   "contact.eyebrow": ["Contact", "رابطہ"],
   "contact.title": ["Talk to the shop", "دکان سے بات کریں"],

@@ -1,5 +1,6 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 
+import founderPortrait from "@/assets/founder.webp";
 import workshopImage from "@/assets/story-workshop.webp";
 import banglesImage from "@/assets/cat-bangles.webp";
 import { SITE } from "@/lib/site";
@@ -23,12 +24,19 @@ import { useT } from "../lib/strings";
  * shop to, and they are the reason this screen exists rather than being a
  * paragraph on the home screen.
  */
-export function StoryScreen({ showStore }: { showStore: () => void }) {
+export function StoryScreen({
+  showStore,
+  showFounder,
+}: {
+  showStore: () => void;
+  showFounder: () => void;
+}) {
   return (
     <div className="pb-10">
       <Hero />
 
       <div className="px-4">
+        <Founder onOpen={showFounder} />
         <Generations />
         <Workshop />
         <Standards />
@@ -71,6 +79,33 @@ function Hero() {
         </p>
       </div>
     </section>
+  );
+}
+
+/** The way to the founder's own page. */
+function Founder({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="tap-flat card-lift mt-6 flex w-full items-center gap-3 overflow-hidden rounded-2xl bg-primary px-4 pt-3 text-start"
+    >
+      <img
+        src={founderPortrait}
+        alt=""
+        width={1160}
+        height={1356}
+        className="w-24 shrink-0 [mask-image:linear-gradient(to_right,transparent_7%,black_26%,black_74%,transparent_93%)]"
+      />
+      <span className="min-w-0 flex-1 pb-3">
+        <span className="font-display block text-xl leading-tight text-ivory">
+          {t("founder.name")}
+        </span>
+        <span className="mt-1 block text-[13px] text-champagne/85">{t("founder.role")}</span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-gold rtl:-scale-x-100" aria-hidden />
+    </button>
   );
 }
 

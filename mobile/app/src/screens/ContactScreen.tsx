@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Loader2, Phone } from "lucide-react";
+import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
@@ -13,6 +13,7 @@ import { SITE, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import { AppButton, AppLink } from "../components/AppButton";
+import { VisitingCards } from "../components/VisitingCards";
 import { label, pageCopy, problem } from "@/lib/strings/page-copy";
 
 import { useT } from "../lib/strings";
@@ -65,11 +66,11 @@ export function ContactScreen({ showStore }: { showStore: () => void }) {
   );
 }
 
-/** The two that reach a person now. */
+/** The ways to reach a person now. */
 function Channels() {
   const t = useT();
   return (
-    <section className="mt-6 space-y-2.5">
+    <section className="mt-6 space-y-5">
       <AppLink
         href={whatsappLink(t("wa.question"))}
         className="bg-[#25D366] text-white"
@@ -86,14 +87,7 @@ function Channels() {
         Both numbers, because the shop publishes both and a customer whose
         first call rings out should not have to go looking for the second.
       */}
-      {SITE.phones.map((number) => (
-        <AppLink key={number} href={`tel:${number.replace(/\s+/g, "")}`} variant="quiet">
-          <Phone className="h-4 w-4 text-gold-deep" aria-hidden />
-          <span className="nums" dir="ltr">
-            {number}
-          </span>
-        </AppLink>
-      ))}
+      <VisitingCards />
     </section>
   );
 }

@@ -22,6 +22,7 @@ import { SITE } from "@/lib/site";
  * imports from this file once that work has landed:
  *
  *   src/routes/our-story.tsx      GENERATIONS, STANDARDS
+ *   src/routes/haji-ashraf-siddiqui.tsx  OFFICES, LIFE, PRINCIPLES
  *   src/routes/sell-your-gold.tsx GOLD_WE_BUY, STEPS, PAYMENT, FAQS
  *   src/routes/contact.tsx        FAQS
  */
@@ -62,6 +63,48 @@ export const STANDARDS = [
   {
     title: "Lifetime buy-back",
     body: "Bring a piece back with its bill at any time and we buy it back against the gold rate on the day you return, not the day you bought.",
+  },
+] as const;
+
+/* ------------------------------------------------------------- the founder */
+
+/** Only what the shop has told us about him. Never add to these by guesswork. */
+export const FOUNDER_OFFICES = [
+  { title: "Chairman", body: "Sarafa Association, Mandi Bahauddin" },
+  { title: "Member", body: "All Pakistan Sarafa Association" },
+  { title: "Executive Member", body: "Chamber of Commerce, Mandi Bahauddin" },
+] as const;
+
+export const FOUNDER_LIFE = [
+  {
+    era: SITE.founded,
+    title: "He opens the shop",
+    body: "A single counter in Sarafa Market, after years of struggle that did not look, at the time, like they were leading anywhere.",
+  },
+  {
+    era: "1995",
+    title: "He takes up physiotherapy",
+    body: "He has served people through it ever since, and now runs a physiotherapy clinic.",
+  },
+  {
+    era: "Today",
+    title: "His sons serve the shop",
+    body: "Bilal Ashraf and Umair Ashraf are at the counter, in the same market. What he built was a way of dealing with people, and they have not found a reason to change it.",
+  },
+] as const;
+
+export const FOUNDER_RULES = [
+  {
+    title: "Weigh it in front of the customer",
+    body: "He set the scale on the counter where the buyer could see it, not behind it. Every piece sold in this shop is still weighed in front of the person buying it, and the weight on the bill is the weight in the hand.",
+  },
+  {
+    title: "Hallmark everything",
+    body: "Purity is not a promise to be taken on trust when it can be stamped. He would not sell a piece he could not vouch for, which meant knowing exactly what was in it.",
+  },
+  {
+    title: "Stand behind it for life",
+    body: "A piece bought here can be brought back here. The lifetime buy-back is not a marketing line the shop added later — it is the same undertaking he gave across the counter in 1980.",
   },
 ] as const;
 

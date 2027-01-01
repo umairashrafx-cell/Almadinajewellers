@@ -20,7 +20,16 @@ import {
 import { dayName, ledgerDay, pktDay, pktTime } from "@/lib/pkt";
 import { listedWeightG } from "@/lib/pricing";
 import { formatRateDate, rateFor, rateStampParts, type RateSnapshot } from "@/lib/rates";
-import { SITE, formatGrams, formatPKR, productUrl } from "@/lib/site";
+import {
+  SITE,
+  STORES,
+  absoluteUrl,
+  formatGrams,
+  formatPKR,
+  openPlaceUrl,
+  productUrl,
+  type Person,
+} from "@/lib/site";
 import { ltr, type Lang } from "@/lib/i18n";
 import { dayNameUrdu, kindWord, ledgerDayUrdu, metalWord, weightWords } from "@/lib/strings/ledger";
 import { metalLabel } from "@/lib/strings/shared";
@@ -482,4 +491,22 @@ function statementShareMessageUrdu({
   lines.push("", `پورا حساب ایپ اور ویب سائٹ پر۔ ${ltr(SITE.whatsappDisplay)}`);
 
   return lines.join("\n");
+}
+
+/**
+ * The words that go with a visiting card.
+ *
+ * The card's link before the map's: WhatsApp previews the first link it finds,
+ * and that has to be the card.
+ */
+export function cardMessage(person: Person): string {
+  const shop = STORES[0];
+  return [
+    `*${person.name}*`,
+    `${SITE.name}, Sarafa Market, Mandi Bahauddin`,
+    person.phone,
+    "",
+    absoluteUrl(`/card/${person.slug}`),
+    ...(shop ? ["", "Google Maps:", openPlaceUrl(shop.mapEmbedQuery, shop.placeId)] : []),
+  ].join("\n");
 }

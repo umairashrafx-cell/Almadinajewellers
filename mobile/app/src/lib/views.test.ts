@@ -45,8 +45,9 @@ describe("the screen a history entry is for", () => {
   });
 
   test("covers every screen the app can show", () => {
-    // The tab bar has five; the drawer opens the other nine. A screen missing
-    // from here is one the back button cannot return to.
+    // The tab bar has five, the drawer opens nine, and Our Story opens the
+    // founder's. A screen missing from here is one the back button cannot
+    // return to.
     expect([...VIEWS]).toEqual([
       "home",
       "rate",
@@ -57,6 +58,7 @@ describe("the screen a history entry is for", () => {
       "saved",
       "custom",
       "story",
+      "founder",
       "contact",
       "appointment",
       "account",

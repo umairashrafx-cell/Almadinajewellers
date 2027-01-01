@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { cardMessage } from "./share";
 import { PEOPLE, SITE } from "./site";
 
 /**
@@ -20,5 +21,12 @@ describe("the people who answer the shop's mobiles", () => {
     expect(contact).toContain(`TEL;TYPE=CELL:${person.phone.replace(/\s/g, "")}`);
     expect(contact).toContain(`URL:${SITE.origin}/card/${person.slug}`);
     expect(existsSync(`public/cards/${person.slug}.jpg`)).toBe(true);
+  });
+
+  it.each(PEOPLE)("sends the card's own link before any other for $name", (person) => {
+    // WhatsApp previews the first link in a message, and that has to be the card.
+    const message = cardMessage(person);
+    expect(message).toContain(person.phone);
+    expect(message.match(/https:\S+/)?.[0]).toBe(`${SITE.origin}/card/${person.slug}`);
   });
 });
