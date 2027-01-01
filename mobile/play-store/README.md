@@ -125,6 +125,25 @@ Weighed Honestly, Made Beautifully.
 
 ## What's new (500 characters max)
 
+For version 2.15 (versionCode 22). It says what 2.14 said as well, because a
+customer may come to it straight from 2.13:
+
+```
+New in the gold calculator: Cash to gold. Type an amount in rupees and see how
+much gold it buys, in grams and in tola, at any purity. Use today's rate, or type
+a rate of your own. Send the answer on WhatsApp or as a picture.
+```
+
+Urdu (for the Urdu listing):
+
+```
+سونے کے کیلکولیٹر میں نیا: رقم سے سونا۔ روپے لکھیں اور دیکھیں کہ کتنا سونا آتا
+ہے، گرام اور تولہ دونوں میں، کسی بھی قیراط پر۔ آج کا ریٹ رکھیں یا اپنا ریٹ لکھیں۔
+جواب واٹس ایپ پر یا تصویر بنا کر بھیج دیں۔
+```
+
+No Data safety answer changes for 2.15: the rate typed stays on the phone too.
+
 For version 2.14 (versionCode 21):
 
 ```
@@ -488,7 +507,8 @@ it is what Play's link verification reads.
    release depends on has to be there first.
 2. Read the live **versionCode** off the Play Console and raise the one in
    `mobile/android/app/build.gradle` above it. Release 20 (2.13) went live
-   on 31 December 2026, so the repository is set to **21 (2.14)**. _App bundle
+   on 31 December 2026 and 21 (2.14) was signed the day after, so the
+   repository is set to **22 (2.15)**. _App bundle
    explorer_ lists every code
    uploaded, test tracks included, and is the quickest place to check.
 3. `cd mobile && bun run release`, with `android/keystore.properties` pointing
