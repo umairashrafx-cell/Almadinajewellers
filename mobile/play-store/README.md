@@ -125,6 +125,26 @@ Weighed Honestly, Made Beautifully.
 
 ## What's new (500 characters max)
 
+For version 2.16 (versionCode 23):
+
+```
+New in Contact: the visiting cards of Bilal Ashraf and Umair Ashraf. Call from
+the card, send it to someone, or save the number in your phone's contacts. Under
+Our Story, a page about our founder, Haji Ashraf Siddiqui.
+```
+
+Urdu (for the Urdu listing):
+
+```
+رابطہ میں نیا: بلال اشرف اور عمیر اشرف کے وزٹنگ کارڈ۔ کارڈ سے ہی کال کریں، کسی کو
+بھیجیں، یا نمبر اپنے فون میں محفوظ کر لیں۔ ہماری کہانی میں ہمارے بانی حاجی اشرف
+صدیقی کا صفحہ۔
+```
+
+No Data safety answer changes for 2.16. Saving a card opens the phone's own
+new-contact form, and the customer presses Save there: the app asks for no
+contacts permission and never reads the address book.
+
 For version 2.15 (versionCode 22). It says what 2.14 said as well, because a
 customer may come to it straight from 2.13:
 
@@ -506,9 +526,8 @@ it is what Play's link verification reads.
 1. Website PR merged and live. The app reads the live site, so anything the
    release depends on has to be there first.
 2. Read the live **versionCode** off the Play Console and raise the one in
-   `mobile/android/app/build.gradle` above it. Release 20 (2.13) went live
-   on 31 December 2026 and 21 (2.14) was signed the day after, so the
-   repository is set to **22 (2.15)**. _App bundle
+   `mobile/android/app/build.gradle` above it. Release 22 (2.15) went live
+   on 1 January 2027, so the repository is set to **23 (2.16)**. _App bundle
    explorer_ lists every code
    uploaded, test tracks included, and is the quickest place to check.
 3. `cd mobile && bun run release`, with `android/keystore.properties` pointing
