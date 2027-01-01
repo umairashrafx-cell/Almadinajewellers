@@ -13,10 +13,8 @@ import { ActionLink } from "@/components/ui/ActionButton";
 import { ShareCardButton } from "@/components/ui/ShareCardButton";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
-import { shareOnWhatsApp } from "@/lib/share";
-import { PEOPLE, SITE, STORES, absoluteUrl, openPlaceUrl } from "@/lib/site";
-
-type Person = (typeof PEOPLE)[number];
+import { cardMessage, shareOnWhatsApp } from "@/lib/share";
+import { PEOPLE, SITE, absoluteUrl, type Person } from "@/lib/site";
 
 const SHOP_LINE = "Sarafa Market, Mandi Bahauddin";
 
@@ -104,19 +102,7 @@ function VisitingCard({ person }: { person: Person }) {
 function CardPage() {
   const person = Route.useLoaderData();
   const [downloaded, setDownloaded] = useState(false);
-  const shop = STORES[0];
-  /*
-   * The card's link before the map's: WhatsApp previews the first link it
-   * finds, and that has to be the card.
-   */
-  const message = [
-    `*${person.name}*`,
-    `${SITE.name}, ${SHOP_LINE}`,
-    person.phone,
-    "",
-    absoluteUrl(`/card/${person.slug}`),
-    ...(shop ? ["", "Google Maps:", openPlaceUrl(shop.mapEmbedQuery, shop.placeId)] : []),
-  ].join("\n");
+  const message = cardMessage(person);
   const button = "w-full px-3";
 
   return (

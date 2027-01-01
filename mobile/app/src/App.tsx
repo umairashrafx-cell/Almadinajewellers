@@ -21,6 +21,7 @@ import { AppointmentScreen } from "./screens/AppointmentScreen";
 import { CalculatorScreen } from "./screens/CalculatorScreen";
 import { ContactScreen } from "./screens/ContactScreen";
 import { CustomOrderScreen } from "./screens/CustomOrderScreen";
+import { FounderScreen } from "./screens/FounderScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { PiecesScreen } from "./screens/PiecesScreen";
 import { PortfolioScreen } from "./screens/PortfolioScreen";
@@ -486,7 +487,10 @@ export function App() {
           closed by now, so this is an ordinary move between screens and back
           should return to the one the customer came from.
         */}
-          {view === "story" && <StoryScreen showStore={() => go("store")} />}
+          {view === "story" && (
+            <StoryScreen showStore={() => go("store")} showFounder={() => go("founder")} />
+          )}
+          {view === "founder" && <FounderScreen />}
           {view === "contact" && <ContactScreen showStore={() => go("store")} />}
           {view === "settings" && <SettingsScreen rates={rates} />}
         </main>

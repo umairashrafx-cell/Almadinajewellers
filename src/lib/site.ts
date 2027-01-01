@@ -38,8 +38,9 @@ export const SITE = {
  * The founder's sons, and which of the shop's mobiles each one answers.
  *
  * The footer puts the name beside the number, and the name opens that person's
- * visiting card at /card/<slug>. Changing anything here means changing the
- * contact file and the picture in public/cards as well.
+ * visiting card at /card/<slug>. The app shows the same two cards. Changing
+ * anything here means changing the contact file and the picture in public/cards
+ * as well.
  */
 export const PEOPLE = [
   {
@@ -54,7 +55,9 @@ export const PEOPLE = [
     nameUr: "عمیر اشرف",
     phone: "+92 321 7744282",
   },
-];
+] as const;
+
+export type Person = (typeof PEOPLE)[number];
 
 /**
  * The shop's own Easypaisa merchant account, as printed on the card that sits

@@ -1,6 +1,9 @@
 import type { Lang } from "@/lib/i18n";
 import {
   CONTACT_FAQS,
+  FOUNDER_LIFE,
+  FOUNDER_OFFICES,
+  FOUNDER_RULES,
   GENERATIONS,
   GOLD_WE_BUY,
   SELL_FAQS,
@@ -57,6 +60,45 @@ const STANDARDS_UR: readonly Titled[] = [
   {
     title: "تاحیات واپس خرید",
     body: "کسی بھی وقت زیور اور اس کا بل لے آئیں، ہم اسے واپسی والے دن کے ریٹ پر خرید لیتے ہیں، خریداری والے دن کے ریٹ پر نہیں۔",
+  },
+];
+
+const FOUNDER_OFFICES_UR: readonly Titled[] = [
+  { title: "چیئرمین", body: "صرافہ ایسوسی ایشن، منڈی بہاءالدین" },
+  { title: "ممبر", body: "آل پاکستان صرافہ ایسوسی ایشن" },
+  { title: "ایگزیکٹو ممبر", body: "چیمبر آف کامرس، منڈی بہاءالدین" },
+];
+
+const FOUNDER_LIFE_UR: readonly Era[] = [
+  {
+    era: SITE.founded,
+    title: "دکان کھولی",
+    body: "صرافہ بازار میں ایک کاؤنٹر، برسوں کی اس محنت کے بعد جو اس وقت کہیں پہنچتی نظر نہیں آتی تھی۔",
+  },
+  {
+    era: "1995",
+    title: "فزیوتھراپی شروع کی",
+    body: "تب سے اس کے ذریعے لوگوں کی خدمت کر رہے ہیں، اور اب ایک فزیوتھراپی کلینک چلاتے ہیں۔",
+  },
+  {
+    era: "آج",
+    title: "ان کے بیٹے دکان پر ہیں",
+    body: "بلال اشرف اور عمیر اشرف اسی بازار میں کاؤنٹر پر ہوتے ہیں۔ انہوں نے لوگوں سے معاملہ کرنے کا جو طریقہ بنایا، بیٹوں کو اسے بدلنے کی کوئی وجہ نہیں ملی۔",
+  },
+];
+
+const FOUNDER_RULES_UR: readonly Titled[] = [
+  {
+    title: "گاہک کے سامنے تول",
+    body: "انہوں نے ترازو کاؤنٹر پر وہاں رکھا جہاں گاہک دیکھ سکے، پیچھے نہیں۔ آج بھی اس دکان کا ہر زیور خریدنے والے کے سامنے تولا جاتا ہے، اور جو وزن بل پر ہے وہی ہاتھ میں ہے۔",
+  },
+  {
+    title: "ہر زیور پر ہال مارک",
+    body: "جب خالص پن پر مہر لگ سکتی ہے تو اسے صرف زبانی وعدے پر نہیں چھوڑا جاتا۔ وہ ایسا زیور نہیں بیچتے تھے جس کی ضمانت نہ دے سکیں، یعنی انہیں ٹھیک معلوم ہوتا تھا کہ اس میں کیا ہے۔",
+  },
+  {
+    title: "تاحیات ضمانت",
+    body: "یہاں سے خریدا زیور یہیں واپس لایا جا سکتا ہے۔ تاحیات واپس خرید کوئی بعد کا اشتہار نہیں، یہ وہی وعدہ ہے جو وہ 1980 میں کاؤنٹر پر کرتے تھے۔",
   },
 ];
 
@@ -150,6 +192,9 @@ export function pageCopy(lang: Lang) {
   return {
     generations: pick<Era>(lang, GENERATIONS, GENERATIONS_UR),
     standards: pick<Titled>(lang, STANDARDS, STANDARDS_UR),
+    founderOffices: pick<Titled>(lang, FOUNDER_OFFICES, FOUNDER_OFFICES_UR),
+    founderLife: pick<Era>(lang, FOUNDER_LIFE, FOUNDER_LIFE_UR),
+    founderRules: pick<Titled>(lang, FOUNDER_RULES, FOUNDER_RULES_UR),
     goldWeBuy: pick<Titled>(lang, GOLD_WE_BUY, GOLD_WE_BUY_UR),
     sellSteps: pick<Titled>(lang, SELL_STEPS, SELL_STEPS_UR),
     sellPayment: pick<Titled>(lang, SELL_PAYMENT, SELL_PAYMENT_UR),
