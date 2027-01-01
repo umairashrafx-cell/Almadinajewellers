@@ -4,24 +4,17 @@ import { useId, useState, type ReactNode } from "react";
 import { BUY_PURITIES, formatRateDate, type RateSnapshot, type WeightUnit } from "@/lib/rates";
 import { renderZakatCard } from "@/lib/share-card";
 import { SITE, formatPKR } from "@/lib/site";
+import { useSharedT } from "@/lib/strings/shared";
 import { cn } from "@/lib/utils";
+import { readAmount, zakatFor, type ZakatResult } from "@/lib/zakat";
+import { ZAKAT_AYAH } from "@/lib/zakat-ayah";
+import { describeMetal, nisabLabel, zakatCard, zakatMessage } from "@/lib/zakat-share";
 
 import { AppButton } from "../components/AppButton";
 import { Kept } from "../components/Kept";
 import { RollingFigure } from "../components/RollingFigure";
 import type { Cached } from "../lib/cache";
 import { shareImage, shareText } from "../lib/share";
-import { ZAKAT_AYAH } from "../lib/zakat-ayah";
-import {
-  GOLD_NISAB_TOLA,
-  SILVER_NISAB_TOLA,
-  readAmount,
-  zakatFor,
-  type ZakatResult,
-} from "../lib/zakat";
-import type { Translate } from "@/lib/i18n";
-import { useSharedT } from "@/lib/strings/shared";
-
 import { useT, type AppKey } from "../lib/strings";
 
 /**
@@ -330,60 +323,6 @@ function Result({
   );
 }
 
-/**
- * Which nisab the sum was measured against, for the small print under the
- * zakat figure.
- *
- * Only the threshold, not the reasoning: the owner asked for the screen to
- * carry figures rather than explanations, and for the nisab to sit outside the
- * list of what somebody owns (25 November 2026). lib/zakat.ts still says why
- * each nisab applies.
- */
-function nisabLabel(result: ZakatResult, t: Translate<AppKey>): string {
-  return result.nisab.metal === "silver"
-    ? t("zakat.nisabSilver", { tola: SILVER_NISAB_TOLA })
-    : t("zakat.nisabGold", { tola: GOLD_NISAB_TOLA });
-}
-
-/** The result in words, for WhatsApp or wherever it is going. */
-function shareMessage(
-  result: ZakatResult,
-  snapshot: RateSnapshot,
-  metalText: string,
-  t: Translate<AppKey>,
-  shop: string,
-): string {
-  const nisabName =
-    result.nisab.metal === "silver"
-      ? t("zakat.msg.nisabSilver", { tola: SILVER_NISAB_TOLA })
-      : t("zakat.msg.nisabGold", { tola: GOLD_NISAB_TOLA });
-
-  return [
-    t("zakat.msg.title", { shop }),
-    t("zakat.msg.metal", {
-      metal: metalText,
-      value: formatPKR(result.goldValue + result.silverValue),
-    }),
-    t("zakat.msg.money", { value: formatPKR(result.moneyValue) }),
-    result.debts > 0 ? t("zakat.msg.debts", { value: formatPKR(result.debts) }) : null,
-    t("zakat.msg.wealth", { value: formatPKR(result.net) }),
-    t("zakat.msg.nisab", { name: nisabName, value: formatPKR(result.nisab.value) }),
-    result.meetsNisab
-      ? t("zakat.msg.due", { value: formatPKR(result.zakat) })
-      : t("zakat.msg.none"),
-    "",
-    t("zakat.msg.rate", { date: formatRateDate(snapshot.date, t.lang) }),
-    "",
-    ZAKAT_AYAH.arabic,
-    ZAKAT_AYAH.urdu,
-    `(${ZAKAT_AYAH.referenceUrdu} · ${ZAKAT_AYAH.reference})`,
-    "",
-    t("zakat.msg.app", { shop, link: SITE.playStore }),
-  ]
-    .filter((line) => line !== null)
-    .join("\n");
-}
-
 function ShareActions({
   result,
   snapshot,
@@ -399,7 +338,9 @@ function ShareActions({
   const s = useSharedT();
 
   const title = t("zakat.shareTitle");
-  const text = shareMessage(result, snapshot, metalText, t, s("shop.name"));
+  const shop = s("shop.name");
+  const closing = t("zakat.msg.app", { shop, link: SITE.playStore });
+  const text = zakatMessage(result, snapshot, metalText, t, shop, closing);
 
   async function run(kind: "picture" | "text") {
     setBusy(kind);
@@ -408,21 +349,7 @@ function ShareActions({
       if (kind === "text") {
         await shareText({ title, text });
       } else {
-        const blob = await renderZakatCard({
-          rateDate: snapshot.date,
-          metalText,
-          metalValue: result.goldValue + result.silverValue,
-          moneyValue: result.moneyValue,
-          moneyNote:
-            result.debts > 0 ? `Less debts ${formatPKR(result.debts)}` : "No debts entered",
-          zakat: result.zakat,
-          label: result.meetsNisab ? "Zakat due" : "No zakat due",
-          workings: result.meetsNisab
-            ? `2.5% of ${formatPKR(result.net)}`
-            : `Below the nisab of ${formatPKR(result.nisab.value)}`,
-          note: `${result.nisab.metal === "silver" ? "Silver" : "Gold"} nisab · An estimate, a scholar has the last word`,
-          ayah: ZAKAT_AYAH,
-        });
+        const blob = await renderZakatCard(zakatCard(result, snapshot, metalText));
         await shareImage({
           blob,
           filename: `al-madina-zakat-${snapshot.date}.jpg`,
@@ -473,29 +400,6 @@ function ShareActions({
       ) : null}
     </div>
   );
-}
-
-/** "7.5 tola gold · 10 tola silver", as the weights were typed. */
-function describeMetal(
-  gold: GoldRow[],
-  silver: { amount: string; unit: WeightUnit },
-  t: Translate<AppKey>,
-): string {
-  const parts = gold
-    .filter((row) => readAmount(row.amount) > 0)
-    .map((row) => `${weight(readAmount(row.amount), row.unit, t)} ${row.purity}`);
-  const silverAmount = readAmount(silver.amount);
-  if (silverAmount > 0) {
-    parts.push(`${weight(silverAmount, silver.unit, t)} ${t("zakat.msg.silverWord")}`);
-  }
-  return parts.length ? parts.join(" · ") : t("zakat.msg.none2");
-}
-
-function weight(amount: number, unit: WeightUnit, t: Translate<AppKey>): string {
-  if (t.lang === "ur") {
-    return `${Number(amount.toFixed(3))} ${unit === "g" ? t("zakat.gramsWord") : t("zakat.tolaWord")}`;
-  }
-  return `${Number(amount.toFixed(3))} ${unit === "g" ? "g" : "tola"}`;
 }
 
 const label = "text-[11px] font-semibold uppercase tracking-[0.2em] text-ink/75";

@@ -1200,6 +1200,11 @@ export type EstimateCardInput = {
   perTola: number;
   perGram: number;
   value: number;
+  /**
+   * The sum asked the other way round: how much gold `value` rupees buys. The
+   * weight is then the answer on the panel, and the rupees are in the rows.
+   */
+  cashToGold?: boolean;
   /** "2.5 tola × Rs. 395,500 per tola". */
   workings: string;
   /** ISO date the rate was set. */
@@ -1285,7 +1290,13 @@ export async function renderEstimateCard(input: EstimateCardInput): Promise<Blob
 
   const bandY = 318;
   const bandH = 128;
-  drawTitleBand(ctx, bandY, bandH, ["", "Gold", " Value Estimate"], "MANDI BAHAUDDIN");
+  drawTitleBand(
+    ctx,
+    bandY,
+    bandH,
+    input.cashToGold ? ["Cash to ", "Gold", ""] : ["", "Gold", " Value Estimate"],
+    "MANDI BAHAUDDIN",
+  );
 
   const pillY = bandY + bandH + 14;
   const rateName = input.side === "sell" ? "Buying rate" : "Rate";
@@ -1300,7 +1311,9 @@ export async function renderEstimateCard(input: EstimateCardInput): Promise<Blob
     y,
     mark,
     [input.purityLabel, "Purity"],
-    [input.weightText, input.otherWeightText],
+    input.cashToGold
+      ? [formatPKR(input.value), "Amount"]
+      : [input.weightText, input.otherWeightText],
   );
   y += 112;
 
@@ -1335,12 +1348,13 @@ export async function renderEstimateCard(input: EstimateCardInput): Promise<Blob
 
   ctx.fillStyle = "rgba(242,231,212,0.9)";
   ctx.font = `600 20px ${SANS}`;
-  tracked(ctx, "ESTIMATED GOLD VALUE", mid, y + 54, 6, "center");
+  const panelLabel = input.cashToGold ? "GOLD FOR THIS AMOUNT" : "ESTIMATED GOLD VALUE";
+  tracked(ctx, panelLabel, mid, y + 54, 6, "center");
 
   ornament(ctx, mid - 222, y + 47, 8, LIGHT.gold);
   ornament(ctx, mid + 222, y + 47, 8, LIGHT.gold);
 
-  const figure = formatPKR(input.value);
+  const figure = input.cashToGold ? input.weightText : formatPKR(input.value);
   let size = 80;
   ctx.font = `700 ${size}px ${SANS}`;
   while (ctx.measureText(figure).width > R - L - 80 && size > 44) {
@@ -1354,7 +1368,11 @@ export async function renderEstimateCard(input: EstimateCardInput): Promise<Blob
 
   ctx.fillStyle = "rgba(242,231,212,0.85)";
   ctx.font = `400 24px ${SANS}`;
-  ctx.fillText(input.workings, mid, y + 190);
+  ctx.fillText(
+    input.cashToGold ? `${input.otherWeightText} · ${input.workings}` : input.workings,
+    mid,
+    y + 190,
+  );
   ctx.textAlign = "left";
 
   y += panelH + 34;

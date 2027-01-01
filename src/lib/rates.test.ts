@@ -8,6 +8,7 @@ import {
   formatRateDate,
   formatRateStamp,
   formatRateTimestamp,
+  goldForCash,
   goldOnly,
   metalValue,
   perGramFromTola,
@@ -117,6 +118,33 @@ describe("what a weight is worth", () => {
 
   test("is zero for nothing", () => {
     expect(metalValue(0, "g", row("24K")).value).toBe(0);
+  });
+});
+
+describe("how much gold a sum buys", () => {
+  test("gives a tola for the price of a tola, in both units", () => {
+    const gold = goldForCash(409500, row("24K"));
+    expect(gold.tolas).toBe(1);
+    expect(gold.grams).toBe(11.664);
+  });
+
+  test("gives back the grams that sum was the price of", () => {
+    // 10 g of 22K is Rs 317,220 in the calculator's other direction.
+    expect(goldForCash(317220, row("22K")).grams).toBe(10);
+  });
+
+  test("answers to the nearest thousandth of each unit", () => {
+    // 500,000 / 31,722 = 15.76193… and 500,000 / 370,000 = 1.35135…
+    expect(goldForCash(500000, row("22K"))).toEqual({ grams: 15.762, tolas: 1.351 });
+  });
+
+  test("costs the sum asked about, to within half a thousandth", () => {
+    const rate = row("22K");
+    for (const cash of [1000, 99999, 500000, 1234567]) {
+      const { grams, tolas } = goldForCash(cash, rate);
+      expect(Math.abs(grams * rate.perGram - cash)).toBeLessThanOrEqual(rate.perGram / 2000 + 1e-6);
+      expect(Math.abs(tolas * rate.perTola - cash)).toBeLessThanOrEqual(rate.perTola / 2000 + 1e-6);
+    }
   });
 });
 

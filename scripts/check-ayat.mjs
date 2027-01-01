@@ -12,7 +12,7 @@
  * and this is the check.
  *
  * What it does, for each of the 26 entries, and for the one ayah on the Zakat
- * screen (mobile/app/src/lib/zakat-ayah.ts):
+ * screen (src/lib/zakat-ayah.ts):
  *
  *   - fetches the Arabic from Tanzil Project (tanzil.net), api.alquran.cloud
  *     and api.quran.com, and the Urdu from Tanzil and api.quran.com. The daily
@@ -162,16 +162,14 @@ async function main() {
     process.exit(1);
   }
 
-  const zakatFile = await Bun.file(
-    new URL("../mobile/app/src/lib/zakat-ayah.ts", import.meta.url),
-  ).text();
+  const zakatFile = await Bun.file(new URL("../src/lib/zakat-ayah.ts", import.meta.url)).text();
   const zakatReference = REFERENCE.exec(zakatField(zakatFile, "reference") ?? "");
   const zakatArabic = zakatField(zakatFile, "arabic");
   const zakatUrdu = zakatField(zakatFile, "urdu");
 
   if (!zakatReference || !zakatArabic || !zakatUrdu) {
     console.error(
-      "Could not read the ayah out of mobile/app/src/lib/zakat-ayah.ts.\n" +
+      "Could not read the ayah out of src/lib/zakat-ayah.ts.\n" +
         "Its arabic, urdu or reference field has moved or been renamed; update\n" +
         "zakatField and REFERENCE here rather than letting the check skip it.",
     );
