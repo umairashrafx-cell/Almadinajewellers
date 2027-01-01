@@ -20,6 +20,7 @@ import {
   rateStampParts,
   roundRateToHundred,
   sellingRateFor,
+  typedRate,
   type RateSnapshot,
 } from "@/lib/rates";
 
@@ -145,6 +146,23 @@ describe("how much gold a sum buys", () => {
       expect(Math.abs(grams * rate.perGram - cash)).toBeLessThanOrEqual(rate.perGram / 2000 + 1e-6);
       expect(Math.abs(tolas * rate.perTola - cash)).toBeLessThanOrEqual(rate.perTola / 2000 + 1e-6);
     }
+  });
+});
+
+describe("a rate somebody typed", () => {
+  test("derives the gram from the tola, the way the published rows are", () => {
+    expect(typedRate("22K", 370000)).toEqual({
+      karat: "22K",
+      perTola: 370000,
+      perGram: perGramFromTola(370000),
+    });
+  });
+
+  test("is no rate at all when a gram of it rounds to nothing", () => {
+    // The first digit of 370000 is a rate of Rs. 3, and dividing by its gram
+    // would put an infinite weight on the screen.
+    expect(typedRate("22K", 3)).toBeUndefined();
+    expect(typedRate("22K", 0)).toBeUndefined();
   });
 });
 

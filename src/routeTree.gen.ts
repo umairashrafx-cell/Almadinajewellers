@@ -15,11 +15,13 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BridalRouteImport } from './routes/bridal'
 import { Route as BuyBackExchangeRouteImport } from './routes/buy-back-exchange'
 import { Route as CartRouteImport } from './routes/cart'
+import { Route as CashToGoldRouteImport } from './routes/cash-to-gold'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CustomOrderRouteImport } from './routes/custom-order'
 import { Route as DeliveryPaymentRouteImport } from './routes/delivery-payment'
 import { Route as FaqRouteImport } from './routes/faq'
+import { Route as GoldCalculatorRouteImport } from './routes/gold-calculator'
 import { Route as GoldRateRouteImport } from './routes/gold-rate'
 import { Route as GoldRateInMandiBahauddinTodayRouteImport } from './routes/gold-rate-in-mandi-bahauddin-today'
 import { Route as HajiAshrafSiddiquiRouteImport } from './routes/haji-ashraf-siddiqui'
@@ -83,6 +85,11 @@ const CartRoute = CartRouteImport.update({
   path: '/cart',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CashToGoldRoute = CashToGoldRouteImport.update({
+  id: '/cash-to-gold',
+  path: '/cash-to-gold',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
@@ -106,6 +113,11 @@ const DeliveryPaymentRoute = DeliveryPaymentRouteImport.update({
 const FaqRoute = FaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoldCalculatorRoute = GoldCalculatorRouteImport.update({
+  id: '/gold-calculator',
+  path: '/gold-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GoldRateRoute = GoldRateRouteImport.update({
@@ -277,11 +289,13 @@ export interface FileRoutesByFullPath {
   '/bridal': typeof BridalRoute
   '/buy-back-exchange': typeof BuyBackExchangeRoute
   '/cart': typeof CartRoute
+  '/cash-to-gold': typeof CashToGoldRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/custom-order': typeof CustomOrderRoute
   '/delivery-payment': typeof DeliveryPaymentRoute
   '/faq': typeof FaqRoute
+  '/gold-calculator': typeof GoldCalculatorRoute
   '/gold-rate': typeof GoldRateRoute
   '/gold-rate-in-mandi-bahauddin-today': typeof GoldRateInMandiBahauddinTodayRoute
   '/haji-ashraf-siddiqui': typeof HajiAshrafSiddiquiRoute
@@ -321,11 +335,13 @@ export interface FileRoutesByTo {
   '/bridal': typeof BridalRoute
   '/buy-back-exchange': typeof BuyBackExchangeRoute
   '/cart': typeof CartRoute
+  '/cash-to-gold': typeof CashToGoldRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/custom-order': typeof CustomOrderRoute
   '/delivery-payment': typeof DeliveryPaymentRoute
   '/faq': typeof FaqRoute
+  '/gold-calculator': typeof GoldCalculatorRoute
   '/gold-rate': typeof GoldRateRoute
   '/gold-rate-in-mandi-bahauddin-today': typeof GoldRateInMandiBahauddinTodayRoute
   '/haji-ashraf-siddiqui': typeof HajiAshrafSiddiquiRoute
@@ -367,11 +383,13 @@ export interface FileRoutesById {
   '/bridal': typeof BridalRoute
   '/buy-back-exchange': typeof BuyBackExchangeRoute
   '/cart': typeof CartRoute
+  '/cash-to-gold': typeof CashToGoldRoute
   '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/custom-order': typeof CustomOrderRoute
   '/delivery-payment': typeof DeliveryPaymentRoute
   '/faq': typeof FaqRoute
+  '/gold-calculator': typeof GoldCalculatorRoute
   '/gold-rate': typeof GoldRateRoute
   '/gold-rate-in-mandi-bahauddin-today': typeof GoldRateInMandiBahauddinTodayRoute
   '/haji-ashraf-siddiqui': typeof HajiAshrafSiddiquiRoute
@@ -414,11 +432,13 @@ export interface FileRouteTypes {
     | '/bridal'
     | '/buy-back-exchange'
     | '/cart'
+    | '/cash-to-gold'
     | '/checkout'
     | '/contact'
     | '/custom-order'
     | '/delivery-payment'
     | '/faq'
+    | '/gold-calculator'
     | '/gold-rate'
     | '/gold-rate-in-mandi-bahauddin-today'
     | '/haji-ashraf-siddiqui'
@@ -458,11 +478,13 @@ export interface FileRouteTypes {
     | '/bridal'
     | '/buy-back-exchange'
     | '/cart'
+    | '/cash-to-gold'
     | '/checkout'
     | '/contact'
     | '/custom-order'
     | '/delivery-payment'
     | '/faq'
+    | '/gold-calculator'
     | '/gold-rate'
     | '/gold-rate-in-mandi-bahauddin-today'
     | '/haji-ashraf-siddiqui'
@@ -503,11 +525,13 @@ export interface FileRouteTypes {
     | '/bridal'
     | '/buy-back-exchange'
     | '/cart'
+    | '/cash-to-gold'
     | '/checkout'
     | '/contact'
     | '/custom-order'
     | '/delivery-payment'
     | '/faq'
+    | '/gold-calculator'
     | '/gold-rate'
     | '/gold-rate-in-mandi-bahauddin-today'
     | '/haji-ashraf-siddiqui'
@@ -549,11 +573,13 @@ export interface RootRouteChildren {
   BridalRoute: typeof BridalRoute
   BuyBackExchangeRoute: typeof BuyBackExchangeRoute
   CartRoute: typeof CartRoute
+  CashToGoldRoute: typeof CashToGoldRoute
   CheckoutRoute: typeof CheckoutRoute
   ContactRoute: typeof ContactRoute
   CustomOrderRoute: typeof CustomOrderRoute
   DeliveryPaymentRoute: typeof DeliveryPaymentRoute
   FaqRoute: typeof FaqRoute
+  GoldCalculatorRoute: typeof GoldCalculatorRoute
   GoldRateRoute: typeof GoldRateRoute
   GoldRateInMandiBahauddinTodayRoute: typeof GoldRateInMandiBahauddinTodayRoute
   HajiAshrafSiddiquiRoute: typeof HajiAshrafSiddiquiRoute
@@ -621,6 +647,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cash-to-gold': {
+      id: '/cash-to-gold'
+      path: '/cash-to-gold'
+      fullPath: '/cash-to-gold'
+      preLoaderRoute: typeof CashToGoldRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/checkout': {
       id: '/checkout'
       path: '/checkout'
@@ -654,6 +687,13 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gold-calculator': {
+      id: '/gold-calculator'
+      path: '/gold-calculator'
+      fullPath: '/gold-calculator'
+      preLoaderRoute: typeof GoldCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gold-rate': {
@@ -920,11 +960,13 @@ const rootRouteChildren: RootRouteChildren = {
   BridalRoute: BridalRoute,
   BuyBackExchangeRoute: BuyBackExchangeRoute,
   CartRoute: CartRoute,
+  CashToGoldRoute: CashToGoldRoute,
   CheckoutRoute: CheckoutRoute,
   ContactRoute: ContactRoute,
   CustomOrderRoute: CustomOrderRoute,
   DeliveryPaymentRoute: DeliveryPaymentRoute,
   FaqRoute: FaqRoute,
+  GoldCalculatorRoute: GoldCalculatorRoute,
   GoldRateRoute: GoldRateRoute,
   GoldRateInMandiBahauddinTodayRoute: GoldRateInMandiBahauddinTodayRoute,
   HajiAshrafSiddiquiRoute: HajiAshrafSiddiquiRoute,

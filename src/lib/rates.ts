@@ -322,6 +322,15 @@ export function perGramFromTola(perTola: number): number {
   return Math.round(perTola / TOLA_IN_GRAMS);
 }
 
+/**
+ * A rate somebody typed, per tola, as the same pair the board publishes.
+ * Nothing when it is too small for a gram of it to come to a rupee.
+ */
+export function typedRate(karat: string, perTola: number): MetalRate | undefined {
+  const perGram = perGramFromTola(perTola);
+  return perGram > 0 ? { karat, perTola, perGram } : undefined;
+}
+
 /** The unit a customer typed a weight in. */
 export type WeightUnit = "g" | "tola";
 

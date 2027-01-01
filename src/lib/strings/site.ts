@@ -21,7 +21,10 @@ export const SITE_STRINGS = defineStrings({
   "nav.bridal": ["Bridal", "برائیڈل"],
   "nav.newArrivals": ["New Arrivals", "نئے زیور"],
   "nav.goldRate": ["Gold Rate", "سونے کا ریٹ"],
+  "nav.calculators": ["Calculators", "کیلکولیٹر"],
   "nav.zakat": ["Zakat Calculator", "زکوٰۃ کیلکولیٹر"],
+  "nav.goldCalculator": ["Gold Calculator", "سونے کا کیلکولیٹر"],
+  "nav.cashToGold": ["Cash to Gold", "رقم سے سونا"],
   "nav.services": ["Services", "خدمات"],
   "nav.sellGold": ["Sell Gold", "سونا بیچیں"],
   "nav.customOrder": ["Custom Order", "آرڈر پر بنوائیں"],
@@ -315,6 +318,14 @@ export const SITE_STRINGS = defineStrings({
   ],
 
   // Zakat page. The calculator's own words are in strings/zakat.ts.
+  "goldCalcPage.lead": [
+    "Enter a weight and a purity to see what the gold is worth at today's rate in Mandi Bahauddin.",
+    "وزن اور قیراط لکھ کر دیکھیں کہ منڈی بہاءالدین کے آج کے ریٹ پر سونے کی قیمت کیا ہے۔",
+  ],
+  "cashToGoldPage.lead": [
+    "Enter an amount to see how much gold it buys at today's rate in Mandi Bahauddin, or at a rate you type yourself.",
+    "رقم لکھ کر دیکھیں کہ منڈی بہاءالدین کے آج کے ریٹ پر، یا اپنے لکھے ہوئے ریٹ پر، کتنا سونا آتا ہے۔",
+  ],
   "zakatPage.lead": [
     "Zakat on gold, silver, cash and savings, worked out at today's gold and silver rates in Mandi Bahauddin.",
     "سونے، چاندی، نقد اور بچت کی زکوٰۃ، منڈی بہاءالدین کے آج کے سونے اور چاندی کے ریٹ پر۔",

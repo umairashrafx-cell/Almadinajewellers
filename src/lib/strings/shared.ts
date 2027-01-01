@@ -129,13 +129,14 @@ export const SHARED = defineStrings({
     "ہر قیراط کی قیمت اسی کے ریٹ پر لگتی ہے — 22K کی 22K کے ریٹ پر، 21K کی 21K کے ریٹ پر۔ کاٹ ٹیسٹ کے بعد کاؤنٹر پر طے ہوتی ہے اور یہاں نہیں نکالی گئی۔ قیراط کا یقین نہیں؟ کاؤنٹر پر ٹیسٹ سے پتا چل جاتا ہے۔",
   ],
   "calc.buyLong": [
-    "24K, 23.65K and 22K are today's rates from the board above. 21K, 20K and 18K are worked from the pathor rate in proportion to their gold content. This is the metal value only — making charges and any stones are additional.",
-    "24K، 23.65K اور 22K اوپر والے بورڈ کے آج کے ریٹ ہیں۔ 21K، 20K اور 18K پتھور ریٹ سے، ان میں سونے کی مقدار کے حساب سے نکالے جاتے ہیں۔ یہ صرف سونے کی قیمت ہے — بنوائی اور نگ الگ ہیں۔",
+    "24K, 23.65K and 22K are the shop's own rates for today. 21K, 20K and 18K are worked from the pathor rate in proportion to their gold content. This is the metal value only — making charges and any stones are additional.",
+    "24K، 23.65K اور 22K دکان کے آج کے ریٹ ہیں۔ 21K، 20K اور 18K پتھور ریٹ سے، ان میں سونے کی مقدار کے حساب سے نکالے جاتے ہیں۔ یہ صرف سونے کی قیمت ہے — بنوائی اور نگ الگ ہیں۔",
   ],
   "calc.mode": ["What to work out", "کیا معلوم کرنا ہے"],
   "calc.goldToCash": ["Gold to cash", "سونے سے رقم"],
   "calc.cashToGold": ["Cash to gold", "رقم سے سونا"],
   "calc.cash": ["Amount", "رقم"],
+  "calc.rate": ["Rate per tola", "ریٹ فی تولہ"],
   "calc.weight": ["Weight", "وزن"],
   "calc.unit": ["Unit", "اکائی"],
   "calc.grams": ["Grams", "گرام"],
@@ -146,6 +147,7 @@ export const SHARED = defineStrings({
   "calc.g": ["g", "گرام"],
   "calc.buyingRate": ["Today’s applicable buying rate", "آج کا لاگو خرید ریٹ"],
   "calc.todaysRate": ["Today’s rate", "آج کا ریٹ"],
+  "calc.enteredRate": ["Entered rate", "لکھا ہوا ریٹ"],
   "calc.perGramRs": ["Rs. {amount}", "Rs. {amount}"],
   "calc.perGram": ["per gram", "فی گرام"],
   "calc.perTola": ["Rs. {amount} per tola", "Rs. {amount} فی تولہ"],
@@ -153,6 +155,7 @@ export const SHARED = defineStrings({
   "calc.enterWeight": ["Enter a weight", "وزن لکھیں"],
   "calc.goldForCash": ["Gold for this amount", "اس رقم کا سونا"],
   "calc.enterCash": ["Enter an amount", "رقم لکھیں"],
+  "calc.enterRate": ["Enter a rate", "ریٹ لکھیں"],
   "calc.cashWorkings": ["Rs. {cash} ÷ Rs. {rate} per {per}", "Rs. {cash} ÷ Rs. {rate} فی {per}"],
   "calc.workings": [
     "{weight} {unit} × Rs. {rate} per {per}",
@@ -189,6 +192,7 @@ export const SHARED = defineStrings({
   "calc.msg.purity": ["Purity: {purity}", "قیراط: {purity}"],
   "calc.msg.weight": ["Weight: {weight}", "وزن: {weight}"],
   "calc.msg.cash": ["Amount: {cash}", "رقم: {cash}"],
+  "calc.msg.rate": ["Rate I entered: {rate} per tola", "میرا لکھا ہوا ریٹ: {rate} فی تولہ"],
   "calc.msg.gold": ["Gold for it: {weight}", "اس کا سونا: {weight}"],
   "calc.msg.value": ["Estimated value: {value}", "اندازاً قیمت: {value}"],
   "calc.msg.sellEnd": [
@@ -206,6 +210,10 @@ export const SHARED = defineStrings({
     "*{value}* — {date} کے خرید ریٹ پر",
   ],
   "calc.share.at": ["*{value}* at the rate of {date}", "*{value}* — {date} کے ریٹ پر"],
+  "calc.share.atEntered": [
+    "*{value}* at an entered rate of {rate} per tola, not the shop's rate",
+    "*{value}* — لکھے ہوئے ریٹ {rate} فی تولہ پر، دکان کے ریٹ پر نہیں",
+  ],
   "calc.share.only": [
     "Metal value only, confirmed at the shop.",
     "صرف سونے کی قیمت، دکان پر تصدیق ہوگی۔",

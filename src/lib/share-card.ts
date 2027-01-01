@@ -941,21 +941,27 @@ function drawTitleBand(
 }
 
 /** The gold pill under the band, with a calendar mark. */
-function drawPill(ctx: CanvasRenderingContext2D, pillY: number, stamp: string): void {
+function drawPill(
+  ctx: CanvasRenderingContext2D,
+  pillY: number,
+  stamp: string,
+  /** False when the words are not a date, and the calendar would say they were. */
+  dated = true,
+): void {
   const { mid } = COLUMN;
 
   ctx.font = `500 24px ${SANS}`;
-  const pillW = ctx.measureText(stamp).width + 108;
+  const pillW = ctx.measureText(stamp).width + (dated ? 108 : 72);
 
   ctx.fillStyle = goldLeaf(ctx, mid - pillW / 2, pillY, mid + pillW / 2, pillY + 52);
   roundedRect(ctx, mid - pillW / 2, pillY, pillW, 52, 26);
   ctx.fill();
 
-  iconCalendar(ctx, mid - pillW / 2 + 30, pillY + 16, 20);
+  if (dated) iconCalendar(ctx, mid - pillW / 2 + 30, pillY + 16, 20);
 
   ctx.fillStyle = LIGHT.greenDeep;
   ctx.textAlign = "left";
-  ctx.fillText(stamp, mid - pillW / 2 + 66, pillY + 34);
+  ctx.fillText(stamp, mid - pillW / 2 + (dated ? 66 : 36), pillY + 34);
 }
 
 /** A gold rule with a diamond, the small print under it and the tagline. */
@@ -1209,6 +1215,11 @@ export type EstimateCardInput = {
   workings: string;
   /** ISO date the rate was set. */
   rateDate: string;
+  /**
+   * The rate was typed by whoever made the picture. It goes out under the
+   * shop's name, so it has to say that the shop did not set this one.
+   */
+  enteredRate?: boolean;
 };
 
 /** One row of the estimate card: a medallion, a label pair, a figure pair. */
@@ -1300,7 +1311,8 @@ export async function renderEstimateCard(input: EstimateCardInput): Promise<Blob
 
   const pillY = bandY + bandH + 14;
   const rateName = input.side === "sell" ? "Buying rate" : "Rate";
-  drawPill(ctx, pillY, `${rateName} of ${formatRateDate(input.rateDate)}`);
+  if (input.enteredRate) drawPill(ctx, pillY, "Entered rate, not the shop's rate", false);
+  else drawPill(ctx, pillY, `${rateName} of ${formatRateDate(input.rateDate)}`);
 
   // Artwork for the purities the board has it for; a diamond for the rest.
   const mark = icons[input.karat];
