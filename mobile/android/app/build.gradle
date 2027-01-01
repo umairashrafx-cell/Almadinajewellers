@@ -33,8 +33,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         /*
          * Play takes an update only if versionCode is higher than the live one.
-         * Release 20 (2.13) went live on 31 December 2026 and 21 (2.14) was
-         * signed on 1 January 2027, so this is 22.
+         * Release 22 (2.15) went live on 1 January 2027, so this is 23.
          *
          * Read the live number off the Console before every release — what is
          * written here is a note of what was true once, not a source of truth.
@@ -42,7 +41,9 @@ android {
          * already gone out, and a bundle built against it would have been
          * rejected at upload.
          *
-         * versionName is what a customer sees. 2.15 lets the customer type a rate
+         * versionName is what a customer sees. 2.16 gives the founder a page of
+         * his own under Our Story, and puts his sons' visiting cards there and
+         * in Contact, to call, share or save. 2.15 lets the customer type a rate
          * of their own in cash to gold. 2.14 lets the gold calculator
          * answer the other way round: an amount in, and how much gold it buys.
          * 2.13 puts the cart in the
@@ -100,8 +101,8 @@ android {
          * prices and a TradingView gold chart and added tola
          * weights; 2.1.1 added the one-time Play review prompt.
          */
-        versionCode 22
-        versionName "2.15"
+        versionCode 23
+        versionName "2.16"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
